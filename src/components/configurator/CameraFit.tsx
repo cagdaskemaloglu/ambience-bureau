@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import { useConfiguratorStore } from '@/lib/store/configurator'
+import { HANG_TOP } from '@/lib/three/hang'
 
 export const DEFAULT_DISTANCE = 350
 export const DEFAULT_TARGET_Y = 80
@@ -41,7 +42,7 @@ export function distanceForHeight(totalHeight: number): number {
  * Sadece yüksekliğe bakmak geniş/basık modellerde (abajur, masa lambası)
  * kamerayı fazla yaklaştırıyordu. Dar (dikey) ekranlarda yatay görüş açısı
  * daraldığı için o da hesaba katılır.
- *  - Asılı modelde store'daki yükseklik h*1.6'dır (bkz. LampModel): model
+ *  - Asılı modelde store'daki yükseklik h*HANG_TOP'tur (bkz. LampModel): model
  *    tepesi 1.6h'de, merkezi 1.1h'de durur.
  */
 export function fitAssembledModel(
@@ -52,13 +53,13 @@ export function fitAssembledModel(
   aspect: number
 ): { distance: number; targetY: number } {
   if (fitHeight <= 0) return { distance: DEFAULT_DISTANCE, targetY: DEFAULT_TARGET_Y }
-  const h = hanging ? fitHeight / 1.6 : fitHeight
+  const h = hanging ? fitHeight / HANG_TOP : fitHeight
   const radius = 0.5 * Math.sqrt(h * h + width * width + depth * depth)
   const vHalf = (VERTICAL_FOV_DEG * Math.PI) / 180 / 2
   const hHalf = Math.atan(Math.tan(vHalf) * Math.max(0.2, aspect))
   // Montajlı modellerde daha geniş pay: model kadrajın ~yarısını kaplasın.
   const distance = (radius * MODEL_FIT_MARGIN) / Math.sin(Math.min(vHalf, hHalf))
-  return { distance: Math.max(120, distance), targetY: hanging ? h * 1.1 : h / 2 }
+  return { distance: Math.max(120, distance), targetY: hanging ? h * (HANG_TOP - 0.5) : h / 2 }
 }
 
 /**

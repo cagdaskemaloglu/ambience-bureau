@@ -44,7 +44,7 @@ export const lampPartSchema = defineType({
     defineField({
       name: 'slotType',
       title: 'Slot Type',
-      description: 'Bu parça lambanın neresine gider? (Montajlı Model parçalarında gerekmez — boş bırakabilirsiniz.)',
+      description: 'Bu parça lambanın neresine gider? Montajlı Model parçalarında tahsis formundaki grubu belirler (Taban / Gövde / Başlık sekmesi); boşsa parça kodunun ilk harfinden tahmin edilir (h → Başlık, b → Gövde, k → Taban).',
       type: 'string',
       options: {
         list: [
@@ -181,6 +181,15 @@ export const lampPartSchema = defineType({
           if (doc?.isFixed || isAllMaterialsDoc(doc)) return true
           return Array.isArray(value) && value.length > 0 ? true : 'En az bir malzeme seçin.'
         }),
+    }),
+
+    defineField({
+      name: 'defaultMaterial',
+      title: 'Varsayılan renk',
+      description: 'Model seçildiğinde bu parçanın hazır gelen rengi. Boşsa sunulan ilk renk kullanılır. Parçada sunulmayan bir renk seçilirse yok sayılır.',
+      type: 'reference',
+      to: [{ type: 'material' }],
+      hidden: ({ document }) => Boolean(document?.isFixed),
     }),
 
     // ── Blender konumu düzeltmesi (sadece "Blender konumu" koleksiyonları) ──

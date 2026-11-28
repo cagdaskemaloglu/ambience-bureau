@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { HANG_TOP } from '@/lib/three/hang'
 import { ModelMesh } from './ModelMesh'
 import type { PartDimensions } from './ModelMesh'
 import { useConfiguratorStore } from '@/lib/store/configurator'
@@ -213,9 +214,9 @@ export function LampModel() {
       // X/Z'de ortala (kamera ve ölçü çizgileri modeli orijinde varsayar).
       groupPos[0] = -(bounds.minX + bounds.maxX) / 2
       groupPos[2] = -(bounds.minZ + bounds.maxZ) / 2
-      // Asılı: modelin en üst noktası, model yüksekliğinin 1.6 katı
-      // yükseklikte durur (altında ~0.6h boşluk kalır). Değilse zemine oturur.
-      groupPos[1] = hangFromCeiling ? h * 1.6 - bounds.maxY : -bounds.minY
+      // Asılı: modelin en üst noktası, model yüksekliğinin HANG_TOP katı
+      // yükseklikte durur (bkz. lib/three/hang). Değilse zemine oturur.
+      groupPos[1] = hangFromCeiling ? h * HANG_TOP - bounds.maxY : -bounds.minY
     }
     return { items, groupPos, bounds }
   }, [slots, dims, assembled, hangFromCeiling])
@@ -231,7 +232,7 @@ export function LampModel() {
       if (!b) return
       const h = b.maxY - b.minY
       // Asılı modelde kamera, havadaki modelin tepesini de kapsamalı.
-      const fitHeight = hangFromCeiling ? h * 1.6 : h
+      const fitHeight = hangFromCeiling ? h * HANG_TOP : h
       setStackMetrics(fitHeight, layout.items.length, b.maxX - b.minX, b.maxZ - b.minZ)
       setDisplayMetrics(b.maxX - b.minX, h, b.maxZ - b.minZ)
       return

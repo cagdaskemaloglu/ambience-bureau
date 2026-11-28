@@ -12,6 +12,7 @@ import { ScreenshotCapture } from './ScreenshotCapture'
 import { CombinationCountBadge } from './CombinationCountBadge'
 import { WireReveal, type RevealPhase } from './WireReveal'
 import { StudioRoom } from './StudioRoom'
+import { StudioCameraFit } from './StudioCameraFit'
 
 interface ConfiguratorCanvasProps {
   onScreenshotReady?: (fn: () => string) => void
@@ -33,10 +34,11 @@ export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal }
           <CameraFitButton />
         </>
       )}
-      <Scene grid={!reveal}>
+      <Scene grid={!reveal} orthographic={!!reveal}>
         <LampModel />
         <LightSimulator />
-        <CameraFit />
+        {/* Gömülü stüdyoda kamera header'ın tel kafes açısıyla odayı kadrajlar. */}
+        {reveal ? <StudioCameraFit /> : <CameraFit />}
         <SpinCaptureHook />
         <DimensionAnnotations />
         {reveal && <WireReveal phase={reveal} />}

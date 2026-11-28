@@ -232,6 +232,10 @@ export interface LampPart {
   rotationDeg?: { x?: number; y?: number; z?: number } | null
   /** Montajlı modelde: ışık açıkken bu parça parlar. */
   emitsLight?: boolean | null
+  /** Varsayılan renk (Sanity "Varsayılan renk"): model seçilince hazır gelir. */
+  defaultMaterialId?: string | null
+  /** Montajlı modelde tahsis formundaki grup (Taban / Gövde / Başlık). */
+  modelGroup?: SlotType
 }
 
 /**

@@ -569,6 +569,7 @@ const LAMP_PART_PROJECTION = `
   offsetMm,
   rotationDeg,
   emitsLight,
+  "defaultMaterialId": defaultMaterial->materialId.current,
   "materials": select(
     ${MATERIALS_ALL_COND} => *[_type == "material" && !(_id in coalesce(^.excludedMaterials[]._ref, []))] | order(sortOrder asc) {${MATERIAL_PROJECTION}},
     materials[]->{${MATERIAL_PROJECTION}}

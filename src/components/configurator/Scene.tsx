@@ -123,9 +123,15 @@ interface SceneProps {
   cameraDistance?: number
   /** false: teknik zemin ızgarası çizilmez (anasayfa stüdyosunda yerine tel kafes oda). */
   grid?: boolean
+  /**
+   * Ortografik kamera: anasayfaya gömülü stüdyo, header'daki tel kafes
+   * sahnesiyle (o da ortografik) birebir aynı görünsün diye — geçişte
+   * oda ve lamba yerinden/ölçeğinden oynamaz.
+   */
+  orthographic?: boolean
 }
 
-export function Scene({ children, cameraDistance = 750, grid = true }: SceneProps) {
+export function Scene({ children, cameraDistance = 750, grid = true, orthographic = false }: SceneProps) {
   // Capture modunda (bkz. SpinCaptureHook.tsx) GizmoHelper (yön pusulası)
   // gizlenir — bu bir HTML overlay değil, WebGL sahnesinin bir parçası,
   // yani product spin kareleri toDataURL() ile yakalanırken görünürdü.
@@ -136,7 +142,8 @@ export function Scene({ children, cameraDistance = 750, grid = true }: SceneProp
     <div className="relative h-full w-full" style={{ background: VIEWER_BG_CSS }}>
       <Canvas
         shadows
-        camera={{
+        orthographic={orthographic}
+        camera={orthographic ? { position: [0, 0, 5000], zoom: 1, near: 1, far: 20000 } : {
           position: [cameraDistance * 0.6, cameraDistance * 0.45, cameraDistance * 0.6],
           fov: 40,
           near: 1,
@@ -202,8 +209,12 @@ export function Scene({ children, cameraDistance = 750, grid = true }: SceneProp
         />
 
         {!isCaptureMode && (
-          <GizmoHelper alignment="bottom-right" margin={[60, 60]}>
+          // Yön pusulası sol üstte. Ayrı konfigüratörde sol üst köşede
+          // kombinasyon rozeti durduğu için pusula onun altına iner.
+          <GizmoHelper alignment="top-left" margin={orthographic ? [40, 40] : [40, 96]}>
+            {/* Varsayılan ölçek 40 — yarı boyut. */}
             <GizmoViewport
+              scale={20}
               axisColors={['#E6792E', '#EDEDED', '#999999']}
               labelColor="white"
             />

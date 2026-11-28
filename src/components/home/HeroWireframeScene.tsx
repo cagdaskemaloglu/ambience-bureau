@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, Suspense, useContext, useEffect, useMemo, useRef } from 'react'
+import { createContext, Suspense, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import * as THREE from 'three'
@@ -22,21 +22,31 @@ import { normalizeUnits } from '@/lib/three/normalizeUnits'
  * parlayan açık mavi çizgiler, additive) ve "paper" (aydınlık tema: kırık
  * beyaz zeminde Space Blue mürekkep çizgiler, normal karışım).
  */
-export type WireTone = 'night' | 'paper'
+export type WireTone = 'night' | 'paper' | 'studio'
 const TONES = {
-  night: { edge: '#a9c8ff', head: '#f2a35e', room: '#6f9cff', blending: THREE.AdditiveBlending, k: 1 },
-  paper: { edge: '#2f5d8a', head: '#c4611f', room: '#2f5d8a', blending: THREE.NormalBlending, k: 0.85 },
-} as const
-const ToneCtx = createContext<(typeof TONES)[WireTone]>(TONES.night)
+  night: { edge: '#a9c8ff', head: '#f2a35e', room: '#6f9cff', blending: THREE.AdditiveBlending, k: 1, toneMapped: true },
+  paper: { edge: '#2f5d8a', head: '#c4611f', room: '#2f5d8a', blending: THREE.NormalBlending, k: 0.85, toneMapped: true },
+  // Konfigüratör stüdyosu: sahne ACES ton eşleme + ışıklı; oda çizgileri
+  // orada sönük kalmasın diye ton eşlemesiz ve ~2 kat parlak.
+  studio: { edge: '#c4d9ff', head: '#f2a35e', room: '#9dbcff', blending: THREE.AdditiveBlending, k: 2.2, toneMapped: false },
+}
+type Tone = (typeof TONES)[WireTone]
+const ToneCtx = createContext<Tone>(TONES.night)
+
+/** Oda/tel kafes çizgilerinin tonunu alt ağaca verir (ör. konfigüratör stüdyosu). */
+export function WireToneProvider({ tone, children }: { tone: WireTone; children: ReactNode }) {
+  return <ToneCtx.Provider value={TONES[tone]}>{children}</ToneCtx.Provider>
+}
 
 type Part = HeroWireframeData['parts'][number]
 /** Sahnenin çizdiği nesne: parçalar + yerleşim biçimi. */
 export type SceneItem = { parts: Part[]; kind?: HeroWireframeData['kind']; hanging?: boolean }
 
-const TILT: [number, number, number] = [0.38, -0.62, 0]
+/** Header sahnesinin bakış açısı (sahne bu açıyla döndürülür). Stüdyo kamerası da bununla hizalanır. */
+export const TILT: [number, number, number] = [0.38, -0.62, 0]
 
 /** Odanın ölçüleri (lamba yüksekliğine oranlı, ızgara adımına yuvarlanmış). */
-function roomDims(height: number, R = 0) {
+export function roomDims(height: number, R = 0) {
   // Oda hem lambanın yüksekliğine hem de taban izine (R: eksenden en uzak
   // yatay nokta) göre büyür — geniş/kollu masa lambaları odadan taşmasın.
   const size = Math.max(height, R * 2)
@@ -56,7 +66,7 @@ function roomDims(height: number, R = 0) {
  * kutusu — kadraj tüm odayı içine alacak şekilde hesaplanır; duvar üstten
  * kesilip "ikinci bir ızgara" gibi görünmez.
  */
-function projectedBounds(height: number, R: number, lampBase: number, lampTop: number, ceiling: boolean) {
+export function projectedBounds(height: number, R: number, lampBase: number, lampTop: number, ceiling: boolean) {
   const { half, wallZ, front, wallH } = roomDims(height, R)
   const e = new THREE.Euler(...TILT)
   const raw: number[][] = [
@@ -89,7 +99,7 @@ function Lines({ geometry, color, opacity }: { geometry: THREE.BufferGeometry; c
   const t = useContext(ToneCtx)
   return (
     <lineSegments geometry={geometry}>
-      <lineBasicMaterial color={t[color]} transparent opacity={opacity * t.k} depthWrite={false} blending={t.blending} />
+      <lineBasicMaterial color={t[color]} transparent opacity={Math.min(1, opacity * t.k)} depthWrite={false} blending={t.blending} toneMapped={t.toneMapped} />
     </lineSegments>
   )
 }
@@ -127,7 +137,7 @@ export function Room({ height, radius, hanging, lampTop }: { height: number; rad
     ], false, 'catmullrom', 0.4)
     const cable = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(curve.getPoints(120)),
-      new THREE.LineBasicMaterial({ color: tone.edge, transparent: true, opacity: 0.85, depthWrite: false, blending: tone.blending })
+      new THREE.LineBasicMaterial({ color: tone.edge, transparent: true, opacity: 0.85, depthWrite: false, blending: tone.blending, toneMapped: tone.toneMapped })
     )
     // Duvar–zemin köşesi ve duvar üst kenarı daha belirgin.
     const edges = new THREE.BufferGeometry()

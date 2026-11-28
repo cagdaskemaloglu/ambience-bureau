@@ -7,12 +7,18 @@ import { useConfiguratorStore } from '@/lib/store/configurator'
 import { getLocalizedValue, formatPrice } from '@/lib/sanity'
 import type { LampPart } from '@/types'
 
+type Group = 'base' | 'body' | 'head'
+type Step = 'model' | 'colors'
+
 /**
- * "Montajlı model" koleksiyonlarının seçim paneli (sarkıt, aplik, masa
- * lambası). Taban/Gövde/Başlık sekmeleri yerine:
- *   1) Model seçimi (her zaman görünür; tek model varsa otomatik seçili gelir).
- *   2) Seçili modelin renk seçilebilen HER parçası için ayrı satır:
- *      parça adı ve renkleri. Parça sayısı modelden modele değişebilir.
+ * "Montajlı model" koleksiyonlarının seçim paneli (lambader, sarkıt, aplik,
+ * masa lambası). İki ayrı adım — aynı sayfada değil, çünkü parça listesi
+ * uzun ve model şeridiyle birlikte takibi zorlaşıyordu:
+ *   01 Model: model kartları + görseller. Bir modele tıklayınca seçilir ve
+ *      renk adımına geçilir.
+ *   02 Renkler: parçalar Taban / Gövde / Başlık sekmelerinde gruplanır
+ *      (Sanity'deki Slot Type; boşsa parça kodundan tahmin). Her parçanın
+ *      rengi ayrı seçilir; "Tek renk" hepsine birden uygular.
  * Sabit parçalar (kablo vb.) listelenmez; 3D'de otomatik görünür.
  */
 export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
@@ -24,17 +30,12 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
   const availableParts = useConfiguratorStore((s) => s.availableParts)
   const selectModel = useConfiguratorStore((s) => s.selectModel)
   const selectMaterial = useConfiguratorStore((s) => s.selectMaterial)
-  // Model seçiliyken model ızgarası daralır (seçili model + "Değiştir"),
-  // böylece parça renkleri kaydırmadan görünür. Seçim yokken açık gelir.
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const showGrid = pickerOpen || !modelId
+  const [step, setStep] = useState<Step>('model')
+  const [group, setGroup] = useState<Group>('base')
   const selectedModel = models.find((x) => x.modelId === modelId)
 
   const currency = tr ? 'TRY' : 'USD'
   const intlLocale = tr ? 'tr-TR' : 'en-US'
-  const label = mobile
-    ? 'font-mono text-[9.5px] uppercase tracking-widest text-bureau-muted'
-    : 'font-mono text-[10.5px] uppercase tracking-wide text-bureau-muted'
 
   if (models.length === 0) {
     return (
@@ -46,13 +47,78 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
     )
   }
 
+  // Seçili modelin renkli parçaları, gruplarına göre (body dizisindeki sırası korunur).
+  const rows = body
+    .map((slot, idx) => ({ slot, idx, part: availableParts.find((p) => p.partId === slot.partId) }))
+    .filter((r): r is { slot: (typeof body)[number]; idx: number; part: LampPart } => !!r.part)
+  const GROUPS: Array<{ key: Group; label: string }> = [
+    { key: 'base', label: tr ? 'Taban' : 'Base' },
+    { key: 'body', label: tr ? 'Gövde' : 'Body' },
+    { key: 'head', label: tr ? 'Başlık' : 'Head' },
+  ]
+  const groups = GROUPS.map((g) => ({ ...g, rows: rows.filter((r) => (r.part.modelGroup ?? 'body') === g.key) })).filter(
+    (g) => g.rows.length > 0
+  )
+  const current = groups.find((g) => g.key === group) ?? groups[0]
+  const currentIdx = current ? groups.indexOf(current) : -1
+  const next = currentIdx >= 0 ? groups[currentIdx + 1] : undefined
+  const onColors = step === 'colors' && !!modelId
+
+  const pickModel = (id: string) => {
+    selectModel(id)
+    setGroup('base')
+    setStep('colors')
+  }
+
+  const STEPS: Array<{ key: Step; label: string; done: boolean }> = [
+    { key: 'model', label: tr ? 'Model' : 'Model', done: !!modelId },
+    { key: 'colors', label: tr ? 'Parça renkleri' : 'Part colours', done: false },
+  ]
+
   return (
     <div className="space-y-4">
-      {/* Masaüstü: modeller her zaman görünür, yana kayan tek şerit. */}
-      {!mobile && (
-        <section>
-          <StepHead n={1} title={tr ? 'Model' : 'Model'} aside={`${String(models.length).padStart(2, '0')} ${tr ? 'model' : models.length === 1 ? 'model' : 'models'}`} />
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label={tr ? 'Model seçimi' : 'Model selection'}>
+      {/* Adımlar: 01 Model → 02 Parça renkleri (model seçilmeden 2. adım kapalı). */}
+      <ol className="grid grid-cols-2 border border-bureau-black">
+        {STEPS.map((st, i) => {
+          const on = (st.key === 'colors') === onColors
+          const disabled = st.key === 'colors' && !modelId
+          return (
+            <li key={st.key} className="border-r border-bureau-black last:border-r-0">
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => setStep(st.key)}
+                aria-current={on ? 'step' : undefined}
+                className={`focus-bureau flex w-full items-center gap-2 px-2.5 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                  on ? 'bg-bureau-black text-bureau-white' : 'text-bureau-black hover:bg-bureau-surface'
+                }`}
+              >
+                <span
+                  className={`flex h-5 w-5 flex-shrink-0 items-center justify-center font-mono text-[9.5px] ${
+                    st.done && !on ? 'bg-bureau-amber text-white' : on ? 'border border-bureau-white/60' : 'border border-bureau-rule text-bureau-muted'
+                  }`}
+                >
+                  {st.done && !on ? '✓' : String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="truncate font-mono text-[10.5px] uppercase tracking-wider">{st.label}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+
+      {!onColors ? (
+        /* ── 01 MODEL ───────────────────────────────────────────── */
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10.5px] uppercase tracking-wide text-bureau-muted">
+              {tr ? 'Bir model seçin' : 'Choose a model'}
+            </span>
+            <span className="font-mono text-[9.5px] uppercase tabular-nums tracking-wider text-bureau-subtle">
+              {String(models.length).padStart(2, '0')} {tr ? 'model' : models.length === 1 ? 'model' : 'models'}
+            </span>
+          </div>
+          <div className={`grid gap-2 ${mobile ? 'grid-cols-3' : 'grid-cols-2'}`} role="radiogroup" aria-label={tr ? 'Model seçimi' : 'Model selection'}>
             {models.map((m) => {
               const name = getLocalizedValue(m.name, locale, m.modelId) ?? m.modelId
               const active = m.modelId === modelId
@@ -63,22 +129,22 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  onClick={() => selectModel(m.modelId)}
+                  onClick={() => pickModel(m.modelId)}
                   title={name}
-                  className={`focus-bureau group relative flex w-[104px] flex-shrink-0 flex-col border text-left transition-colors ${
+                  className={`focus-bureau group relative flex flex-col border text-left transition-colors ${
                     active ? 'border-bureau-amber bg-bureau-amber/5' : 'border-bureau-rule hover:border-bureau-black'
                   }`}
                 >
-                  <span className="flex h-[72px] w-full items-center justify-center overflow-hidden bg-bureau-surface">
+                  <span className={`flex w-full items-center justify-center overflow-hidden bg-bureau-surface ${mobile ? 'h-16' : 'h-[92px]'}`}>
                     {img ? (
-                      <Image src={img} alt="" width={104} height={72} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                      <Image src={img} alt="" width={180} height={92} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
                     ) : (
-                      <span className="font-mono text-[8px] uppercase text-bureau-subtle">
+                      <span className="font-mono text-[8.5px] uppercase text-bureau-subtle">
                         {m.parts.filter((p) => !p.isFixed).length} {tr ? 'renkli parça' : 'color parts'}
                       </span>
                     )}
                   </span>
-                  <span className={`line-clamp-2 px-1.5 py-1.5 font-mono text-[9.5px] uppercase leading-tight tracking-wide ${active ? 'text-bureau-amber' : 'text-bureau-black'}`}>
+                  <span className={`line-clamp-2 px-2 py-1.5 font-mono text-[10px] uppercase leading-tight tracking-wide ${active ? 'text-bureau-amber' : 'text-bureau-black'}`}>
                     {name}
                   </span>
                   {active && (
@@ -90,133 +156,79 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
               )
             })}
           </div>
-        </section>
-      )}
 
-      {/* Tek model olsa da gösterilir: ziyaretçi hangi ürünü düzenlediğini görsün. */}
-      {mobile && models.length > 0 && (
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <span className={label}>{tr ? 'Model' : 'Model'}</span>
-            {modelId && models.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => setPickerOpen((v) => !v)}
-                aria-expanded={showGrid}
-                className="focus-bureau font-mono text-[9.5px] uppercase tracking-wide text-bureau-amber hover:underline"
-              >
-                {showGrid
-                  ? tr ? 'Kapat ▴' : 'Close ▴'
-                  : tr ? `Modeli değiştir (${models.length}) ▾` : `Change model (${models.length}) ▾`}
-              </button>
-            ) : (
-              <span className="font-mono text-[9.5px] text-bureau-subtle">
-                {models.length} {tr ? 'model' : 'models'}
-              </span>
-            )}
-          </div>
-          {!showGrid && selectedModel && (
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className="focus-bureau flex w-full items-center gap-2.5 border border-bureau-amber p-1.5 text-left"
-            >
-              <div className="h-12 w-12 flex-shrink-0 overflow-hidden bg-bureau-surface">
-                {(selectedModel.images?.[0] ?? selectedModel.thumbnail) && (
-                  <Image
-                    src={(selectedModel.images?.[0] ?? selectedModel.thumbnail) as string}
-                    alt=""
-                    width={48}
-                    height={48}
-                    className="h-full w-full object-cover"
-                  />
-                )}
-              </div>
-              <span className="min-w-0 flex-1 truncate font-mono text-[11px] uppercase tracking-wide text-bureau-black">
-                {getLocalizedValue(selectedModel.name, locale, selectedModel.modelId)}
-              </span>
+          {selectedModel && (() => {
+            const imgs = selectedModel.images?.length ? selectedModel.images : selectedModel.thumbnail ? [selectedModel.thumbnail] : []
+            return imgs.length > 0 ? (
+              <ModelGallery images={imgs} name={getLocalizedValue(selectedModel.name, locale, selectedModel.modelId) ?? selectedModel.modelId} tr={tr} />
+            ) : null
+          })()}
+
+          {modelId && (
+            <button type="button" onClick={() => setStep('colors')} className="btn-file focus-bureau w-full justify-center">
+              {tr ? 'Parça renklerine geç →' : 'Continue to part colours →'}
             </button>
           )}
-          {showGrid && (
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={tr ? 'Model seçimi' : 'Model selection'}>
-            {models.map((m) => {
-              const name = getLocalizedValue(m.name, locale, m.modelId) ?? m.modelId
-              const active = m.modelId === modelId
-              return (
-                <button
-                  key={m.modelId}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    selectModel(m.modelId)
-                    setPickerOpen(false)
-                  }}
-                  title={name}
-                  className={`focus-bureau flex w-[100px] flex-col items-stretch border p-1 text-left transition-colors ${
-                    active ? 'border-bureau-amber' : 'border-bureau-rule hover:border-bureau-black'
-                  }`}
-                >
-                  <div className="flex h-14 w-full items-center justify-center overflow-hidden bg-bureau-surface">
-                    {(m.images?.[0] ?? m.thumbnail) ? (
-                      <Image src={(m.images?.[0] ?? m.thumbnail) as string} alt={name} width={96} height={56} className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="font-mono text-[8px] uppercase text-bureau-subtle">
-                        {m.parts.filter((p) => !p.isFixed).length} {tr ? 'renkli parça' : 'color parts'}
-                      </span>
-                    )}
-                  </div>
-                  <span className="mt-1 line-clamp-2 font-mono text-[9px] uppercase leading-tight tracking-wide text-bureau-black">
-                    {name}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          )}
-        </div>
-      )}
-
-      {(() => {
-        const m = models.find((x) => x.modelId === modelId)
-        const imgs = m?.images?.length ? m.images : m?.thumbnail ? [m.thumbnail] : []
-        return m && imgs.length > 0 ? (
-          <ModelGallery images={imgs} name={getLocalizedValue(m.name, locale, m.modelId) ?? m.modelId} tr={tr} />
-        ) : null
-      })()}
-
-      {!modelId ? (
-        <p className="border border-dashed border-bureau-rule p-3 text-center font-mono text-[10.5px] uppercase text-bureau-subtle">
-          {tr ? 'Renkleri seçmek için bir model seçin.' : 'Select a model to choose its colors.'}
-        </p>
+        </section>
       ) : (
-        <section>
-          <StepHead
-            n={mobile ? null : 2}
-            title={tr ? 'Parça renkleri' : 'Part colours'}
-            aside={`${String(body.length).padStart(2, '0')} ${tr ? 'parça' : body.length === 1 ? 'part' : 'parts'}`}
-          />
+        /* ── 02 PARÇA RENKLERİ ──────────────────────────────────── */
+        <section className="space-y-3">
+          <div className="flex items-center gap-2 border border-bureau-rule px-2.5 py-1.5">
+            <span className="font-mono text-[9.5px] uppercase tracking-wide text-bureau-muted">{tr ? 'Model' : 'Model'}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-[10.5px] uppercase tracking-wide text-bureau-black">
+              {selectedModel ? getLocalizedValue(selectedModel.name, locale, selectedModel.modelId) : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => setStep('model')}
+              className="focus-bureau flex-shrink-0 font-mono text-[9.5px] uppercase tracking-wide text-bureau-amber hover:underline"
+            >
+              {tr ? 'Değiştir' : 'Change'}
+            </button>
+          </div>
+
           <ApplyAll />
-          <ol className="mt-2 space-y-1.5">
-            {body.map((slot, idx) => {
-              const part = availableParts.find((p) => p.partId === slot.partId)
-              if (!part) return null
+
+          {/* Taban / Gövde / Başlık sekmeleri */}
+          {groups.length > 1 && (
+            <div className="grid border border-bureau-black" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }} role="tablist">
+              {groups.map((g) => {
+                const on = g.key === current?.key
+                return (
+                  <button
+                    key={g.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => setGroup(g.key)}
+                    className={`focus-bureau flex items-center justify-between gap-2 border-r border-bureau-black px-2.5 py-2 last:border-r-0 transition-colors ${
+                      on ? 'bg-bureau-black text-bureau-white' : 'text-bureau-black hover:bg-bureau-surface'
+                    }`}
+                  >
+                    <span className="truncate font-mono text-[10.5px] uppercase tracking-wider">{g.label}</span>
+                    <span className={`font-mono text-[9.5px] tabular-nums ${on ? 'text-bureau-white/70' : 'text-bureau-subtle'}`}>
+                      {String(g.rows.length).padStart(2, '0')}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          <ol className="space-y-1">
+            {(current?.rows ?? []).map(({ slot, idx, part }, n) => {
               const partName = getLocalizedValue(part.name, locale, part.partId) ?? part.partId
               const price = (tr ? part.basePriceTRY : part.basePriceUSD) ?? 0
               const mat = part.materials.find((x) => x.materialId === slot.materialId)
               const matName = mat ? getLocalizedValue(mat.label, locale, mat.materialId) : ''
               const mod = mat ? (tr ? mat.priceModifierTRY : mat.priceModifierUSD) : 0
               return (
-                <li key={`${modelId}-${idx}`} className="border border-bureau-rule p-2.5 transition-colors hover:border-bureau-black">
+                <li key={`${modelId}-${idx}`} className="border border-bureau-rule px-2.5 py-2 transition-colors hover:border-bureau-black">
                   <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="h-5 w-5 flex-shrink-0 rounded-full border border-bureau-black/30"
-                      style={{ backgroundColor: mat?.color }}
-                    />
+                    <span aria-hidden="true" className="h-5 w-5 flex-shrink-0 rounded-full border border-bureau-black/30" style={{ backgroundColor: mat?.color }} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold tracking-[-0.01em] text-bureau-black">
-                        <span className="mr-1.5 font-mono text-[10px] font-normal text-bureau-subtle">{String(idx + 1).padStart(2, '0')}</span>
+                        <span className="mr-1.5 font-mono text-[10px] font-normal text-bureau-subtle">{String(n + 1).padStart(2, '0')}</span>
                         {partName}
                       </span>
                       <span className="block truncate font-mono text-[9.5px] uppercase tracking-wide text-bureau-muted">
@@ -225,21 +237,20 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
                       </span>
                     </span>
                     {price > 0 && (
-                      <span className="flex-shrink-0 font-mono text-[10px] tabular-nums text-bureau-subtle">
-                        {formatPrice(price, currency, intlLocale)}
-                      </span>
+                      <span className="flex-shrink-0 font-mono text-[10px] tabular-nums text-bureau-subtle">{formatPrice(price, currency, intlLocale)}</span>
                     )}
                   </div>
-                  <Swatches
-                    materials={part.materials}
-                    selected={slot.materialId}
-                    onSelect={(materialId) => selectMaterial('body', materialId, idx)}
-                    locale={locale}
-                  />
+                  <Swatches materials={part.materials} selected={slot.materialId} onSelect={(materialId) => selectMaterial('body', materialId, idx)} locale={locale} />
                 </li>
               )
             })}
           </ol>
+
+          {next && (
+            <button type="button" onClick={() => setGroup(next.key)} className="btn-file focus-bureau w-full justify-center">
+              {tr ? `Devam: ${next.label} →` : `Next: ${next.label} →`}
+            </button>
+          )}
         </section>
       )}
     </div>
@@ -365,7 +376,7 @@ function Swatches({
   locale: string
 }) {
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup">
+    <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup">
       {materials.map((m) => {
         const on = m.materialId === selected
         const label = getLocalizedValue(m.label, locale, m.materialId) ?? m.materialId
@@ -378,13 +389,13 @@ function Swatches({
             onClick={() => onSelect(m.materialId)}
             title={label}
             aria-label={label}
-            className={`focus-bureau relative flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${
+            className={`focus-bureau relative flex h-5 w-5 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${
               on ? 'border-bureau-amber ring-2 ring-bureau-amber/30' : 'border-bureau-rule hover:border-bureau-black'
             }`}
             style={{ backgroundColor: m.color }}
           >
             {on && (
-              <span aria-hidden="true" className="font-mono text-[11px] font-bold text-white [text-shadow:0_0_3px_rgba(0,0,0,0.8)]">
+              <span aria-hidden="true" className="font-mono text-[9px] font-bold leading-none text-white [text-shadow:0_0_3px_rgba(0,0,0,0.8)]">
                 ✓
               </span>
             )}

@@ -26,6 +26,16 @@ const ConfiguratorCanvas = dynamic(
   { ssr: false }
 )
 
+/** Model anahtarını eşleştirir: birebir, olmazsa harf/rakam dışı karakterler
+ *  yok sayılarak (Sanity'de "lambader-merdiven." gibi anahtarlar var; URL'ler
+ *  noktasız gelebiliyor). Bulunamazsa undefined. */
+function resolveModelId(models: { modelId: string }[] | null | undefined, id: string | undefined) {
+  if (!id || !models?.length) return undefined
+  if (models.some((m) => m.modelId === id)) return id
+  const norm = (v: string) => v.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '')
+  return models.find((m) => norm(m.modelId) === norm(id))?.modelId
+}
+
 export function CustomRegistryClient({
   collections,
   initialCollectionKey,
@@ -130,10 +140,14 @@ export function CustomRegistryClient({
   useEffect(() => {
     if (presetDesign) {
       handleLoadPresetDesign(presetDesign)
-    } else if (initialCollectionKey && initialCollectionKey !== collectionKey) {
+    } else if (initialCollectionKey && (initialCollectionKey !== collectionKey || embedded)) {
+      // Anasayfaya gömülüyken her açılışta koleksiyon yeniden yüklenir: store
+      // önceki ziyaretten aynı koleksiyonu taşısa da modelleri yüklü
+      // olmayabilir; o zaman URL'deki model seçilemiyor, sahne boş kalıyordu.
       handleSelectCollection(initialCollectionKey, initialModelId)
     } else if (initialModelId && initialCollectionKey === collectionKey) {
-      useConfiguratorStore.getState().selectModel(initialModelId)
+      const st = useConfiguratorStore.getState()
+      st.selectModel(resolveModelId(st.models, initialModelId) ?? initialModelId)
       setDataReady(true)
     } else {
       setDataReady(true)
@@ -176,7 +190,7 @@ export function CustomRegistryClient({
       })
       // Anasayfaya gömülüyken model seçilmemişse ilk model açılır: tel kafes
       // sahnesinin yerinde hemen bir lamba durur, akış boş ekranla kesilmez.
-      const startModel = modelId ?? (embedded && models?.length ? models[0].modelId : undefined)
+      const startModel = resolveModelId(models, modelId) ?? (embedded && models?.length ? models[0].modelId : undefined)
       if (startModel) useConfiguratorStore.getState().selectModel(startModel)
     } catch (err) {
       console.error('Parçalar yüklenemedi:', err)

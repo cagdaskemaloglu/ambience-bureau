@@ -519,7 +519,6 @@
     radial-gradient(120% 70% at 50% 110%, rgb(47 93 138 / 0.14), transparent 70%),
     linear-gradient(180deg, #f7f5f0 0%, #efece6 100%);
 }
-.dark .hero-wireframe,
 .dark .wire-stage {
   background:
     radial-gradient(1px 1px at 18% 22%, rgba(255, 255, 255, 0.55), transparent 60%),
@@ -528,6 +527,11 @@
     radial-gradient(1px 1px at 34% 78%, rgba(255, 255, 255, 0.35), transparent 60%),
     radial-gradient(1px 1px at 58% 46%, rgba(255, 255, 255, 0.3), transparent 60%),
     linear-gradient(180deg, #000 0%, #030712 30%, #0a1a3f 72%, #10306e 100%);
+}
+/* Anasayfa ilk ekranı (karanlık): konfigüratör stüdyosuyla AYNI zemin —
+   derin gece mavisinden indigoya dikey gradyan (Scene.tsx VIEWER_BG_*). */
+.dark .hero-wireframe {
+  background: linear-gradient(180deg, #060912 0%, #1b2a4a 100%);
 }
 /* İlk ekran vinyeti: sahne ortada, kenarlara doğru zemin rengine erir.
    Karanlıkta (tel kafes teması) uçlar iyice SİYAH. Metin ve paneller
@@ -538,11 +542,10 @@
     linear-gradient(90deg, rgb(var(--bureau-white)) 0%, transparent 30%, transparent 70%, rgb(var(--bureau-white)) 100%);
 }
 .dark .hero-vignette {
-  background:
-    radial-gradient(ellipse 36% 78% at 50% 44%, transparent 0%, transparent 45%, rgb(0 0 0 / 0.82) 82%, #000 100%),
-    linear-gradient(90deg, #000 0%, transparent 30%, transparent 70%, #000 100%);
+  /* Stüdyo vinyetiyle aynı: kenarlar hafifçe koyulaşır, zemin mavisi kalır. */
+  background: radial-gradient(ellipse 70% 90% at 50% 46%, transparent 55%, rgb(0 0 0 / 0.55) 85%, rgb(0 0 0 / 0.9) 100%);
 }
-.dark .home-hero { background: #000; }
+.dark .home-hero { background: linear-gradient(180deg, #060912 0%, #1b2a4a 100%); }
 
 /* "Header'a ışınla" izi: footer'dan header'a doğru yukarı akan amber ışın. */
 @keyframes beam-up {
@@ -555,7 +558,7 @@
 
 /* Anasayfada header 3B sahnenin parçası gibi: alt çizgi yok, zemin sahnenin
    üst kenarıyla aynı (karanlıkta siyah, aydınlıkta kâğıt). */
-.dark .home-header { background: #000; }
+.dark .home-header { background: #060912; }
 
 /* Gömülü stüdyo (anasayfa ilk ekranı): tuval kenarlarda ilk ekranın zeminine
    erir — tel kafes sahnesinin vinyetinden daha hafif, sürükleme alanı açık. */

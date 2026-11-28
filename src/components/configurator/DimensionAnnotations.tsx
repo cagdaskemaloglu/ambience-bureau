@@ -1,6 +1,7 @@
 'use client'
 
 import { Line, Html } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
 import { useConfiguratorStore } from '@/lib/store/configurator'
 
 // TechnicalGrid'in (Scene.tsx) rengiyle uyumlu, sahneyi boğmayan soluk
@@ -19,8 +20,11 @@ function Chevron({ points }: { points: [Vec3, Vec3, Vec3] }) {
 }
 
 function Label({ position, mm }: { position: Vec3; mm: number }) {
+  // Ortografik kamerada (anasayfa stüdyosu) drei, distanceFactor'ı zoom ile
+  // çarpıp etiketi dev boyutta çiziyordu; orada etiket sabit boyutta kalır.
+  const ortho = useThree((s) => (s.camera as { isOrthographicCamera?: boolean }).isOrthographicCamera === true)
   return (
-    <Html position={position} center distanceFactor={220} zIndexRange={[10, 0]}>
+    <Html position={position} center distanceFactor={ortho ? undefined : 220} zIndexRange={[10, 0]}>
       <div className="whitespace-nowrap rounded-[2px] border border-bureau-fixed-black/30 bg-bureau-fixed-paper/90 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-bureau-fixed-black">
         {Math.round(mm)} mm
       </div>

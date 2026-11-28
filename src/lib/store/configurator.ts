@@ -19,13 +19,23 @@ function resolveLayoutMode(layout?: CollectionLayout): CollectionLayoutMode {
  * ve ürün preset'i partId/slotType üzerinden AYNEN çalışır); sıra =
  * modeldeki parça sırası. Sabit parçalar fixedParts'a gider.
  */
+/**
+ * Montajlı model parçasının formdaki grubu: Sanity'deki Slot Type; boşsa parça
+ * kodunun ilk harfi (h… başlık, b… gövde, k… taban), o da yoksa gövde.
+ */
+function modelGroupOf(p: LampPart): SlotType {
+  if (p.slotType === 'base' || p.slotType === 'body' || p.slotType === 'head') return p.slotType
+  const c = p.partId.charAt(0).toLowerCase()
+  return c === 'h' ? 'head' : c === 'k' ? 'base' : 'body'
+}
+
 function normalizeModels(models: LampModelDef[] | null | undefined): LampModelDef[] {
   return (models ?? [])
     .map((m) => ({
       ...m,
       parts: (m.parts ?? [])
         .filter((p): p is LampPart => !!p && !!p.partId && !!p.modelUrl)
-        .map((p) => ({ ...p, slotType: 'body' as const, materials: p.materials ?? [] })),
+        .map((p) => ({ ...p, slotType: 'body' as const, modelGroup: modelGroupOf(p), materials: p.materials ?? [] })),
     }))
     .filter((m) => m.parts.length > 0)
 }
@@ -53,9 +63,14 @@ function modelSelection(
     modelId: model.modelId,
     fixedParts: model.parts.filter((p) => p.isFixed),
     body: selectable.map((p) => {
+      const offered = (id: string | null | undefined) => !!id && p.materials.some((m) => m.materialId === id)
       const wanted = materialFor?.(p.partId)
-      const materialId =
-        wanted && p.materials.some((m) => m.materialId === wanted) ? wanted : (p.materials[0]?.materialId ?? null)
+      // Öncelik: kayıtlı tasarım/ön ayar → Sanity'deki varsayılan renk → ilk renk.
+      const materialId = offered(wanted)
+        ? (wanted as string)
+        : offered(p.defaultMaterialId)
+          ? (p.defaultMaterialId as string)
+          : (p.materials[0]?.materialId ?? null)
       return { partId: p.partId, materialId }
     }),
     bodyLimits: { min: selectable.length, max: selectable.length },
