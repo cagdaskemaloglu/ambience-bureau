@@ -31,32 +31,32 @@ const GROUPS: ShowcaseGroup[] = [
       {
         imageTr: '/app-showcase/tr/onboarding-1.png',
         imageEn: '/app-showcase/en/onboarding-1.png',
-        titleTr: 'İlk Tescil / Birimi Bul',
-        titleEn: 'New Registration / Find Unit',
+        titleTr: 'Kurulum / Cihaz Ara / Demo',
+        titleEn: 'Setup / Find Device / Demo',
         descTr:
-          'Uygulamayı ilk açtığınızda karşınıza "İlk Tescil" ve "Birimi Bul" seçenekleri çıkar — yeni bir cihaz mı kaydediyorsunuz, yoksa ağınızdaki mevcut bir cihazı mı arıyorsunuz, buradan seçersiniz.',
+          'Uygulamayı ilk açtığınızda üç seçenek karşınıza çıkar: yeni bir lambayı Wi-Fi ağınıza tanıtmak için "Kurulum Başlat", ağınıza daha önce bağlanmış bir lambayı bulmak için "Cihaz Ara". Henüz lambanız yoksa "Demo Modu" uygulamayı sanal bir lambayla keşfetmenizi sağlar.',
         descEn:
-          'When you first open the app, you\'re greeted with "New Registration" and "Find Unit" — choose whether you\'re registering a new device or searching for an existing one on your network.',
+          'When you first open the app, you get three options: "Start Setup" to introduce a new lamp to your Wi-Fi network, and "Find Device" to locate a lamp already connected to it. No lamp yet? "Demo Mode" lets you explore the app with a virtual lamp.',
       },
       {
         imageTr: '/app-showcase/tr/onboarding-2.png',
         imageEn: '/app-showcase/en/onboarding-2.png',
-        titleTr: 'Tescili Başlat → Wi-Fi Tanıtımı',
-        titleEn: 'Start Registration → Wi-Fi Setup',
+        titleTr: 'Kurulum Başlat → Wi-Fi Tanıtımı',
+        titleEn: 'Start Setup → Wi-Fi Setup',
         descTr:
-          '"Tescili Başlat"a dokunduğunuzda cihazınızın kurduğu geçici ESP32 ağına bağlanırsınız, ardından kendi Wi-Fi ağınızı cihaza tanıtırsınız.',
+          'Telefonunuzu lambanın kurduğu geçici "ESP32-Setup" ağına bağlarsınız; ardından ev Wi-Fi ağınızı seçip şifresini girersiniz. İsterseniz lambaya 4-6 haneli bir PIN de tanımlayabilirsiniz.',
         descEn:
-          'Tapping "Start Registration" connects you to the temporary ESP32 network your device creates, then lets you introduce your own Wi-Fi network to it.',
+          'Connect your phone to the temporary "ESP32-Setup" network your lamp creates, then pick your home Wi-Fi network and enter its password. You can optionally protect the lamp with a 4-6 digit PIN.',
       },
       {
         imageTr: '/app-showcase/tr/onboarding-3.png',
         imageEn: '/app-showcase/en/onboarding-3.png',
-        titleTr: 'Birimi Bul → Cihaz Tarama',
-        titleEn: 'Find Unit → Device Scan',
+        titleTr: 'Cihaz Ara → Ağ Taraması',
+        titleEn: 'Find Device → Network Scan',
         descTr:
-          '"Birimi Bul" ile Tarama Ekranı açılır; ağınızdaki Bureau cihazları otomatik taranır ve tek dokunuşla hesabınıza eklenir.',
+          '"Cihaz Ara" ile ağınızdaki Bureau lambaları otomatik taranır; bulunan lambaya bir ad verip tek dokunuşla kaydedersiniz.',
         descEn:
-          '"Find Unit" opens the Scan Screen; Bureau devices on your network are detected automatically and added to your account with a single tap.',
+          '"Find Device" scans your network for Bureau lamps automatically; give the one you find a name and save it with a single tap.',
       },
     ],
   },
@@ -70,9 +70,9 @@ const GROUPS: ShowcaseGroup[] = [
         titleTr: 'Model & Aç/Kapa',
         titleEn: 'Model & On/Off',
         descTr:
-          'Fiziksel ışığınız ekranda birebir karşınıza çıkar — modele dokunarak ışığı doğrudan açıp kapatabilirsiniz.',
+          'Lambanız kendi parçalarıyla, tel kafes bir 3B model olarak ekranda belirir ve gerçek rengiyle parlar; sürükleyerek döndürebilirsiniz. Işığı modelin altındaki güç düğmesiyle açıp kapatır, parlaklığı sürgüyle ayarlarsınız.',
         descEn:
-          'Your physical light appears on screen as a matching model — tap it to turn the light on or off directly.',
+          'Your lamp appears on screen as a wireframe 3D model built from its own parts, glowing in its actual color; drag to rotate it. Turn the light on or off with the power button below the model and set the brightness with the slider.',
       },
       {
         imageTr: '/app-showcase/tr/scene-control-2.png',
@@ -88,9 +88,9 @@ const GROUPS: ShowcaseGroup[] = [
         titleTr: 'Sahneler',
         titleEn: 'Scenes',
         descTr:
-          'Sahneler seçeneğiyle geniş bir yelpazede hazır ışık efektlerini (dinamik atmosferler) tek dokunuşla oynatabilirsiniz.',
+          'Sahneler seçeneğiyle geniş bir yelpazede hazır ışık efektlerini (dinamik atmosferler) tek dokunuşla oynatabilir, etkin efektin hızını ve rengini ayarlayabilirsiniz.',
         descEn:
-          'The Scenes option lets you trigger a wide range of pre-built light effects (dynamic atmospheres) with a single tap.',
+          'The Scenes option lets you trigger a wide range of pre-built light effects (dynamic atmospheres) with a single tap, then fine-tune the active effect\'s speed and color.',
       },
       {
         imageTr: '/app-showcase/tr/scene-control-4.png',
@@ -122,9 +122,9 @@ const GROUPS: ShowcaseGroup[] = [
         titleTr: 'Gruplandırma',
         titleEn: 'Grouping',
         descTr:
-          'Işıklarınızı gruplandırarak birden fazla cihazı tek bir komutla toplu olarak kontrol edebilir, birlikte hareket etmelerini sağlayabilirsiniz.',
+          'Işıklarınızı odalara göre gruplandırarak birden fazla cihazı tek bir komutla toplu olarak kontrol edebilirsiniz. Ambiyans modları ise gruptaki lambaları birlikte, uyumlu bir atmosferde hareket ettirir.',
         descEn:
-          'Group your lights to control multiple devices together with a single command, letting them act in sync.',
+          'Group your lights by room to control multiple devices together with a single command. Ambiance modes then move the lamps in a group together, in one coordinated atmosphere.',
       },
     ],
   },
