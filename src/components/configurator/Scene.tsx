@@ -129,9 +129,13 @@ interface SceneProps {
    * oda ve lamba yerinden/ölçeğinden oynamaz.
    */
   orthographic?: boolean
+  /** false: tekerlekle yakınlaşma kapalı (anasayfa: tekerlek sayfayı kaydırsın). */
+  zoomable?: boolean
+  /** true: çizim durur (üstte stüdyo açıkken GPU boşalsın). */
+  paused?: boolean
 }
 
-export function Scene({ children, cameraDistance = 750, grid = true, orthographic = false }: SceneProps) {
+export function Scene({ children, cameraDistance = 750, grid = true, orthographic = false, zoomable = true, paused = false }: SceneProps) {
   // Capture modunda (bkz. SpinCaptureHook.tsx) GizmoHelper (yön pusulası)
   // gizlenir — bu bir HTML overlay değil, WebGL sahnesinin bir parçası,
   // yani product spin kareleri toDataURL() ile yakalanırken görünürdü.
@@ -143,6 +147,7 @@ export function Scene({ children, cameraDistance = 750, grid = true, orthographi
       <Canvas
         shadows
         orthographic={orthographic}
+        frameloop={paused ? 'never' : 'always'}
         camera={orthographic ? { position: [0, 0, 5000], zoom: 1, near: 1, far: 20000 } : {
           position: [cameraDistance * 0.6, cameraDistance * 0.45, cameraDistance * 0.6],
           fov: 40,
@@ -204,6 +209,7 @@ export function Scene({ children, cameraDistance = 750, grid = true, orthographi
           // kadraja sığdıramıyordu. CameraFit gerekli uzaklığı kendi hesaplar.
           maxDistance={4000}
           maxPolarAngle={Math.PI / 1.95}
+          enableZoom={zoomable}
           enableDamping
           dampingFactor={0.08}
         />

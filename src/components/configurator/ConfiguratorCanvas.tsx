@@ -13,6 +13,7 @@ import { CombinationCountBadge } from './CombinationCountBadge'
 import { WireReveal, type RevealPhase } from './WireReveal'
 import { StudioRoom } from './StudioRoom'
 import { StudioCameraFit } from './StudioCameraFit'
+import { StudioViewContext } from './StudioView'
 
 interface ConfiguratorCanvasProps {
   onScreenshotReady?: (fn: () => string) => void
@@ -23,9 +24,13 @@ interface ConfiguratorCanvasProps {
   showHud?: boolean
   /** Anasayfadaki gömülü açılış: tel kafesten alttan üste materyale geçiş. */
   reveal?: RevealPhase
+  /** Ölçü etiketleri (anasayfa vitrininde kapalı). */
+  annotations?: boolean
+  zoomable?: boolean
+  paused?: boolean
 }
 
-export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal }: ConfiguratorCanvasProps) {
+export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, annotations = true, zoomable = true, paused = false }: ConfiguratorCanvasProps) {
   return (
     <div className="relative h-full w-full">
       {showHud && (
@@ -34,19 +39,21 @@ export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal }
           <CameraFitButton />
         </>
       )}
-      <Scene grid={!reveal} orthographic={!!reveal}>
+      <StudioViewContext.Provider value={!!reveal}>
+      <Scene grid={!reveal} orthographic={!!reveal} zoomable={zoomable} paused={paused}>
         <LampModel />
         <LightSimulator />
         {/* Gömülü stüdyoda kamera header'ın tel kafes açısıyla odayı kadrajlar. */}
         {reveal ? <StudioCameraFit /> : <CameraFit />}
         <SpinCaptureHook />
-        <DimensionAnnotations />
+        {annotations && <DimensionAnnotations />}
         {reveal && <WireReveal phase={reveal} />}
         {reveal && <StudioRoom />}
         {onScreenshotReady && (
           <ScreenshotCapture onReady={onScreenshotReady} />
         )}
       </Scene>
+      </StudioViewContext.Provider>
     </div>
   )
 }

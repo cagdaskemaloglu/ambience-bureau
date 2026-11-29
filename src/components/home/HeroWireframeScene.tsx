@@ -44,6 +44,14 @@ export type SceneItem = { parts: Part[]; kind?: HeroWireframeData['kind']; hangi
 
 /** Header sahnesinin bakış açısı (sahne bu açıyla döndürülür). Stüdyo kamerası da bununla hizalanır. */
 export const TILT: [number, number, number] = [0.38, -0.62, 0]
+/**
+ * İlk ekran kadrajı (px) — header tel kafesi ve gömülü stüdyo AYNI değerleri
+ * kullanır. Altta: künye satırları + ilk ekranın üstüne binen (arka plansız)
+ * footer için yer. HERO_SHIFT_X: sahne merkezinin sağa kayması (genişliğin oranı).
+ */
+export const HERO_PAD_TOP = 10
+export const HERO_PAD_BOTTOM = 108
+export const HERO_SHIFT_X = 0.05
 
 /** Odanın ölçüleri (lamba yüksekliğine oranlı, ızgara adımına yuvarlanmış). */
 export function roomDims(height: number, R = 0) {
@@ -105,10 +113,34 @@ function Lines({ geometry, color, opacity }: { geometry: THREE.BufferGeometry; c
 }
 
 /** Oda tel kafesi — konfigüratör (anasayfaya gömülü stüdyo) de aynısını çizer. */
-export function Room({ height, radius, hanging, lampTop }: { height: number; radius: number; hanging?: boolean; lampTop: number }) {
+export type RoomDims = ReturnType<typeof roomDims>
+
+export function Room({
+  height,
+  radius,
+  hanging,
+  lampTop,
+  fixed,
+  dropFrom,
+  unplugged,
+  carrierFrom,
+}: {
+  height: number
+  radius: number
+  hanging?: boolean
+  lampTop: number
+  /** Sabit ölçüler (stüdyo/anasayfa: oda modele göre DEĞİŞMEZ). */
+  fixed?: RoomDims
+  /** Havadaki (tavansız) sarkıt: kablo bu yükseklikten zemine iner. */
+  dropFrom?: number
+  /** true: lamba prize bağlı değil — fiş ve kablo çizilmez (priz duvarda kalır). */
+  unplugged?: boolean
+  /** Tavansız sarkıt: modelin üst ortasından yukarı çıkan taşıyıcı kablo (bu yükseklikten). */
+  carrierFrom?: number
+}) {
   const tone = useContext(ToneCtx)
   const geo = useMemo(() => {
-    const { step, half, wallZ, front, wallH } = roomDims(height, radius)
+    const { step, half, wallZ, front, wallH } = fixed ?? roomDims(height, radius)
 
     const floor = gridGeometry(-half, half, wallZ, front, step, (u, v) => [u, 0, v])
     const wall = gridGeometry(-half, half, 0, wallH, step, (u, v) => [u, v, wallZ])
@@ -156,8 +188,19 @@ export function Room({ height, radius, hanging, lampTop }: { height: number; rad
       cord = new THREE.BufferGeometry()
       cord.setAttribute('position', new THREE.Float32BufferAttribute([0, wallH - step * 0.18, 0, 0, lampTop, 0], 3))
     }
-    return { floor, wall, plate, plug, cable, edges, ceiling, rose, cord }
-  }, [height, radius, tone, hanging, lampTop])
+    let drop: THREE.BufferGeometry | null = null
+    if (!hanging && dropFrom && dropFrom > 1) {
+      drop = new THREE.BufferGeometry()
+      drop.setAttribute('position', new THREE.Float32BufferAttribute([0, dropFrom, 0, 0, 0.6, 0], 3))
+    }
+    // Taşıyıcı kablo: kadrajın üstünden dışarı çıkacak kadar uzun.
+    let carrier: THREE.BufferGeometry | null = null
+    if (carrierFrom && carrierFrom > 0) {
+      carrier = new THREE.BufferGeometry()
+      carrier.setAttribute('position', new THREE.Float32BufferAttribute([0, carrierFrom, 0, 0, carrierFrom + 4000, 0], 3))
+    }
+    return { floor, wall, plate, plug, cable, edges, ceiling, rose, cord, drop, carrier }
+  }, [height, radius, tone, hanging, lampTop, fixed, dropFrom, carrierFrom])
 
   return (
     <group>
@@ -167,11 +210,17 @@ export function Room({ height, radius, hanging, lampTop }: { height: number; rad
       {geo.ceiling && <Lines geometry={geo.ceiling} color="room" opacity={0.1} />}
       {geo.rose && <Lines geometry={geo.rose} color="edge" opacity={0.8} />}
       {geo.cord && <Lines geometry={geo.cord} color="edge" opacity={0.85} />}
+      {geo.carrier && <Lines geometry={geo.carrier} color="edge" opacity={0.85} />}
       {!hanging && (
         <>
           <Lines geometry={geo.plate} color="edge" opacity={0.8} />
-          <Lines geometry={geo.plug} color="edge" opacity={0.9} />
-          <primitive object={geo.cable} />
+          {!unplugged && (
+            <>
+              <Lines geometry={geo.plug} color="edge" opacity={0.9} />
+              <primitive object={geo.cable} />
+              {geo.drop && <Lines geometry={geo.drop} color="edge" opacity={0.85} />}
+            </>
+          )}
         </>
       )}
     </group>
@@ -311,15 +360,14 @@ function Model({ item, animate }: { item: SceneItem; animate: boolean }) {
   const b = useMemo(() => projectedBounds(roomH, R, lampBase, lampTop, !!hanging), [roomH, R, lampBase, lampTop, hanging])
   // Sahne header'a kadar uzanır: üstte yalnızca küçük bir pay, altta künye
   // satırları için yer. Yatayda kenarlar maskeyle eridiği için biraz taşabilir.
-  const PAD_TOP = 10
-  const PAD_BOTTOM = 64
   const zoom = Math.min(
-    Math.max(1, size.height - PAD_TOP - PAD_BOTTOM) / (b.maxY - b.minY),
+    Math.max(1, size.height - HERO_PAD_TOP - HERO_PAD_BOTTOM) / (b.maxY - b.minY),
     (size.width * 1.1) / (b.maxX - b.minX)
   )
-  const cx = (b.minX + b.maxX) / 2
+  // Sahne, ekran ortasının biraz sağında (sol sütun metni daha geniş).
+  const cx = (b.minX + b.maxX) / 2 - (HERO_SHIFT_X * size.width) / zoom
   // Odanın en üst noktası ekranın üstünden PAD_TOP aşağıda dursun.
-  const cy = b.maxY - (size.height / 2 - PAD_TOP) / zoom
+  const cy = b.maxY - (size.height / 2 - HERO_PAD_TOP) / zoom
   const ortho = camera as THREE.OrthographicCamera
   if (ortho.zoom !== zoom) {
     ortho.zoom = zoom

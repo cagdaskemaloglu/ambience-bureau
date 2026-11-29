@@ -559,6 +559,39 @@
 /* Anasayfada header 3B sahnenin parçası gibi: alt çizgi yok, zemin sahnenin
    üst kenarıyla aynı (karanlıkta siyah, aydınlıkta kâğıt). */
 .dark .home-header { background: #060912; }
+/* Anasayfa (karanlık): header + sahne + menü şeridi + footer tek zemin —
+   sahne gradyanı #060912 → #1b2a4a; şerit ve (arka plansız) footer gradyanın
+   bittiği renkte durur, ekran tek parça görünür. */
+.dark .app-frame:has(.home-hero) {
+  /* 3B görüntüleyicinin zemini (gradyan + kenar vinyeti) tüm anasayfada:
+     ilk ekranın altındaki içerik de aynı zeminde kayar. */
+  background:
+    radial-gradient(ellipse 70% 90% at 50% 46%, transparent 55%, rgb(0 0 0 / 0.55) 85%, rgb(0 0 0 / 0.9) 100%),
+    linear-gradient(180deg, #060912 0%, #1b2a4a 100%);
+}
+/* Anasayfa (md+): footer akıştan çıkar ve ilk ekranın altına biner; sahne
+   (3B görüntüleyici) ekranın en altına kadar uzanır, footer şeffaf kalır. */
+.app-frame { position: relative; }
+@media (min-width: 768px) {
+  .app-frame:has(.home-hero) > footer {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 25;
+    background: transparent;
+    transition: background-color 250ms ease-out, backdrop-filter 250ms ease-out;
+  }
+  /* İlk ekranın altına kaydırınca footer şeffaflığını kaybeder: içerik
+     altından geçerken okunur kalsın (zemin rengiyle uyumlu, buzlu). */
+  .app-frame[data-past-hero]:has(.home-hero) > footer {
+    background: rgb(var(--bureau-white) / 0.88);
+    backdrop-filter: blur(8px);
+  }
+  .dark .app-frame[data-past-hero]:has(.home-hero) > footer {
+    background: rgb(11 19 36 / 0.9);
+  }
+}
+.dark .home-index-nav { background: rgb(27 42 74 / 0.85); }
 
 /* Gömülü stüdyo (anasayfa ilk ekranı): tuval kenarlarda ilk ekranın zeminine
    erir — tel kafes sahnesinin vinyetinden daha hafif, sürükleme alanı açık. */

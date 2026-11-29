@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useRouter } from '@/i18n/navigation'
 import { useCartStore } from '@/lib/store/cart'
 import { getOrCreateGuestSessionId } from '@/lib/supabase/auth'
 import { getLocalizedValue } from '@/lib/sanity'
@@ -22,7 +21,6 @@ export function ModelRequestMini({ product, className }: { product: ProductCardT
   const t = useTranslations('product')
   const locale = useLocale()
   const tr = locale === 'tr'
-  const router = useRouter()
   const addItem = useCartStore((s) => s.addItem)
   const openDrawer = useCartStore((s) => s.openDrawer)
   const [state, setState] = useState<'idle' | 'saving' | 'added' | 'error'>('idle')
@@ -76,13 +74,10 @@ export function ModelRequestMini({ product, className }: { product: ProductCardT
         },
       })
 
-      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-        router.push('/cart')
-      } else {
-        openDrawer()
-        setState('added')
-        setTimeout(() => setState('idle'), 2000)
-      }
+      // Sepet her ekranda header'dan açılan panelde.
+      openDrawer()
+      setState('added')
+      setTimeout(() => setState('idle'), 2000)
     } catch (err) {
       console.error('[ModelRequestMini] Sepete eklenemedi:', err)
       setState('error')

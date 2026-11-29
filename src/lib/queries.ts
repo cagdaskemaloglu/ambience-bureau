@@ -690,9 +690,12 @@ export interface HeroWireframeData {
   collectionKey: string | null
   /** placed + tavandan asılı (sarkıt) */
   hanging?: boolean
+  /** Anasayfa dizinindeki grubu: 'drops' ya da ürün sınıfı (lambader, sarkıt…). */
+  group?: string | null
   parts: HeroWireframePart[]
 }
 type WireframeRow = {
+  category?: string | null
   collectionKey?: string | null
   slug: string
   dropNo: string | null
@@ -718,6 +721,7 @@ function toWireframe(row: WireframeRow | null): HeroWireframeData | null {
         name: row.name,
         kind: 'stack',
         collectionKey: row.collectionKey ?? null,
+        group: row.dropNo ? 'drops' : (row.category ?? null),
         parts: parts.map((p) => ({ ...p, glow: p.slotType === 'head' })),
       }
     : null
@@ -780,6 +784,7 @@ async function getModelWireframes(): Promise<HeroWireframeData[]> {
         kind: 'placed' as const,
         collectionKey: r.collectionKey,
         hanging: !!r.hang,
+        group: r.cls ?? 'pendant',
         parts,
       },
     ]
@@ -788,6 +793,7 @@ async function getModelWireframes(): Promise<HeroWireframeData[]> {
 
 const WIREFRAME_PROJECTION = `
   "slug": slug.current,
+  category,
   "collectionKey": configuratorCollection->key.current,
   "dropNo": drop->dropNo,
   name[]{ locale, value },

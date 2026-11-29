@@ -5,16 +5,15 @@ import { Suspense } from 'react'
 import { createPortal } from 'react-dom'
 import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
-import Image from 'next/image'
 import { LIGHT_CLASSES } from '@/lib/lightClasses'
-import { formatPrice, getLocalizedValue, getPricingForLocale, urlFor } from '@/lib/sanity'
+import { formatPrice, getLocalizedValue, getPricingForLocale } from '@/lib/sanity'
 import { ProductCard } from '@/components/registry/ProductCard'
 import { Link } from '@/i18n/navigation'
 import type { Collection, ProductCard as ProductCardType, ProductConfiguratorPart, SanityImage } from '@/types'
 import { getProductPresetDesign } from '@/lib/queries'
 import { StudioLoadBar } from '@/components/configurator/StudioLoadBar'
 import { HeroCollectionPicker } from './HeroCollectionPicker'
-import { HeroWireframe } from './HeroWireframe'
+import { HeroLive } from './HeroLive'
 import type { HeroWireframeData } from '@/lib/queries'
 
 // Gömülü konfigüratör: ilk açılış paketine GİRMEZ; koleksiyon seçilince (ya da
@@ -376,6 +375,14 @@ export function HomeIndex({
   // diye fare üzerine gelmeyi kısa süre yok say.
   const ignoreHoverUntil = useRef(0)
   const activeRow = rows.find((r) => r.id === active) ?? rows[0]
+  // Sahnedeki nesne değişince vitrin onun grubuna geçer (Drops, Sarkıt…).
+  const onWireItem = useCallback(
+    (item: HeroWireframeData) => {
+      const g = item.group
+      if (g && rows.some((r) => r.id === g && r.products.length > 0)) setActive(g)
+    },
+    [rows]
+  )
   const selectedRef = useRef(selected)
   selectedRef.current = selected
 
@@ -435,6 +442,25 @@ export function HomeIndex({
     return () => window.removeEventListener('resize', measure)
   }, [])
 
+  // İlk ekranın altına kaydırılınca footer opaklaşır (bkz. globals.css
+  // .app-frame[data-past-hero]).
+  useEffect(() => {
+    const main = document.getElementById('main-content')
+    const frame = main?.closest('.app-frame')
+    if (!main || !frame) return
+    const onScroll = () => {
+      const hero = heroRef.current
+      const past = !!hero && main.scrollTop > hero.offsetHeight - 80
+      frame.toggleAttribute('data-past-hero', past)
+    }
+    onScroll()
+    main.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      main.removeEventListener('scroll', onScroll)
+      frame.removeAttribute('data-past-hero')
+    }
+  }, [])
+
   // Bülten bağlantıları: #drop-NNN → Drops'u aç ve o drop'a kaydır.
   useEffect(() => {
     const handle = () => {
@@ -485,12 +511,15 @@ export function HomeIndex({
           <StudioUrlSync onChange={syncFromUrl} />
         </Suspense>
         {wireframes && wireframes.length > 0 && (
-          <HeroWireframe
+          // Canlı 3B görüntüleyici: konfigüratörün sahnesi; ürünler tel
+          // kafesten malzemeye açılarak sırayla döner.
+          <HeroLive
             items={wireframes}
+            collections={collections}
             locale={locale}
-            focusCollection={focus?.collection ?? studio?.collection ?? null}
-            focusSlug={focus?.slug ?? null}
+            focused={!!(focus || studio)}
             active={!(studio && studioReady && isDesktop)}
+            onItem={onWireItem}
           />
         )}
 
@@ -528,7 +557,7 @@ export function HomeIndex({
 
         <div
           aria-hidden={studio && studioReady && isDesktop ? true : undefined}
-          className={`pointer-events-none relative z-10 grid transition-opacity duration-200 ${studio && studioReady && isDesktop ? 'invisible opacity-0' : ''} flex-1 gap-8 px-5 py-6 md:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] md:px-9 md:py-8 lg:grid-cols-[minmax(320px,440px)_minmax(0,1fr)_minmax(300px,380px)]`}>
+          className={`pointer-events-none relative z-10 grid transition-opacity duration-200 ${studio && studioReady && isDesktop ? 'invisible opacity-0' : ''} flex-1 gap-8 px-5 py-6 md:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] md:px-9 md:pb-[72px] md:pt-8 lg:grid-cols-[minmax(320px,440px)_minmax(0,1fr)_minmax(300px,380px)]`}>
           {/* Sol: künye + başlık + açıklama + eylemler */}
           <div className="pointer-events-auto flex min-w-0 flex-col justify-center">
             {picking ? (
@@ -546,7 +575,47 @@ export function HomeIndex({
                 }}
               />
             ) : (
-              intro
+              <>
+                {intro}
+                {/* Dizin (masaüstü): ilk ekranın altındaki şerit yerine solda,
+                    alt alta. Üzerine gelmek sağdaki vitrini o gruba geçirir. */}
+                <ul className="mt-8 hidden w-full max-w-[340px] border-t border-bureau-rule lg:block" aria-label={tr ? 'Tahsis dizini' : 'Allocation index'}>
+                  {rows.map((r) => {
+                    const isOpen = selected === r.id
+                    const isActive = r.id === activeRow?.id
+                    return (
+                      <li key={r.id} className="border-b border-bureau-rule">
+                        <button
+                          type="button"
+                          onClick={() => toggle(r.id)}
+                          onMouseEnter={() => {
+                            if (performance.now() > ignoreHoverUntil.current) setActive(r.id)
+                          }}
+                          onFocus={() => setActive(r.id)}
+                          aria-expanded={isOpen}
+                          aria-controls={SELECTION_ID}
+                          className="focus-bureau group flex w-full items-center gap-3 py-1.5 text-left"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 flex-shrink-0 rounded-full transition-colors ${isOpen || isActive ? 'bg-bureau-amber' : 'bg-bureau-rule group-hover:bg-bureau-amber'}`}
+                          />
+                          <span className={`flex-1 truncate text-[14px] font-semibold tracking-[-0.01em] ${isOpen ? 'text-bureau-amber' : 'text-bureau-black'}`}>
+                            {r.title}
+                          </span>
+                          <span className="font-mono text-[9.5px] uppercase tabular-nums tracking-wider text-bureau-muted">{countLabel(r)}</span>
+                          <span
+                            aria-hidden="true"
+                            className={`font-mono text-[12px] transition-transform duration-200 ${isOpen ? 'rotate-90 text-bureau-amber' : isActive ? 'text-bureau-amber' : 'text-bureau-subtle'}`}
+                          >
+                            →
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
             )}
           </div>
 
@@ -557,39 +626,21 @@ export function HomeIndex({
           <div className="pointer-events-auto flex min-w-0 flex-col gap-6">
             <div>{side}</div>
             {activeRow && (
-              <article
-                key={activeRow.id}
-                aria-live="polite"
-                className="animate-drawer-in hidden border border-bureau-black bg-bureau-white md:block"
-              >
-                <div className="flex items-center justify-between border-b border-bureau-black px-3.5 py-2 font-mono text-[10px] uppercase tracking-widest">
-                  <span className="text-bureau-black">{activeRow.title}</span>
-                  <span className="tabular-nums text-bureau-muted">{countLabel(activeRow)}</span>
-                </div>
-                <Coverflow row={activeRow} locale={locale} height={230} />
-                <div className="flex h-[52px] items-center justify-between gap-3 border-t border-bureau-black px-3.5">
-                  <p className="min-w-0 truncate font-mono text-[11px] tabular-nums text-bureau-black">
-                    {activeRow.id === DROPS_ID
-                      ? drops.feature
-                        ? drops.feature.live && drops.feature.planned !== null
-                          ? `${tr ? 'Kalan' : 'Remaining'} ${drops.feature.remaining ?? 0}/${drops.feature.planned}`
-                          : `DROP-${drops.feature.dropNo}`
-                        : ''
-                      : activeRow.fromPrice
-                        ? `${tr ? 'Başlangıç' : 'From'} ${formatPrice(activeRow.fromPrice.amount, activeRow.fromPrice.currency, intl)}`
-                        : tr
-                          ? 'Fiyatlandırma tahsis sonrası'
-                          : 'Pricing on registration'}
-                  </p>
+              // Çerçevesiz vitrin: sahnedeki (ya da dizinde üzerine gelinen)
+              // grubun ürün kartları, doğrudan ilk ekranın zemininde.
+              <div key={activeRow.id} aria-live="polite" className="animate-drawer-in hidden md:block">
+                <div className="mb-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
                   <button
                     type="button"
                     onClick={() => toggle(activeRow.id, { forceOpen: true })}
-                    className="btn-file focus-bureau !px-3 !py-1.5"
+                    className="focus-bureau text-bureau-black hover:text-bureau-amber"
                   >
-                    <span>{tr ? 'Aç ↓' : 'Open ↓'}</span>
+                    {activeRow.title} →
                   </button>
+                  <span className="tabular-nums text-bureau-muted">{countLabel(activeRow)}</span>
                 </div>
-              </article>
+                <Coverflow row={activeRow} locale={locale} height={340} bare />
+              </div>
             )}
           </div>
         </div>
@@ -640,7 +691,7 @@ export function HomeIndex({
         id={HOME_INDEX_ID}
         aria-label={tr ? 'Tahsis dizini' : 'Allocation index'}
         ref={navRef}
-        className="sticky top-0 z-30 border-y border-bureau-rule bg-bureau-white/85 backdrop-blur-[6px]"
+        className="home-index-nav sticky top-0 z-30 border-y lg:hidden border-bureau-rule bg-bureau-white/85 backdrop-blur-[6px]"
       >
         <span id="daimi-envanter" aria-hidden="true" />
         <ul className="flex overflow-x-auto lg:grid lg:grid-cols-6 lg:overflow-visible">
@@ -736,6 +787,9 @@ export function HomeIndex({
           )}
         </section>
       )}
+      {/* Masaüstünde footer sayfanın altına biner (arka plansız): son içerik
+          onun altında kalmasın. */}
+      {selectedRow && <div aria-hidden="true" className="hidden h-[52px] md:block" />}
     </>
   )
 }
@@ -757,9 +811,8 @@ const AUTO_ADVANCE_MS = 3200
  * üzerine gelince ya da odaklanınca durur. Hareketi azalt ayarında
  * otomatik ilerleme kapalıdır.
  */
-function Coverflow({ row, locale, height = 320 }: { row: Row; locale: string; height?: number }) {
+function Coverflow({ row, locale, height = 320, bare = false }: { row: Row; locale: string; height?: number; bare?: boolean }) {
   const tr = locale === 'tr'
-  const intl = tr ? 'tr-TR' : 'en-US'
   const items = row.products
   const n = items.length
   const [index, setIndex] = useState(0)
@@ -784,17 +837,11 @@ function Coverflow({ row, locale, height = 320 }: { row: Row; locale: string; he
             {tr ? 'Kayıt açılıyor' : 'Registration opening'}
           </span>
         </div>
-        <div className="flex h-11 items-center justify-between gap-3 border-t border-bureau-black px-4">
-          <span className="text-[14px] font-semibold text-bureau-subtle">—</span>
-          <span className="font-mono text-[11px] tabular-nums text-bureau-muted">00/00</span>
-        </div>
+        <div className="flex h-8 items-center justify-end border-t border-bureau-black px-4 font-mono text-[10px] tabular-nums text-bureau-muted">00/00</div>
       </div>
     )
   }
 
-  const current = items[Math.min(index, n - 1)]
-  const curName = getLocalizedValue(current.name, locale, '') ?? ''
-  const pr = getPricingForLocale(current, locale)
 
   return (
     <div
@@ -815,7 +862,7 @@ function Coverflow({ row, locale, height = 320 }: { row: Row; locale: string; he
       aria-roledescription={tr ? 'vitrin' : 'carousel'}
       aria-label={row.title}
     >
-      <div className="relative overflow-hidden bg-bureau-surface [perspective:1100px]" style={{ height }}>
+      <div className={`relative overflow-hidden [perspective:1100px] ${bare ? '' : 'bg-bureau-surface'}`} style={{ height }}>
         {items.map((p, k) => {
           let d = k - index
           if (d > n / 2) d -= n
@@ -823,43 +870,26 @@ function Coverflow({ row, locale, height = 320 }: { row: Row; locale: string; he
           const ad = Math.abs(d)
           const visible = ad <= 2
           const name = getLocalizedValue(p.name, locale, '') ?? ''
-          const card = (
-            <div className="relative h-full w-full overflow-hidden border border-bureau-black bg-bureau-white shadow-[0_12px_30px_rgba(0,0,0,0.35)]">
-              {p.image?.asset?.url ? (
-                <Image
-                  src={urlFor(p.image).width(420).height(560).fit('crop').url()}
-                  alt={d === 0 ? (p.image.alt ?? name) : ''}
-                  fill
-                  sizes="220px"
-                  className="object-cover"
-                />
-              ) : (
-                <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-mono text-[11px] uppercase tracking-widest text-bureau-subtle">
-                  {tr ? 'Görsel yok' : 'No image'}
-                </span>
-              )}
-            </div>
-          )
           return (
+            // Vitrinde registry'deki ÜRÜN KARTININ kendisi (fotoğraf, künye,
+            // fiyat, eylemler). Ortadaki kart tıklanabilir; yandakilere
+            // tıklamak vitrini o karta kaydırır.
             <div
               key={p._id}
               aria-hidden={d !== 0}
-              className="absolute left-1/2 top-1/2 h-[82%] aspect-[3/4] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.2,0.7,0.1,1)] motion-reduce:transition-none"
+              className="absolute left-1/2 top-1/2 w-[230px] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.2,0.7,0.1,1)] motion-reduce:transition-none"
               style={{
-                transform: `translate(-50%, -50%) translateX(${d * 62}%) translateZ(${-ad * 140}px) rotateY(${-d * 38}deg)`,
+                transform: `translate(-50%, -50%) translateX(${d * 66}%) translateZ(${-ad * 140}px) rotateY(${-d * 38}deg)`,
                 opacity: !visible ? 0 : ad === 2 ? 0.35 : ad === 1 ? 0.8 : 1,
                 zIndex: 10 - ad,
                 pointerEvents: visible ? 'auto' : 'none',
               }}
             >
-              {d === 0 ? (
-                <Link href={productHref(p)} className="focus-bureau block h-full w-full" aria-label={name}>
-                  {card}
-                </Link>
-              ) : (
-                <button type="button" tabIndex={-1} onClick={() => go(d)} className="block h-full w-full" aria-label={name}>
-                  {card}
-                </button>
+              <div className={`shadow-[0_12px_30px_rgba(0,0,0,0.35)] ${d === 0 ? '' : 'pointer-events-none'}`} inert={d !== 0 || undefined}>
+                <ProductCard product={p} compact mediaAspectClassName="aspect-[4/3]" />
+              </div>
+              {d !== 0 && (
+                <button type="button" tabIndex={-1} onClick={() => go(d)} className="absolute inset-0" aria-label={name} />
               )}
             </div>
           )
@@ -896,22 +926,12 @@ function Coverflow({ row, locale, height = 320 }: { row: Row; locale: string; he
         )}
       </div>
 
-      {/* Odaktaki ürün */}
-      <div className="flex h-11 items-center justify-between gap-3 border-t border-bureau-black px-4" aria-live="polite">
-        <Link href={productHref(current)} className="focus-bureau min-w-0 truncate text-[14px] font-semibold text-bureau-black no-underline hover:text-bureau-amber">
-          {curName}
-        </Link>
-        <span className="flex flex-shrink-0 items-baseline gap-2 font-mono text-[11px] tabular-nums">
-          <span className="text-bureau-black">
-            {current.modelLink ? (tr ? '' : 'from ') : ''}
-            {formatPrice(pr.discounted ?? pr.original, pr.currency, intl)}
-            {current.modelLink && tr ? "'den" : ''}
-          </span>
-          <span className="text-bureau-muted">
-            {String(index + 1).padStart(2, '0')}/{String(n).padStart(2, '0')}
-          </span>
-        </span>
-      </div>
+      {/* Sıra sayacı */}
+      {n > 1 && (
+        <div className={`flex h-8 items-center justify-end font-mono text-[10px] tabular-nums text-bureau-muted ${bare ? '' : 'border-t border-bureau-black px-4'}`} aria-live="polite">
+          {String(index + 1).padStart(2, '0')}/{String(n).padStart(2, '0')}
+        </div>
+      )}
     </div>
   )
 }

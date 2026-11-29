@@ -4,13 +4,9 @@ import { useEffect } from 'react'
 import * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import { useConfiguratorStore } from '@/lib/store/configurator'
-import { projectedBounds, TILT } from '@/components/home/HeroWireframeScene'
-import { studioRoomSpec } from './StudioRoom'
+import { HERO_PAD_BOTTOM as PAD_BOTTOM, HERO_PAD_TOP as PAD_TOP, HERO_SHIFT_X, TILT } from '@/components/home/HeroWireframeScene'
+import { STUDIO_LAMP_MAX, STUDIO_LAMP_R, STUDIO_ROOM } from './StudioRoom'
 
-// HeroWireframeScene'deki kadraj payları ile AYNI: üstte küçük bir pay,
-// altta künye satırları için yer; yatayda kenarlar biraz taşabilir.
-const PAD_TOP = 10
-const PAD_BOTTOM = 64
 // Ortografik kameranın hedefe uzaklığı (OrbitControls en fazla 4000'e izin verir).
 const CAMERA_DISTANCE = 3500
 
@@ -18,62 +14,52 @@ const CAMERA_DISTANCE = 3500
  * Header sahnesi kendini TILT açısıyla döndürür; aynı görüntü için kamera,
  * sahneyi döndürmek yerine bu dönüşün tersi yönünden bakar.
  */
-const TILT_INV = new THREE.Quaternion().setFromEuler(new THREE.Euler(...TILT)).invert()
+const TILT_E = new THREE.Euler(...TILT)
+const TILT_INV = new THREE.Quaternion().setFromEuler(TILT_E).invert()
 const VIEW_DIR = new THREE.Vector3(0, 0, 1).applyQuaternion(TILT_INV)
 const RIGHT = new THREE.Vector3(1, 0, 0).applyQuaternion(TILT_INV)
 const UP = new THREE.Vector3(0, 1, 0).applyQuaternion(TILT_INV)
 
-/** Sarkıt kadrajı: lambanın biraz altından tavana kadar, lambanın çevresi. */
-function hangingBounds(spec: ReturnType<typeof studioRoomSpec>) {
-  const { h, radius, lampBase, wallH } = spec
-  const w = Math.max(radius * 2.2, h * 0.9)
-  const e = new THREE.Euler(...TILT)
-  const xs: number[] = []
-  const ys: number[] = []
-  for (const y of [Math.max(0, lampBase - h * 0.45), wallH])
-    for (const x of [-w, w])
-      for (const z of [-w, w]) {
-        const p = new THREE.Vector3(x, y, z).applyEuler(e)
-        xs.push(p.x)
-        ys.push(p.y)
-      }
+/** Sabit kadrajın ekran düzlemindeki sınırları: oda + en yüksek lamba sütunu. */
+function frameBounds() {
+  const { half, wallZ, front, wallH } = STUDIO_ROOM
+  const R = STUDIO_LAMP_R
+  const raw: number[][] = [
+    [-half, 0, wallZ], [half, 0, wallZ], [-half, 0, front], [half, 0, front],
+    [-half, wallH, wallZ], [half, wallH, wallZ],
+  ]
+  for (const y of [0, STUDIO_LAMP_MAX]) raw.push([-R, y, -R], [R, y, -R], [-R, y, R], [R, y, R])
+  const pts = raw.map(([x, y, z]) => new THREE.Vector3(x, y, z).applyEuler(TILT_E))
+  const xs = pts.map((p) => p.x)
+  const ys = pts.map((p) => p.y)
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
 }
+const BOUNDS = frameBounds()
 
 /**
- * Anasayfaya gömülü stüdyonun kamerası (ortografik): header'daki tel kafes
- * sahnesiyle BİREBİR aynı açı, ölçek ve konum — oda ve lamba ekranda aynı
- * yere düşer, tel kafesten stüdyoya geçişte sahne kaymaz. Model değişip
- * ölçüldüğünde ya da "Sığdır"a basılınca yeniden kurulur; arada kullanıcı
- * serbestçe çevirir/yakınlaşır.
+ * Anasayfa görüntüleyicisinin ve gömülü stüdyonun kamerası (ortografik):
+ * header açısı, SABİT kadraj. Model değişince kamera, oda ve zemin yerinde
+ * kalır — yalnızca lamba değişir. "Sığdır" ya da ekran boyutu değişince
+ * aynı kadraja döner; arada kullanıcı serbestçe çevirir.
  */
 export function StudioCameraFit() {
-  const height = useConfiguratorStore((s) => s.stackTotalHeight)
-  const width = useConfiguratorStore((s) => s.stackWidth)
-  const depth = useConfiguratorStore((s) => s.stackDepth)
-  const hanging = useConfiguratorStore((s) => s.layoutMode === 'model' && s.hangFromCeiling)
   const fitRequest = useConfiguratorStore((s) => s.cameraFitRequestId)
   const { camera, controls, size } = useThree()
 
   useEffect(() => {
     if (size.width <= 0 || size.height <= 0) return
-    const spec = studioRoomSpec(height, width, depth, hanging)
-    const { h, radius } = spec
-    // Ayaklı lamba: header ile aynı hesap (döndürülmüş odanın ekran sınırları).
-    // Sarkıt: kamera yaklaşır — kadrajda lamba, kordonu ve tavan; zeminin
-    // ve duvarın geri kalanı kadrajdan taşar.
-    const b = hanging ? hangingBounds(spec) : projectedBounds(h, radius, 0, h, hanging)
+    const b = BOUNDS
     const zoom = Math.min(
       Math.max(1, size.height - PAD_TOP - PAD_BOTTOM) / (b.maxY - b.minY),
       (size.width * 1.1) / (b.maxX - b.minX)
     )
-    const cx = (b.minX + b.maxX) / 2
+    const cx = (b.minX + b.maxX) / 2 - (HERO_SHIFT_X * size.width) / zoom
     const cy = b.maxY - (size.height / 2 - PAD_TOP) / zoom
 
-    // Ekranın ortası (cx, cy); bakış ekseni boyunca lambanın ortasına en
-    // yakın nokta hedef olur — kullanıcı çevirince sahne lamba etrafında döner.
+    // Ekranın ortası (cx, cy); bakış ekseni boyunca lamba ekseninin ortasına
+    // en yakın nokta hedef olur — kullanıcı çevirince sahne lamba etrafında döner.
     const onScreen = new THREE.Vector3().addScaledVector(RIGHT, cx).addScaledVector(UP, cy)
-    const lampMid = new THREE.Vector3(0, (spec.lampBase + spec.lampTop) / 2, 0)
+    const lampMid = new THREE.Vector3(0, STUDIO_LAMP_MAX / 2, 0)
     const target = onScreen.clone().addScaledVector(VIEW_DIR, lampMid.clone().sub(onScreen).dot(VIEW_DIR))
 
     camera.up.set(0, 1, 0)
@@ -88,10 +74,7 @@ export function StudioCameraFit() {
       c.target.copy(target)
       c.update?.()
     }
-    // size bilerek bağımlılık değil: pencere boyutu değişince kullanıcının
-    // çevirdiği kamera sıfırlanmasın ("Sığdır" yeniden hesaplar).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [height, width, depth, hanging, fitRequest, camera, controls, size.width > 0])
+  }, [fitRequest, camera, controls, size.width, size.height])
 
   return null
 }

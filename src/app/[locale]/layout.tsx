@@ -50,7 +50,7 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     <NextIntlClientProvider messages={messages}>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="app-frame flex min-h-0 flex-1 flex-col overflow-hidden">
         {/* Atlama linki — klavyede İLK odak durağı (erişilebilirlik). */}
         <a
           href="#main-content"

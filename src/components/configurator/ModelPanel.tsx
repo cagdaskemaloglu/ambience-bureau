@@ -21,7 +21,7 @@ type Step = 'model' | 'colors'
  *      rengi ayrı seçilir; "Tek renk" hepsine birden uygular.
  * Sabit parçalar (kablo vb.) listelenmez; 3D'de otomatik görünür.
  */
-export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
+export function ModelPanel({ mobile = false, fill = false }: { mobile?: boolean; fill?: boolean }) {
   const locale = useLocale()
   const tr = locale === 'tr'
   const models = useConfiguratorStore((s) => s.models)
@@ -75,8 +75,14 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
     { key: 'colors', label: tr ? 'Parça renkleri' : 'Part colours', done: false },
   ]
 
+  // fill (anasayfa stüdyosu, masaüstü): model ızgarası panelin kalan
+  // yüksekliğine sığar — kaydırma gerekmez; sütun sayısı model sayısına göre.
+  const fitGrid = fill && !mobile && !onColors
+  const cols = models.length <= 4 ? 2 : models.length <= 9 ? 3 : 4
+  const gridRows = Math.ceil(models.length / cols)
+
   return (
-    <div className="space-y-4">
+    <div className={fitGrid ? 'flex min-h-0 flex-1 flex-col gap-4' : 'space-y-4'}>
       {/* Adımlar: 01 Model → 02 Parça renkleri (model seçilmeden 2. adım kapalı). */}
       <ol className="grid grid-cols-2 border border-bureau-black">
         {STEPS.map((st, i) => {
@@ -109,7 +115,7 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
 
       {!onColors ? (
         /* ── 01 MODEL ───────────────────────────────────────────── */
-        <section className="space-y-3">
+        <section className={fitGrid ? 'flex min-h-0 flex-1 flex-col gap-3' : 'space-y-3'}>
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10.5px] uppercase tracking-wide text-bureau-muted">
               {tr ? 'Bir model seçin' : 'Choose a model'}
@@ -118,7 +124,12 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
               {String(models.length).padStart(2, '0')} {tr ? 'model' : models.length === 1 ? 'model' : 'models'}
             </span>
           </div>
-          <div className={`grid gap-2 ${mobile ? 'grid-cols-3' : 'grid-cols-2'}`} role="radiogroup" aria-label={tr ? 'Model seçimi' : 'Model selection'}>
+          <div
+            className={`grid gap-2 ${mobile ? 'grid-cols-3' : fitGrid ? 'min-h-0 flex-1' : 'grid-cols-2'}`}
+            style={fitGrid ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${gridRows}, minmax(0, 1fr))` } : undefined}
+            role="radiogroup"
+            aria-label={tr ? 'Model seçimi' : 'Model selection'}
+          >
             {models.map((m) => {
               const name = getLocalizedValue(m.name, locale, m.modelId) ?? m.modelId
               const active = m.modelId === modelId
@@ -131,11 +142,11 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
                   aria-checked={active}
                   onClick={() => pickModel(m.modelId)}
                   title={name}
-                  className={`focus-bureau group relative flex flex-col border text-left transition-colors ${
+                  className={`focus-bureau group relative flex min-h-0 flex-col border text-left transition-colors ${
                     active ? 'border-bureau-amber bg-bureau-amber/5' : 'border-bureau-rule hover:border-bureau-black'
                   }`}
                 >
-                  <span className={`flex w-full items-center justify-center overflow-hidden bg-bureau-surface ${mobile ? 'h-16' : 'h-[92px]'}`}>
+                  <span className={`flex w-full items-center justify-center overflow-hidden bg-bureau-surface ${mobile ? 'h-16' : fitGrid ? 'min-h-0 flex-1' : 'h-[92px]'}`}>
                     {img ? (
                       <Image src={img} alt="" width={180} height={92} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
                     ) : (
@@ -144,7 +155,7 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
                       </span>
                     )}
                   </span>
-                  <span className={`line-clamp-2 px-2 py-1.5 font-mono text-[10px] uppercase leading-tight tracking-wide ${active ? 'text-bureau-amber' : 'text-bureau-black'}`}>
+                  <span className={`${fitGrid ? 'truncate py-1 text-[9px]' : 'line-clamp-2 py-1.5 text-[10px]'} px-2 font-mono uppercase leading-tight tracking-wide ${active ? 'text-bureau-amber' : 'text-bureau-black'}`}>
                     {name}
                   </span>
                   {active && (
@@ -157,7 +168,7 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
             })}
           </div>
 
-          {selectedModel && (() => {
+          {selectedModel && !fitGrid && (() => {
             const imgs = selectedModel.images?.length ? selectedModel.images : selectedModel.thumbnail ? [selectedModel.thumbnail] : []
             return imgs.length > 0 ? (
               <ModelGallery images={imgs} name={getLocalizedValue(selectedModel.name, locale, selectedModel.modelId) ?? selectedModel.modelId} tr={tr} />
@@ -165,7 +176,7 @@ export function ModelPanel({ mobile = false }: { mobile?: boolean }) {
           })()}
 
           {modelId && (
-            <button type="button" onClick={() => setStep('colors')} className="btn-file focus-bureau w-full justify-center">
+            <button type="button" onClick={() => setStep('colors')} className="btn-file focus-bureau w-full flex-shrink-0 justify-center">
               {tr ? 'Parça renklerine geç →' : 'Continue to part colours →'}
             </button>
           )}

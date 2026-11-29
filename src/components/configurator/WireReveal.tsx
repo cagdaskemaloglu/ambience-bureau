@@ -5,7 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { sliceLocal } from '@/lib/three/wireSlices'
 
-export type RevealPhase = 'hidden' | 'reveal'
+export type RevealPhase = 'hidden' | 'reveal' | 'out'
 
 /** Malzemenin alttan üste açılma süresi. */
 const SWEEP_MS = 1100
@@ -13,6 +13,10 @@ const SWEEP_MS = 1100
 const FADE_MS = 300
 /** Tel kafes yanıp sönme adımı. */
 const BLINK_MS = 85
+/** 'out': malzeme tepeden tabana silinir, tel kafes söner (model değişmeden önce). */
+const OUT_MS = 600
+/** Yeni modelin tel kafesi bu sürede belirir. */
+const FADE_IN_MS = 500
 const WIRE_COLOR = '#a9c8ff'
 const SCAN_COLOR = '#f2a35e'
 
@@ -44,6 +48,8 @@ export function WireReveal({ phase }: { phase: RevealPhase }) {
   )
   const scan = useRef<THREE.Mesh | null>(null)
   const startedAt = useRef<number | null>(null)
+  const outAt = useRef<number | null>(null)
+  const fadeInAt = useRef<number | null>(null)
   const done = useRef(false)
 
   useEffect(() => {
@@ -55,6 +61,11 @@ export function WireReveal({ phase }: { phase: RevealPhase }) {
     if (phase === 'hidden') {
       done.current = false
       startedAt.current = null
+      fadeInAt.current = null
+    }
+    if (phase === 'out') {
+      done.current = false
+      outAt.current = null
     }
     invalidate()
   }, [phase, invalidate])
@@ -99,7 +110,15 @@ export function WireReveal({ phase }: { phase: RevealPhase }) {
     const maxY = box.max.y
     const height = Math.max(1, maxY - minY)
 
+    // Sahneden kalkan (önceki modelin) parçaları unut.
+    tracked.current = tracked.current.filter((t) => {
+      if (t.mesh.parent) return true
+      t.lines.geometry.dispose()
+      return false
+    })
+
     // Yeni gelen her parça: malzemesi kırpılır, tel kafesi eklenir.
+    let added = false
     group.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh || mesh.userData.wireReveal) return
@@ -107,14 +126,20 @@ export function WireReveal({ phase }: { phase: RevealPhase }) {
       const m = mesh.material as THREE.Material
       m.clippingPlanes = [below.current]
       m.needsUpdate = true
-      const pts = sliceLocal(mesh.geometry, height / 22 / Math.max(mesh.scale.y, 1e-6))
+      // Halka aralığı dünya ölçeğinde: üst grup ölçekliyse (gerçek boy) de aynı sıklık.
+      const ws = mesh.getWorldScale(new THREE.Vector3()).y
+      const pts = sliceLocal(mesh.geometry, height / 22 / Math.max(ws, 1e-6))
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
       const lines = new THREE.LineSegments(g, wireMat.current)
       lines.renderOrder = 2
       mesh.add(lines)
       tracked.current.push({ mesh, lines })
+      added = true
     })
+    const now = performance.now()
+    // Yeni model sahneye girdi: tel kafesi sıfırdan belirsin.
+    if (added && phase === 'hidden') fadeInAt.current = now
 
     if (!scan.current) {
       const ring = new THREE.Mesh(
@@ -130,7 +155,6 @@ export function WireReveal({ phase }: { phase: RevealPhase }) {
     const r = Math.max(size.x, size.z) * 0.62 + 4
     scan.current.scale.set(r, r, 1)
 
-    const now = performance.now()
     // Saat, model sahnede belirdiği ilk karede başlar (parçası geç yüklenen
     // modelde süpürme kaçmasın).
     if (phase === 'reveal' && startedAt.current === null) startedAt.current = now
@@ -153,9 +177,19 @@ export function WireReveal({ phase }: { phase: RevealPhase }) {
           return
         }
       }
+    } else if (phase === 'out') {
+      // Model değişmeden önce: malzeme tepeden tabana silinir, açığa çıkan
+      // tel kafes giderek söner. Bitince model gizli kalır (yenisi gelecek).
+      if (outAt.current === null) outAt.current = now
+      const t = Math.min(1, (now - outAt.current) / OUT_MS)
+      const eased = t * t
+      c = maxY + 1 - (height + 2) * eased
+      wireOpacity = 0.7 * (1 - t)
     } else {
-      // Hazırlanırken: tel kafes yavaşça nefes alır.
-      wireOpacity = 0.55 + 0.35 * Math.sin(now / 240)
+      // Hazırlanırken: tel kafes yavaşça nefes alır; yeni model ilk
+      // belirdiğinde sıfırdan yumuşakça görünür olur.
+      const k = fadeInAt.current === null ? 0 : Math.min(1, (now - fadeInAt.current) / FADE_IN_MS)
+      wireOpacity = (0.55 + 0.35 * Math.sin(now / 240)) * k
     }
     below.current.constant = c
     above.current.constant = -c

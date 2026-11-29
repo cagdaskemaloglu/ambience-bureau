@@ -2,6 +2,8 @@
 
 import { Line, Html } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
+import { useContext } from 'react'
+import { StudioViewContext } from './StudioView'
 import { useConfiguratorStore } from '@/lib/store/configurator'
 
 // TechnicalGrid'in (Scene.tsx) rengiyle uyumlu, sahneyi boğmayan soluk
@@ -69,6 +71,11 @@ export function DimensionAnnotations() {
   // Asılı (sarkıt) modelde boy çizgisi zeminden başlayıp havadaki boşluğu
   // da ölçeceği için ölçü çizgileri gösterilmez.
   const hangFromCeiling = useConfiguratorStore((s) => s.hangFromCeiling)
+  // Stüdyo (sabit, geniş kadraj): ölçü çizgileri ve etiketler modelden daha
+  // uzakta — 40 mm orada birkaç piksele düşüp etiketler modelin üstüne biniyordu.
+  const studioView = useContext(StudioViewContext)
+  const margin = studioView ? 120 : MARGIN
+  const labelGap = studioView ? 45 : 0
 
   const isCaptureMode =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1'
@@ -80,7 +87,7 @@ export function DimensionAnnotations() {
   const height = geomHeight
 
   // ── EN (width) — modelin ÖNÜNDE, zemin seviyesinde, X ekseni boyunca ──
-  const widthZ = halfD + MARGIN
+  const widthZ = halfD + margin
   const widthLine: [Vec3, Vec3] = [
     [-halfW, 0, widthZ],
     [halfW, 0, widthZ],
@@ -97,7 +104,7 @@ export function DimensionAnnotations() {
   ]
 
   // ── DERİNLİK (depth) — modelin SAĞINDA, zemin seviyesinde, Z ekseni boyunca ──
-  const depthX = halfW + MARGIN
+  const depthX = halfW + margin
   const depthLine: [Vec3, Vec3] = [
     [depthX, 0, -halfD],
     [depthX, 0, halfD],
@@ -114,7 +121,7 @@ export function DimensionAnnotations() {
   ]
 
   // ── BOY (height) — modelin SOLUNDA, dikey, Y ekseni boyunca ──
-  const heightX = -halfW - MARGIN
+  const heightX = -halfW - margin
   const heightLine: [Vec3, Vec3] = [
     [heightX, 0, 0],
     [heightX, height, 0],
@@ -136,19 +143,19 @@ export function DimensionAnnotations() {
       <Line points={widthLine} color={DIM_COLOR} lineWidth={1.5} dashed dashSize={DASH_SIZE} gapSize={GAP_SIZE} />
       <Chevron points={widthArrowLeft} />
       <Chevron points={widthArrowRight} />
-      <Label position={[0, 0, widthZ]} mm={labelWidth} />
+      <Label position={[0, 0, widthZ + labelGap]} mm={labelWidth} />
 
       {/* DERİNLİK */}
       <Line points={depthLine} color={DIM_COLOR} lineWidth={1.5} dashed dashSize={DASH_SIZE} gapSize={GAP_SIZE} />
       <Chevron points={depthArrowNear} />
       <Chevron points={depthArrowFar} />
-      <Label position={[depthX, 0, 0]} mm={labelDepth} />
+      <Label position={[depthX + labelGap, 0, 0]} mm={labelDepth} />
 
       {/* BOY */}
       <Line points={heightLine} color={DIM_COLOR} lineWidth={1.5} dashed dashSize={DASH_SIZE} gapSize={GAP_SIZE} />
       <Chevron points={heightArrowBottom} />
       <Chevron points={heightArrowTop} />
-      <Label position={[heightX, height / 2, 0]} mm={labelHeight} />
+      <Label position={[heightX - labelGap, height / 2, 0]} mm={labelHeight} />
     </group>
   )
 }

@@ -1,6 +1,8 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { StudioViewContext } from './StudioView'
+import { STUDIO_HANG_TOP } from './studioScale'
 import { HANG_TOP } from '@/lib/three/hang'
 import { ModelMesh } from './ModelMesh'
 import type { PartDimensions } from './ModelMesh'
@@ -149,7 +151,12 @@ export function LampModel() {
   const lightColor = useConfiguratorStore((s) => s.lightColor)
 
   const layoutMode = useConfiguratorStore((s) => s.layoutMode)
-  const hangFromCeiling = useConfiguratorStore((s) => s.hangFromCeiling)
+  // Anasayfa görüntüleyicisi / stüdyo: oda tavansız; sarkıt da zemine oturur.
+  const studioView = useContext(StudioViewContext)
+  const storeHang = useConfiguratorStore((s) => s.hangFromCeiling)
+  const hangFromCeiling = storeHang && !studioView
+  // Stüdyoda sarkıt tavansız odada GERÇEK yüksekliğinde havada durur.
+  const studioHang = storeHang && studioView
   // 'model' (Montajlı model) de parçaları Blender konumunda yerleştirir.
   const assembled = layoutMode !== 'stack'
   const modelMode = layoutMode === 'model'
@@ -216,10 +223,32 @@ export function LampModel() {
       groupPos[2] = -(bounds.minZ + bounds.maxZ) / 2
       // Asılı: modelin en üst noktası, model yüksekliğinin HANG_TOP katı
       // yükseklikte durur (bkz. lib/three/hang). Değilse zemine oturur.
-      groupPos[1] = hangFromCeiling ? h * HANG_TOP - bounds.maxY : -bounds.minY
+      groupPos[1] = studioHang
+        ? STUDIO_HANG_TOP - bounds.maxY
+        : hangFromCeiling
+          ? h * HANG_TOP - bounds.maxY
+          : -bounds.minY
     }
     return { items, groupPos, bounds }
-  }, [slots, dims, assembled, hangFromCeiling])
+  }, [slots, dims, assembled, hangFromCeiling, studioHang])
+
+  // Stüdyo (sabit, gerçek ölçülü oda): üst üste dizilen koleksiyonların 3B
+  // dosyaları küçültülmüş çizilmiş olabilir (ör. Eritilmiş Boru: dosyada
+  // ~286 mm, gerçekte 1460 mm). Sanity'deki parça boyları (mm) varsa model,
+  // toplam boyu gerçek boya eşit olacak şekilde ölçeklenir.
+  const realScale = useMemo(() => {
+    if (!studioView || assembled || slots.length === 0) return 1
+    let geom = 0
+    let real = 0
+    for (const slot of slots) {
+      const d = dims[slot.key]
+      if (!d) return 1
+      geom += d.height
+      real += getDisplayDimensions(slot.part, d).height
+    }
+    const k = geom > 0 ? real / geom : 1
+    return Number.isFinite(k) && k > 0.05 && k < 50 ? k : 1
+  }, [studioView, assembled, slots, dims])
 
   // CameraFit'in gerçek yüksekliğe göre doğru mesafeyi hesaplayabilmesi ve
   // DimensionAnnotations'ın modelin toplam en/boy/derinliğini (mm)
@@ -232,7 +261,7 @@ export function LampModel() {
       if (!b) return
       const h = b.maxY - b.minY
       // Asılı modelde kamera, havadaki modelin tepesini de kapsamalı.
-      const fitHeight = hangFromCeiling ? h * HANG_TOP : h
+      const fitHeight = studioHang ? STUDIO_HANG_TOP : hangFromCeiling ? h * HANG_TOP : h
       setStackMetrics(fitHeight, layout.items.length, b.maxX - b.minX, b.maxZ - b.minZ)
       setDisplayMetrics(b.maxX - b.minX, h, b.maxZ - b.minZ)
       return
@@ -254,7 +283,7 @@ export function LampModel() {
     }
     const totalWidth = layout.items.length > 0 ? maxX - minX : 0
     const totalDepth = layout.items.length > 0 ? maxZ - minZ : 0
-    setStackMetrics(totalHeight, layout.items.length, totalWidth, totalDepth)
+    setStackMetrics(totalHeight * realScale, layout.items.length, totalWidth * realScale, totalDepth * realScale)
 
     // Ölçü ETİKETLERİ için Sanity'deki Dimensions (mm) önceliklidir.
     let labelHeight = 0
@@ -267,12 +296,12 @@ export function LampModel() {
       labelDepth = Math.max(labelDepth, depth)
     }
     setDisplayMetrics(labelWidth, labelHeight, labelDepth)
-  }, [layout, dims, assembled, hangFromCeiling, setStackMetrics, setDisplayMetrics])
+  }, [layout, dims, assembled, hangFromCeiling, studioHang, realScale, setStackMetrics, setDisplayMetrics])
 
   if (layout.items.length === 0) return null
 
   return (
-    <group name="lamp-model" position={layout.groupPos}>
+    <group name="lamp-model" position={layout.groupPos} scale={realScale}>
       {layout.items.map((item) => {
         // Işık mekanizması başlıkta: seçilen başlık parlar; sabit parçalar parlamaz.
         // Montajlı modelde ise Studio'da "Işık yayar" işaretli parça parlar.

@@ -53,15 +53,23 @@ export default async function BureauPage({
           </p>
           <p className="mb-3 text-[13px] leading-relaxed text-bureau-ink">
             {tr
-              ? 'Kendi ülkenizde The Ambience Bureau\'yu temsil etmek ister misiniz? Haritada aktif büroları görün ve Bölge Bürosu olmak için başvurun.'
-              : 'Want to represent The Ambience Bureau in your own country? See the active bureaus on the map and apply to become a Regional Bureau.'}
+              ? 'Kendi ülkenizde The Ambience Bureau\'yu temsil etmek ya da tasarımlarınızla koleksiyonlara katılmak ister misiniz? Bölge Bürosu olmak ya da Tasarım Departmanına katılmak için başvurun.'
+              : 'Want to represent The Ambience Bureau in your country, or join the collections with your designs? Apply to become a Regional Bureau or join the Design Department.'}
           </p>
-          <Link
-            href="/become-bureau-hub"
-            className="font-mono text-[11px] uppercase tracking-wider text-bureau-amber underline"
-          >
-            {tr ? 'Bölge Bürosu Ol →' : 'Become Bureau Hub →'}
-          </Link>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <Link
+              href="/become-bureau-hub"
+              className="font-mono text-[11px] uppercase tracking-wider text-bureau-amber underline"
+            >
+              {tr ? 'Bölge Bürosu Ol →' : 'Become Bureau Hub →'}
+            </Link>
+            <Link
+              href="/become-bureau-creator"
+              className="font-mono text-[11px] uppercase tracking-wider text-bureau-amber underline"
+            >
+              {tr ? 'Tasarım Departmanına Katıl →' : 'Become Bureau Creator →'}
+            </Link>
+          </div>
         </div>
 
         {/* Adres + İletişim Formu yan yana (desktop) */}

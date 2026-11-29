@@ -3,7 +3,6 @@
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
-import { useRouter } from '@/i18n/navigation'
 import { useConfiguratorStore } from '@/lib/store/configurator'
 import { useCartStore } from '@/lib/store/cart'
 import { getOrCreateGuestSessionId } from '@/lib/supabase/auth'
@@ -88,7 +87,6 @@ export function CustomRegistryClient({
   captureMode?: boolean
 }) {
   const locale = useLocale()
-  const router = useRouter()
   const [isLoadingParts, setIsLoadingParts] = useState(false)
   // Bu açılışta koleksiyon verisi hazır mı (yükleme bitti ya da gerekmedi).
   const [dataReady, setDataReady] = useState(false)
@@ -318,12 +316,8 @@ export function CustomRegistryClient({
 
       setSaveSuccess(design.design_ref)
 
-      // Mobilde sepete yönlendir, desktop'ta drawer aç
-      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-        router.push('/cart')
-      } else {
-        openDrawer()
-      }
+      // Sepet her ekranda header'dan açılan panelde: konfigüratörden çıkılmaz.
+      openDrawer()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Tasarım kaydedilemedi.')
     } finally {
@@ -431,13 +425,31 @@ export function CustomRegistryClient({
             {locale === 'tr' ? 'Kayıt Onaylandı' : 'Registration Confirmed'}
           </p>
           <p className="mt-1 text-[12px]">{saveSuccess}</p>
-          <button onClick={() => router.push('/cart')} className="btn-bureau-outline mt-3 w-full">
+          <button onClick={() => openDrawer()} className="btn-bureau-outline mt-3 w-full">
             {locale === 'tr' ? 'Sepete Git' : 'Go to Cart'}
           </button>
         </div>
       )}
     </div>
   )
+  )
+
+  // Gömülü (masaüstü) özet: çerçevesiz form altında, zemin rengi yok.
+  const embeddedSummary = collectionKey && !isLoadingParts && (
+    <div className="flex-shrink-0 pt-3">
+      <ConfigSummary onRegister={handleRegisterDesign} compact />
+      {isSaving && (
+        <p className="mt-2 text-center font-mono text-[11px] uppercase text-bureau-muted">{locale === 'tr' ? 'Kaydediliyor...' : 'Saving...'}</p>
+      )}
+      {saveError && <p className="mt-2 text-center text-[12px] text-red-600">{saveError}</p>}
+      {saveSuccess && (
+        <div className="mt-2 border border-bureau-amber bg-bureau-amber/5 p-3 text-center">
+          <p className="font-mono text-[11px] uppercase tracking-wide text-bureau-amber">{locale === 'tr' ? 'Kayıt Onaylandı' : 'Registration Confirmed'}</p>
+          <p className="mt-1 text-[12px]">{saveSuccess}</p>
+          <button onClick={() => openDrawer()} className="btn-bureau-outline mt-3 w-full">{locale === 'tr' ? 'Sepete Git' : 'Go to Cart'}</button>
+        </div>
+      )}
+    </div>
   )
 
   const activeCollection = collections.find((c) => c.key?.current === collectionKey) ?? null
@@ -459,7 +471,7 @@ export function CustomRegistryClient({
           {swapStage !== 'idle' && (
             <StudioLoadBar stage={swapStage} tr={locale === 'tr'} className="absolute left-1/2 top-6 z-30 w-[min(360px,28%)] -translate-x-1/2" />
           )}
-          <div className="pointer-events-none relative z-10 grid h-full grid-cols-[minmax(320px,440px)_minmax(0,1fr)_minmax(300px,380px)] gap-8 px-9 py-8">
+          <div className="pointer-events-none relative z-10 grid h-full grid-cols-[minmax(320px,440px)_minmax(0,1fr)_minmax(300px,380px)] gap-8 px-9 pb-[72px] pt-8">
             <div className="pointer-events-auto flex min-h-0 min-w-0 flex-col justify-center">
               <StudioCollectionInfo collection={activeCollection} locale={locale} onBack={changeCollection} />
             </div>
@@ -467,8 +479,9 @@ export function CustomRegistryClient({
               <CombinationCountBadge />
               <CameraFitButton />
             </div>
-            <div className="pointer-events-auto flex min-h-0 min-w-0 flex-col overflow-hidden border border-bureau-black bg-bureau-white/90 backdrop-blur-[6px]">
-              <div className="flex items-center justify-between border-b border-bureau-black px-4 py-2.5">
+            {/* Tahsis formu: çerçevesiz, doğrudan sahnenin zemininde. */}
+            <div className="pointer-events-auto flex min-h-0 min-w-0 flex-col overflow-hidden">
+              <div className="flex items-center justify-between pb-3">
                 <span className="flex flex-col">
                   <span className="text-[15px] font-semibold tracking-[-0.02em] text-bureau-black">
                     {locale === 'tr' ? 'Tahsis Formu' : 'Allocation Form'}
@@ -479,7 +492,7 @@ export function CustomRegistryClient({
                 </span>
                 <span className="font-mono text-[10px] uppercase tracking-widest text-bureau-subtle">104-B</span>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto p-4" id="tutorial-scope">
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" id="tutorial-scope">
                 {!collectionKey || isLoadingParts ? (
                   <div className="flex h-40 items-center justify-center">
                     <span className="font-mono text-[11px] uppercase text-bureau-muted">
@@ -487,10 +500,10 @@ export function CustomRegistryClient({
                     </span>
                   </div>
                 ) : (
-                  <ControlPanel hideIot />
+                  <ControlPanel hideIot fill />
                 )}
               </div>
-              {summaryBlock}
+              {embeddedSummary}
             </div>
           </div>
         </div>
@@ -584,7 +597,7 @@ export function CustomRegistryClient({
                   isSaving={isSaving}
                   saveError={saveError}
                   saveSuccess={saveSuccess}
-                  onGoCart={() => router.push('/cart')}
+                  onGoCart={() => openDrawer()}
                 />
               )}
             </div>
@@ -614,8 +627,12 @@ function StudioCollectionInfo({
   const parts = useConfiguratorStore((s) => s.availableParts)
   const layoutMode = useConfiguratorStore((s) => s.layoutMode)
   const bodyLimits = useConfiguratorStore((s) => s.bodyLimits)
+  const modelId = useConfiguratorStore((s) => s.modelId)
   const key = collection?.key.current ?? ''
   const name = (collection && getLocalizedValue(collection.name, locale, key)) || key
+  // Büyük başlık ürünün (modelin) adı; seri/koleksiyon adı üstte küçük.
+  const model = models.find((m) => m.modelId === modelId)
+  const title = (model && getLocalizedValue(model.name, locale, model.modelId)) || name
   const desc = collection ? getLocalizedValue(collection.description, locale, '') : ''
   const pad = (n: number) => String(n).padStart(2, '0')
   const facts: Array<[string, string]> =
@@ -639,8 +656,9 @@ function StudioCollectionInfo({
       <p className="font-mono text-[10px] uppercase tracking-widest text-bureau-muted">
         {tr ? 'Form 104-B · Özel Tahsis' : 'Form 104-B · Custom Allocation'}
       </p>
-      <h1 className="mt-1 text-[30px] font-semibold leading-[0.95] tracking-[-0.04em] text-bureau-black sm:text-[36px] lg:text-[40px]">
-        {name}
+      {title !== name && <p className="mt-2 text-[15px] font-semibold tracking-[-0.01em] text-bureau-muted">{name}</p>}
+      <h1 className="mt-0.5 text-[30px] font-semibold leading-[0.95] tracking-[-0.04em] text-bureau-black sm:text-[36px] lg:text-[40px]">
+        {title}
         <span className="text-bureau-amber">.</span>
       </h1>
       {desc && <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-bureau-muted">{desc}</p>}

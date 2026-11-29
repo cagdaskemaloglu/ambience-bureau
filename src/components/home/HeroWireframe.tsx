@@ -28,7 +28,10 @@ export function HeroWireframe({
   focusCollection = null,
   focusSlug = null,
   active = true,
+  onItem,
 }: {
+  /** Sahnede gösterilen nesne değişince çağrılır. */
+  onItem?: (item: HeroWireframeData) => void
   /** Seçilen nesne (ürün slug'ı ya da "model:<id>"): koleksiyondan önce gelir. */
   focusSlug?: string | null
   items: HeroWireframeData[]
@@ -97,6 +100,12 @@ export function HeroWireframe({
   }, [focusCollection, focusSlug, items])
 
   const data = items[idx]
+  // Sahnedeki nesne değişince haber ver (sağdaki vitrin o grubu gösterir).
+  const onItemRef = useRef(onItem)
+  onItemRef.current = onItem
+  useEffect(() => {
+    if (data) onItemRef.current?.(data)
+  }, [data])
 
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 1024px)')
@@ -161,7 +170,7 @@ export function HeroWireframe({
         </span>
       )}
       {/* Çizim masası künyesi — sahnenin altında (üst kenar sahneye kaldı) */}
-      <div className="pointer-events-none absolute bottom-[38px] left-1/2 flex w-[min(560px,38%)] -translate-x-1/2 items-center justify-between gap-3 whitespace-nowrap font-mono text-[9.5px] uppercase tracking-widest text-bureau-wire/80">
+      <div className="pointer-events-none absolute bottom-[94px] left-[55%] flex w-[min(560px,38%)] -translate-x-1/2 items-center justify-between gap-3 whitespace-nowrap font-mono text-[9.5px] uppercase tracking-widest text-bureau-wire/80">
         <span style={labelFade}>{tr ? 'Tel kafes' : 'Wireframe'}{data.tag ? ` · ${tr ? data.tag : data.tag.replace('SINIF', 'CLASS')}` : ''}</span>
         <span className="hidden tabular-nums xl:inline" style={labelFade}>
           {data.kind === 'placed'
@@ -174,7 +183,7 @@ export function HeroWireframe({
           {items.length > 1 ? ` · ${String(idx + 1).padStart(2, '0')}/${String(items.length).padStart(2, '0')}` : ''}
         </span>
       </div>
-      <div className="absolute bottom-0 left-1/2 z-20 flex w-[min(560px,38%)] -translate-x-1/2 items-end justify-between gap-3 whitespace-nowrap py-4" style={labelFade}>
+      <div className="absolute bottom-[56px] left-[55%] z-20 flex w-[min(560px,38%)] -translate-x-1/2 items-end justify-between gap-3 whitespace-nowrap py-4" style={labelFade}>
         <span className="truncate font-mono text-[10px] uppercase tracking-wider text-bureau-black/85">{name}</span>
         <Link
           href={data.href}

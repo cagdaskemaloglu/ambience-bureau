@@ -36,6 +36,7 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
   const pathname = usePathname()
   const router = useRouter()
   const cartCount = useCartStore((state) => state.getCount())
+  const openCart = useCartStore((state) => state.openDrawer)
 
   const [mounted, setMounted] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -254,24 +255,29 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
                 </Link>
               </div>
             )}
-            <Link
-              href="/cart"
-              className="border-l border-bureau-black pl-4 font-nav min-[1800px]:pl-6 text-[12px] tracking-wider uppercase text-bureau-black no-underline hover:text-bureau-amber transition-colors"
+            {/* Sepet ayrı sayfada değil, header'dan açılan panelde (CartDrawer). */}
+            <button
+              type="button"
+              onClick={openCart}
+              className="focus-bureau border-l border-bureau-black pl-4 font-nav min-[1800px]:pl-6 text-[12px] tracking-wider uppercase text-bureau-black transition-colors hover:text-bureau-amber"
             >
               {locale === 'tr' ? 'Sepet' : 'Cart'} ({String(displayCount).padStart(2, '0')})
-            </Link>
+            </button>
           </div>
 
           {/* Mobile right: cart + hamburger */}
           <div className="flex items-center gap-4 lg:hidden">
             <ThemeToggle locale={locale} />
-            <Link
-              href="/cart"
-              className="whitespace-nowrap font-nav text-[12px] tracking-wider uppercase text-bureau-black no-underline"
-              onClick={() => setMenuOpen(false)}
+            <button
+              type="button"
+              className="whitespace-nowrap font-nav text-[12px] tracking-wider uppercase text-bureau-black"
+              onClick={() => {
+                setMenuOpen(false)
+                openCart()
+              }}
             >
               {locale === 'tr' ? 'Sepet' : 'Cart'} ({String(displayCount).padStart(2, '0')})
-            </Link>
+            </button>
             <button
               onClick={() => setMenuOpen((v) => !v)}
               className="flex h-8 w-8 flex-col items-center justify-center gap-1.5"
@@ -422,13 +428,16 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
               <span className="mx-1 opacity-30">/</span>
               <span className={locale === 'en' ? 'text-bureau-black font-semibold' : 'opacity-50'}>EN</span>
             </button>
-            <Link
-              href="/cart"
-              onClick={() => setMenuOpen(false)}
-              className="font-nav text-[12px] tracking-wider uppercase text-bureau-black no-underline"
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false)
+                openCart()
+              }}
+              className="font-nav text-[12px] tracking-wider uppercase text-bureau-black"
             >
               {locale === 'tr' ? 'Sepet' : 'Cart'} ({String(displayCount).padStart(2, '0')})
-            </Link>
+            </button>
           </div>
         </div>
       )}
