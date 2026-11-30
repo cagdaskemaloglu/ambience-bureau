@@ -481,7 +481,8 @@ export function CustomRegistryClient({
               <StudioCollectionInfo collection={activeCollection} locale={locale} onBack={changeCollection} />
             </div>
             <div className="relative min-w-0">
-              <CombinationCountBadge />
+              {/* Rozet sağda, "Sığdır"ın altında: sol üstteki geri/yol ile çakışmasın. */}
+              <CombinationCountBadge position="right-3 top-[52px]" />
               <CameraFitButton />
               {/* "Tek renk": sahnenin altında, formdan ayrı sade bir çubuk. */}
               <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">

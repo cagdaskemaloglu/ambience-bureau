@@ -1,15 +1,14 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
-import { getAllDropsWithProducts, getAllLampCollections, getAllProducts, getHeroWireframes, getModelStandingCards, getPanelBulletins, getStandingInventory } from '@/lib/queries'
-import { withDemoBulletins, withDemoStanding } from '@/lib/bulletinDemo'
+import { getAllDropsWithProducts, getAllLampCollections, getAllProducts, getHeroWireframes, getModelStandingCards, getStandingInventory } from '@/lib/queries'
+import { withDemoStanding } from '@/lib/bulletinDemo'
 import { getLocalizedValue } from '@/lib/sanity'
 import { DropRow } from '@/components/registry/DropRow'
 import { UpcomingDropRow } from '@/components/registry/UpcomingDropRow'
-import { MastheadIntro, buildLiveRows, type BulletinData } from '@/components/home/HomeMasthead'
-import { BulletinPanel } from '@/components/home/BulletinPanel'
+import { MastheadIntro } from '@/components/home/HomeMasthead'
 import { HomeIndex } from '@/components/home/HomeIndex'
 import { RegisterSection } from '@/components/home/RegisterSection'
-import type { Bulletin, Collection, DropWithProducts, ProductCard } from '@/types'
+import type { Collection, DropWithProducts, ProductCard } from '@/types'
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -45,10 +44,9 @@ export default async function HomePage({ params }: Props) {
   const t = await getTranslations({ locale, namespace: 'home' })
   const tr = locale === 'tr'
 
-  const [allDropsRaw, standingDocs, panelBulletins, allProductsRaw, modelCards, heroWireframe, lampCollections] = await Promise.all([
+  const [allDropsRaw, standingDocs, allProductsRaw, modelCards, heroWireframe, lampCollections] = await Promise.all([
     getAllDropsWithProducts(),
     getStandingInventory(),
-    getPanelBulletins(),
     getAllProducts(),
     getModelStandingCards(),
     getHeroWireframes().catch(() => []),
@@ -76,38 +74,8 @@ export default async function HomePage({ params }: Props) {
   // olmasın diye elenir; "yakında" drop'ların ürünü zaten bilerek boştur.
   const visibleDrops = allDrops.filter((d) => d.dropState === 'upcoming' || d.products.length > 0)
 
-  const bulletins = withDemoBulletins(
-    panelBulletins as Bulletin[],
-    visibleDrops.map((d) => ({
-      dropNo: d.dropNo,
-      name: d.name,
-      plannedQuantity: d.plannedQuantity,
-      active: d.dropState === 'live',
-      scheduledAt: d.scheduledAt ?? null,
-      soldCount: d.soldCount,
-    }))
-  )
-
   const live = visibleDrops.find((d) => d.dropState === 'live')
   const featureDrop = live ?? visibleDrops[0] ?? null
-  const next = visibleDrops.find((d) => d.dropState === 'upcoming' && d.scheduledAt)
-  const bulletin: BulletinData = {
-    liveDrop: live
-      ? {
-          dropNo: live.dropNo,
-          name: getLocalizedValue(live.name, locale, '') ?? '',
-          planned: typeof live.plannedQuantity === 'number' ? live.plannedQuantity : null,
-          remaining:
-            typeof live.plannedQuantity === 'number' ? Math.max(0, live.plannedQuantity - live.soldCount) : null,
-        }
-      : null,
-    nextDrop:
-      next && next.scheduledAt
-        ? { dropNo: next.dropNo, name: getLocalizedValue(next.name, locale, '') ?? '', scheduledAt: next.scheduledAt }
-        : null,
-    standingCount: standingProducts.length,
-    standingClassCount: new Set(standingProducts.map((p) => p.category)).size,
-  }
 
   return (
     <div>
@@ -119,14 +87,6 @@ export default async function HomePage({ params }: Props) {
           registerProducts={registerProducts}
           collections={lampCollections}
           registerContent={<RegisterSection products={registerProducts} locale={locale} />}
-          side={
-            <BulletinPanel
-              locale={locale}
-              today={new Date().toLocaleDateString(tr ? 'tr-TR' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-              liveRows={buildLiveRows(locale, bulletin)}
-              bulletins={bulletins}
-            />
-          }
           wireframes={heroWireframe}
           products={standingProducts}
           dropProducts={[

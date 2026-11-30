@@ -345,7 +345,7 @@
   animation: bureau-drawer-in 320ms cubic-bezier(0.2, 0.7, 0.1, 1) both;
 }
 
-/* Büro bülteni: "açık" ışığı — yavaş nefes. */
+/* "Açık" ışığı (drop satırı vb.) — yavaş nefes. */
 @keyframes bureau-lamp-breathe {
   0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgb(var(--bureau-amber) / 0.55); }
   50% { opacity: 0.75; box-shadow: 0 0 10px 2px rgb(var(--bureau-amber) / 0.35); }

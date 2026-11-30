@@ -322,29 +322,3 @@ export interface ConfiguratorState {
   lightEnabled: boolean
   totalPrice: number
 }
-// ── Büro Bülteni ──────────────────────────────────────────
-
-export type BulletinKind = 'drop' | 'inventory' | 'bureau' | 'notice'
-
-export interface Bulletin {
-  _id: string
-  bulletinNo: number
-  kind: BulletinKind
-  publishedAt: string
-  pinned?: boolean
-  title: LocalizedString[]
-  text?: LocalizedString[]
-  /** Dil ön eki OLMADAN site içi yol (sorguda drop/ürün/yazı linkinden türetilir). Yoksa link yok. */
-  href?: string | null
-  /** Elle girilen etiket → değer satırları. */
-  rows?: Array<{ label: LocalizedString[]; value: LocalizedString[] }> | null
-  /** Link bir drop ise o drop'un canlı verisi — otomatik satırlar için. */
-  drop?: {
-    dropNo: string
-    name: LocalizedString[]
-    plannedQuantity?: number | null
-    active?: boolean | null
-    scheduledAt?: string | null
-    soldCount: number
-  } | null
-}

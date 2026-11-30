@@ -78,12 +78,14 @@ function SlotMesh({
   glowColor,
   targetGlowIntensity,
   onSelect,
+  outlineTick,
 }: {
   item: ResolvedSlot & { position: [number, number, number]; rotation?: [number, number, number]; centered: boolean }
   onDimensionsCalculated: (key: string, dimensions: PartDimensions) => void
   glowColor?: string
   targetGlowIntensity?: number
   onSelect?: () => void
+  outlineTick?: number
 }) {
   return (
     <Suspense fallback={null}>
@@ -100,6 +102,7 @@ function SlotMesh({
         glowColor={glowColor}
         targetGlowIntensity={targetGlowIntensity}
         onSelect={onSelect}
+        outlineTick={outlineTick}
       />
     </Suspense>
   )
@@ -109,10 +112,6 @@ function SlotMesh({
 // mapping altında Bloom eşiğini (bkz. Scene.tsx) rahatça aşacak, ama rengi
 // tamamen beyaza yıkamayacak ölçüde kalibre edildi.
 const MAX_HEAD_GLOW = 2.5
-/** Düzenlenen parçanın vurgusu: turuncu, kısa. */
-const HIGHLIGHT_COLOR = '#f2a35e'
-const HIGHLIGHT_GLOW = 0.9
-const HIGHLIGHT_MS = 1100
 
 // Henüz ölçülmemiş (yükleniyor) bir parça için kullanılan tahminî
 // yer tutucu — gerçek ölçüm geldiğinde otomatik güncellenir.
@@ -305,19 +304,12 @@ export function LampModel() {
     setDisplayMetrics(labelWidth, labelHeight, labelDepth)
   }, [layout, dims, assembled, hangFromCeiling, studioHang, realScale, setStackMetrics, setDisplayMetrics])
 
-  // Renk menüsünde açılan / rengi değişen parça kısa süre turuncu parlar
-  // (ziyaretçi hangi parçayı düzenlediğini sahnede görür).
+  // Renk menüsünde açılan / rengi değişen parçanın kenarları kısa süre tel
+  // kafes çizgisiyle belirir (ziyaretçi hangi parçayı düzenlediğini görür).
   const activePart = useConfiguratorStore((s) => s.activePart)
   const highlightTick = useConfiguratorStore((s) => s.highlightTick)
   const highlightAll = useConfiguratorStore((s) => s.highlightAll)
   const setActivePart = useConfiguratorStore((s) => s.setActivePart)
-  const [flashing, setFlashing] = useState(false)
-  useEffect(() => {
-    if (!highlightTick) return
-    setFlashing(true)
-    const t = window.setTimeout(() => setFlashing(false), HIGHLIGHT_MS)
-    return () => window.clearTimeout(t)
-  }, [highlightTick])
   const bodyIndexOf = (key: string) => {
     const m = /^body-(\d+)/.exec(key)
     return m ? Number(m[1]) : null
@@ -332,14 +324,16 @@ export function LampModel() {
         // Montajlı modelde ise Studio'da "Işık yayar" işaretli parça parlar.
         const isHead = modelMode ? !!item.part.emitsLight && !item.fixed : item.key === 'head'
         const bi = modelMode && !item.fixed ? bodyIndexOf(item.key) : null
-        const lit = flashing && bi !== null && (highlightAll || bi === activePart)
+        // Düzenlenen parça: kenarları tel kafes çizgisiyle belirip söner.
+        const lit = bi !== null && (highlightAll || bi === activePart)
         return (
           <SlotMesh
             key={item.key}
             item={item}
             onDimensionsCalculated={handleDimensionsCalculated}
-            glowColor={lit ? HIGHLIGHT_COLOR : isHead ? lightColor : undefined}
-            targetGlowIntensity={lit ? HIGHLIGHT_GLOW : isHead ? (lightEnabled ? lightBrightness * MAX_HEAD_GLOW : 0) : undefined}
+            glowColor={isHead ? lightColor : undefined}
+            targetGlowIntensity={isHead ? (lightEnabled ? lightBrightness * MAX_HEAD_GLOW : 0) : undefined}
+            outlineTick={lit ? highlightTick : undefined}
             // Montajlı modelde parçaya tıklamak onu renk menüsünde açar.
             onSelect={bi !== null ? () => setActivePart(bi) : undefined}
           />

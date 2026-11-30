@@ -1,133 +1,13 @@
 /**
  * src/lib/bulletinDemo.ts
  *
- * SADECE LOCAL ÖNİZLEME İÇİN örnek bültenler. Sunucu ortam değişkeni
- * `BULLETIN_DEMO=1` AYARLANMADIKÇA hiçbir şey yapmaz — üretimde (Vercel)
- * bu değişken tanımlı değil, gerçek Sanity bültenleri aynen döner.
- * Her örnek başlık "(örnek)" etiketi taşır ki gerçek içerikle karışmasın.
- *
- * Sanity'ye gerçek bültenler girildikten sonra bu dosya silinebilir.
+ * SADECE LOCAL ÖNİZLEME İÇİN örnek içerik (yer tutucu envanter ve demo
+ * koleksiyonlar). Sunucu ortam değişkeni `BULLETIN_DEMO=1` AYARLANMADIKÇA
+ * hiçbir şey yapmaz — üretimde (Vercel) bu değişken tanımlı değil.
  */
-import type { Bulletin, Collection, LampModelDef, LampPart, ProductCard } from '@/types'
+import type { Collection, LampModelDef, LampPart, ProductCard } from '@/types'
 
 export const DEMO_ENABLED = process.env.BULLETIN_DEMO === '1'
-
-const DAY = 24 * 60 * 60 * 1000
-
-type DemoDrop = NonNullable<Bulletin['drop']>
-
-function demoBulletins(drops: DemoDrop[]): Bulletin[] {
-  const now = Date.now()
-  const out: Bulletin[] = []
-  // En yeni bülten: bir ÖNCEKİ drop'un durum özeti (gerçek drop verisiyle).
-  // Panelde canlı durum sayfasından hemen sonra gelir.
-  const previousDrop = drops[1] ?? drops[0]
-  if (previousDrop) {
-    out.push({
-      _id: 'demo-4',
-      bulletinNo: 4,
-      kind: 'drop',
-      publishedAt: new Date(now - 1 * DAY).toISOString(),
-      title: [
-        { locale: 'tr', value: `DROP-${previousDrop.dropNo} durum raporu (örnek)` },
-        { locale: 'en', value: `DROP-${previousDrop.dropNo} status report (sample)` },
-      ],
-      drop: previousDrop,
-      rows: [
-        {
-          label: [
-            { locale: 'tr', value: 'Sertifika' },
-            { locale: 'en', value: 'Certificate' },
-          ],
-          value: [
-            { locale: 'tr', value: 'Her adette numaralı' },
-            { locale: 'en', value: 'Numbered, every unit' },
-          ],
-        },
-      ],
-      href: `/#drop-${previousDrop.dropNo}`,
-    })
-  }
-  out.push(
-    {
-      _id: 'demo-3',
-      bulletinNo: 3,
-      kind: 'inventory',
-      publishedAt: new Date(now - 6 * DAY).toISOString(),
-      title: [
-        { locale: 'tr', value: 'Daimi Envanter kayda açılıyor (örnek)' },
-        { locale: 'en', value: 'Standing Inventory opens (sample)' },
-      ],
-      rows: [
-        {
-          label: [{ locale: 'tr', value: 'Sınıflar' }, { locale: 'en', value: 'Classes' }],
-          value: [
-            { locale: 'tr', value: 'Lambader, Sarkıt, Aplik, Masa Lambası' },
-            { locale: 'en', value: 'Floor, Pendant, Sconce, Table' },
-          ],
-        },
-        {
-          label: [{ locale: 'tr', value: 'Açılış' }, { locale: 'en', value: 'Opening' }],
-          value: [{ locale: 'tr', value: 'Aralık 2026' }, { locale: 'en', value: 'December 2026' }],
-        },
-        {
-          label: [{ locale: 'tr', value: 'Satış' }, { locale: 'en', value: 'Sale' }],
-          value: [{ locale: 'tr', value: 'Sürekli, stoklu' }, { locale: 'en', value: 'Ongoing, in stock' }],
-        },
-      ],
-      href: '/#daimi-envanter',
-    },
-    {
-      _id: 'demo-2',
-      bulletinNo: 2,
-      kind: 'bureau',
-      publishedAt: new Date(now - 14 * DAY).toISOString(),
-      title: [
-        { locale: 'tr', value: 'Kontrol Protokolü güncellendi (örnek)' },
-        { locale: 'en', value: 'Control Protocol updated (sample)' },
-      ],
-      rows: [
-        {
-          label: [{ locale: 'tr', value: 'Uygulama' }, { locale: 'en', value: 'App' }],
-          value: [{ locale: 'tr', value: 'Sürüm 2.0' }, { locale: 'en', value: 'Version 2.0' }],
-        },
-        {
-          label: [{ locale: 'tr', value: 'Yenilik' }, { locale: 'en', value: 'New' }],
-          value: [{ locale: 'tr', value: 'Demo modu, çift kanal' }, { locale: 'en', value: 'Demo mode, dual channel' }],
-        },
-      ],
-      href: '/control-protocol',
-    },
-    {
-      _id: 'demo-1',
-      bulletinNo: 1,
-      kind: 'notice',
-      publishedAt: new Date(now - 30 * DAY).toISOString(),
-      title: [
-        { locale: 'tr', value: 'Yılbaşı kargo takvimi (örnek)' },
-        { locale: 'en', value: 'Holiday shipping schedule (sample)' },
-      ],
-      rows: [
-        {
-          label: [{ locale: 'tr', value: 'Son sipariş' }, { locale: 'en', value: 'Last order' }],
-          value: [{ locale: 'tr', value: '20.12.2026' }, { locale: 'en', value: '20.12.2026' }],
-        },
-        {
-          label: [{ locale: 'tr', value: 'Kargo başlar' }, { locale: 'en', value: 'Shipping resumes' }],
-          value: [{ locale: 'tr', value: '02.01.2027' }, { locale: 'en', value: '02.01.2027' }],
-        },
-      ],
-      href: null,
-    }
-  )
-  return out
-}
-
-/** Gerçek bülten yoksa ve demo açıksa örnekleri döndürür; aksi halde girdiyi aynen döndürür. */
-export function withDemoBulletins(real: Bulletin[], drops: DemoDrop[] = []): Bulletin[] {
-  if (!DEMO_ENABLED || real.length > 0) return real
-  return demoBulletins(drops)
-}
 
 // ── Daimi Envanter yer tutucuları (SADECE local önizleme) ─────────────
 // Gerçek Daimi Envanter ürünü yoksa, sarkıt ve masa lambası sınıflarına

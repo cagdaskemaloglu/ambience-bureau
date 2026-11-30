@@ -13,7 +13,8 @@ import { useAnimatedNumber } from '@/lib/useAnimatedNumber'
  * sayarak artar; gövde ekleme/çıkarma/yer değiştirmede de eski değerden
  * yeni değere akar.
  */
-export function CombinationCountBadge() {
+/** position: konum sınıfları (varsayılan sol üst). */
+export function CombinationCountBadge({ position = 'left-3 top-3' }: { position?: string } = {}) {
   const locale = useLocale()
   const collectionKey = useConfiguratorStore((s) => s.collectionKey)
   const body = useConfiguratorStore((s) => s.body)
@@ -36,7 +37,7 @@ export function CombinationCountBadge() {
   if (!collectionKey || modelMode || body.length === 0 || total <= 0) return null
 
   return (
-    <div className="pointer-events-none absolute left-3 top-3 z-10">
+    <div className={`pointer-events-none absolute z-10 ${position}`}>
       <div
         className="border border-bureau-fixed-black bg-bureau-fixed-paper/90 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-widest text-bureau-fixed-black backdrop-blur-sm"
         title={

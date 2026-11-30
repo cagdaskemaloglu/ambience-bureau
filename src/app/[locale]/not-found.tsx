@@ -42,7 +42,7 @@ export default async function NotFound() {
         </div>
         <nav aria-label={tr ? 'Çıkışlar' : 'Exits'} className="flex flex-wrap gap-3 border-t border-bureau-black px-6 py-4 md:px-10">
           <Link href="/" className="btn-file focus-bureau">
-            <span>{tr ? 'Bültene dön' : 'Back to the bulletin'}</span>
+            <span>{tr ? 'Anasayfaya dön' : 'Back to home'}</span>
           </Link>
           <Link href="/registry" className="btn-file focus-bureau">
             <span>{tr ? 'Envanteri incele' : 'Browse the register'}</span>

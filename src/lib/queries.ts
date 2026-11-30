@@ -458,53 +458,6 @@ export async function getModelStandingCards(): Promise<ProductCard[]> {
   })
 }
 
-// ── Büro Bülteni ──────────────────────────────────────────
-// Link, türüne göre site içi bir yola çevrilir (dil ön eki yok — next-intl
-// Link'i ekler). Drop linki anasayfadaki drop satırına (#drop-NNN) gider.
-const BULLETIN_FRAGMENT = `
-  _id,
-  bulletinNo,
-  kind,
-  publishedAt,
-  pinned,
-  ${LOCALIZED_FIELD('title')},
-  ${LOCALIZED_FIELD('text')},
-  rows[]{ ${LOCALIZED_FIELD('label')}, ${LOCALIZED_FIELD('value')} },
-  "drop": select(linkType == "drop" && defined(linkDrop) => linkDrop->{
-    dropNo,
-    ${LOCALIZED_FIELD('name')},
-    plannedQuantity,
-    active,
-    scheduledAt,
-    "soldCount": count(*[_type == "product" && references(^._id) && status == "owned"])
-  }),
-  "href": select(
-    linkType == "drop" && defined(linkDrop) => "/#drop-" + linkDrop->dropNo,
-    linkType == "product" && defined(linkProduct) => "/registry/" + linkProduct->slug.current,
-    linkType == "post" && defined(linkPost) => "/archive/" + linkPost->slug.current,
-    linkType == "path" && defined(linkPath) => linkPath,
-    null
-  )
-`
-
-/** Anasayfa paneli: yayın tarihi gelmiş, panelde gösterilecek bültenler — sabitlenenler önce, sonra yeniden eskiye. */
-export async function getPanelBulletins(limit = 8) {
-  return sanityClient.fetch(
-    `*[_type == "bulletin" && showInPanel != false && publishedAt <= now()] | order(coalesce(pinned, false) desc, publishedAt desc)[0...$limit]{${BULLETIN_FRAGMENT}}`,
-    { limit },
-    { next: { tags: ['bulletins'], revalidate: 300 } }
-  )
-}
-
-/** /bulletin arşivi: yayın tarihi gelmiş TÜM bültenler, yeniden eskiye. */
-export async function getAllBulletins() {
-  return sanityClient.fetch(
-    `*[_type == "bulletin" && publishedAt <= now()] | order(publishedAt desc){${BULLETIN_FRAGMENT}}`,
-    {},
-    { next: { tags: ['bulletins'], revalidate: 300 } }
-  )
-}
-
 // ── Koleksiyon Sorguları ──────────────────────────────────
 
 export async function getAllCollections() {

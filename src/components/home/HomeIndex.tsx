@@ -95,7 +95,7 @@ type Row = {
  *    seçili satıra tekrar tıklamak alanı kapatır.
  *  - Sağdaki dosya kartı (md+) üzerine gelinen/odaklanılan satırın
  *    ürünlerini önizler; kart satır açılınca da görünür kalır (sticky).
- *  - "#drop-NNN" / "#daimi-envanter" bağlantıları (bülten paneli) Drops
+ *  - "#drop-NNN" / "#daimi-envanter" bağlantıları Drops
  *    satırını açıp ilgili drop'a kaydırır.
  */
 export function HomeIndex({
@@ -105,7 +105,6 @@ export function HomeIndex({
   drops,
   dropProducts,
   intro,
-  side,
   wireframes,
   registerProducts,
   registerContent,
@@ -118,8 +117,6 @@ export function HomeIndex({
   registerContent: ReactNode
   /** İlk ekranın solu: FORM 001 künyesi, başlık, açıklama, eylemler. */
   intro: ReactNode
-  /** İlk ekranın sağı (üst): Büro Bülteni. */
-  side: ReactNode
   /** İlk ekranın tamamına yayılan 3B tel kafes sahnesinin nesneleri. */
   wireframes?: HeroWireframeData[]
   products: ProductCardType[]
@@ -443,6 +440,11 @@ export function HomeIndex({
   }, [])
 
   const [heroAway, setHeroAway] = useState(false)
+  // Özel Tahsis listesinde üzerine gelinen koleksiyon (3B önizleme).
+  const [previewCol, setPreviewCol] = useState<string | null>(null)
+  useEffect(() => {
+    if (!picking) setPreviewCol(null)
+  }, [picking])
   // İlk ekranın altına kaydırılınca footer opaklaşır (bkz. globals.css
   // .app-frame[data-past-hero]).
   useEffect(() => {
@@ -508,7 +510,7 @@ export function HomeIndex({
     }
   }, [])
 
-  // Bülten bağlantıları: #drop-NNN → Drops'u aç ve o drop'a kaydır.
+  // #drop-NNN bağlantıları → Drops'u aç ve o drop'a kaydır.
   useEffect(() => {
     const handle = () => {
       const h = decodeURIComponent(window.location.hash.slice(1))
@@ -556,6 +558,7 @@ export function HomeIndex({
         focused={!!(focus || studio)}
         active={!studio || (variant === 'desktop' ? !(studioReady && isDesktop) : false)}
         away={heroAway}
+        preview={picking ? previewCol : null}
         onItem={onWireItem}
         onDesign={(item) =>
           item.slug.startsWith('model:')
@@ -615,7 +618,7 @@ export function HomeIndex({
 
         <div
           aria-hidden={studio && studioReady && isDesktop ? true : undefined}
-          className={`pointer-events-none relative z-10 grid transition-opacity duration-200 ${studio && studioReady && isDesktop ? 'invisible opacity-0' : ''} flex-1 gap-6 px-5 py-6 md:px-9 lg:gap-8 lg:pb-[72px] lg:pt-8 lg:grid-cols-[minmax(280px,370px)_minmax(0,1fr)_minmax(300px,380px)]`}>
+          className={`pointer-events-none relative z-10 grid transition-opacity duration-200 ${studio && studioReady && isDesktop ? 'invisible opacity-0' : ''} flex-1 gap-6 px-5 py-6 md:px-9 lg:gap-8 lg:pb-[72px] lg:pt-8 lg:grid-cols-[minmax(280px,370px)_minmax(0,1fr)_minmax(340px,440px)]`}>
           {/* Sol: künye + başlık + açıklama + eylemler */}
           <div className="pointer-events-auto flex min-w-0 flex-col justify-center">
             {picking ? (
@@ -623,7 +626,10 @@ export function HomeIndex({
                 collections={collections}
                 locale={locale}
                 onPick={(key) => openStudio({ collection: key })}
-                onIntent={prefetchCollection}
+                onIntent={(key) => {
+                  prefetchCollection(key)
+                  setPreviewCol(key)
+                }}
                 onBack={() => {
                   setPicking(false)
                   // Aynı bağlantıya yeniden basılınca tekrar açılabilsin.
@@ -645,10 +651,8 @@ export function HomeIndex({
             <div className="pointer-events-auto relative order-first -mx-5 -mt-6 h-[50vh] min-h-[300px] touch-pan-y">{heroLive('mobile')}</div>
           )}
 
-          {/* Sağ: Büro Bülteni + önizleme kartı */}
-          <div className="pointer-events-auto flex min-w-0 flex-col gap-6">
-            {/* Büro Bülteni yalnızca masaüstünde (telefonda sade görünüm). */}
-            <div className="hidden lg:block">{side}</div>
+          {/* Sağ: ürün kartı vitrini — sütunun tamamı, dikeyde ortalı. */}
+          <div className="pointer-events-auto flex min-w-0 flex-col justify-center gap-6">
             {activeRow && isDesktop && (
               // Çerçevesiz vitrin (yalnızca masaüstü; telefonda ürünler bir
               // grup açılınca görünür): sahnedeki (ya da dizinde üzerine gelinen)
@@ -664,7 +668,7 @@ export function HomeIndex({
                   </button>
                   <span className="tabular-nums text-bureau-muted">{countLabel(activeRow)}</span>
                 </div>
-                <Coverflow row={activeRow} locale={locale} height={340} bare single={!isDesktop} />
+                <Coverflow row={activeRow} locale={locale} height={560} cardWidth={300} bare single={!isDesktop} />
               </div>
             )}
           </div>
@@ -844,7 +848,7 @@ const AUTO_ADVANCE_MS = 3200
  * üzerine gelince ya da odaklanınca durur. Hareketi azalt ayarında
  * otomatik ilerleme kapalıdır.
  */
-function Coverflow({ row, locale, height = 320, bare = false, single = false }: { row: Row; locale: string; height?: number; bare?: boolean; single?: boolean }) {
+function Coverflow({ row, locale, height = 320, cardWidth = 230, bare = false, single = false }: { row: Row; locale: string; height?: number; cardWidth?: number; bare?: boolean; single?: boolean }) {
   const tr = locale === 'tr'
   const items = row.products
   const n = items.length
@@ -911,8 +915,9 @@ function Coverflow({ row, locale, height = 320, bare = false, single = false }: 
             <div
               key={p._id}
               aria-hidden={d !== 0}
-              className="absolute left-1/2 top-1/2 w-[230px] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.2,0.7,0.1,1)] motion-reduce:transition-none"
+              className="absolute left-1/2 top-1/2 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.2,0.7,0.1,1)] motion-reduce:transition-none"
               style={{
+                width: cardWidth,
                 transform: `translate(-50%, -50%) translateX(${d * 66}%) translateZ(${-ad * 140}px) rotateY(${-d * 38}deg)`,
                 opacity: !visible ? 0 : ad === 2 ? 0.35 : ad === 1 ? 0.8 : 1,
                 zIndex: 10 - ad,
@@ -920,7 +925,7 @@ function Coverflow({ row, locale, height = 320, bare = false, single = false }: 
               }}
             >
               <div className={`shadow-[0_12px_30px_rgba(0,0,0,0.35)] ${d === 0 ? '' : 'pointer-events-none'}`} inert={d !== 0 || undefined}>
-                <ProductCard product={p} compact mediaAspectClassName="aspect-[4/3]" />
+                <ProductCard product={p} compact mediaAspectClassName={cardWidth >= 280 ? 'aspect-[4/5]' : 'aspect-[4/3]'} />
               </div>
               {d !== 0 && (
                 <button type="button" tabIndex={-1} onClick={() => go(d)} className="absolute inset-0" aria-label={name} />

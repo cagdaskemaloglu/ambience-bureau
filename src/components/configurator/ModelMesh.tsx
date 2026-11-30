@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useSTLGeometry, useGLTFGeometry, isGLTFUrl } from '@/lib/hooks/useModelGeometry'
@@ -50,6 +50,45 @@ interface ModelMeshProps {
   targetGlowIntensity?: number
   /** Verilirse parça tıklanabilir (stüdyoda renk menüsünde o parçayı açar). */
   onSelect?: () => void
+  /** Her değişimde parçanın kenarları tel kafes çizgisiyle belirip söner
+   *  (renk menüsünde düzenlenen parçayı gösterir). 0/undefined: yok. */
+  outlineTick?: number
+}
+
+const OUTLINE_HOLD_MS = 900
+const OUTLINE_FADE_MS = 700
+
+/**
+ * Seçili parçanın kenar çizgileri (sitenin tel kafes diliyle): parça
+ * seçilince ya da rengi değişince belirir, kısa süre kalır, yumuşakça söner.
+ * Derinlik testi kapalı — parça başka parçaların arkasında kalsa da görünür.
+ */
+function PartOutline({ geometry, tick }: { geometry: THREE.BufferGeometry; tick?: number }) {
+  const edges = useMemo(() => new THREE.EdgesGeometry(geometry, 28), [geometry])
+  useEffect(() => () => edges.dispose(), [edges])
+  const mat = useRef<THREE.LineBasicMaterial>(null)
+  const startedAt = useRef<number | null>(null)
+  useEffect(() => {
+    if (tick) startedAt.current = performance.now()
+  }, [tick])
+  useFrame(() => {
+    const m = mat.current
+    if (!m) return
+    const t0 = startedAt.current
+    if (t0 === null) {
+      m.opacity = 0
+      return
+    }
+    const t = performance.now() - t0
+    m.opacity = t < OUTLINE_HOLD_MS ? 0.95 : Math.max(0, 0.95 * (1 - (t - OUTLINE_HOLD_MS) / OUTLINE_FADE_MS))
+    if (m.opacity <= 0) startedAt.current = null
+  })
+  if (!tick) return null
+  return (
+    <lineSegments geometry={edges} renderOrder={5}>
+      <lineBasicMaterial ref={mat} color="#d6e4ff" transparent opacity={0} depthTest={false} depthWrite={false} toneMapped={false} />
+    </lineSegments>
+  )
 }
 
 /** Tıklanabilir parça: imleç el olur, tıklama arkadaki parçalara geçmez. */
@@ -110,7 +149,7 @@ function useGlowMaterial(
   })
 }
 
-function STLMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotation, centered = true, onDimensionsCalculated, opacity, glowColor, targetGlowIntensity, onSelect }: ModelMeshProps) {
+function STLMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotation, centered = true, onDimensionsCalculated, opacity, glowColor, targetGlowIntensity, onSelect, outlineTick }: ModelMeshProps) {
   const geometry = useSTLGeometry(url, centered)
   useReportDimensions(geometry, onDimensionsCalculated)
   const materialRef = useRef<THREE.MeshStandardMaterial>(null)
@@ -128,11 +167,12 @@ function STLMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotat
         opacity={opacity ?? 1}
         transparent={opacity !== undefined && opacity < 1}
       />
+      <PartOutline geometry={geometry} tick={outlineTick} />
     </mesh>
   )
 }
 
-function GLTFMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotation, centered = true, onDimensionsCalculated, opacity, glowColor, targetGlowIntensity, onSelect }: ModelMeshProps) {
+function GLTFMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotation, centered = true, onDimensionsCalculated, opacity, glowColor, targetGlowIntensity, onSelect, outlineTick }: ModelMeshProps) {
   const geometry = useGLTFGeometry(url, centered)
   useReportDimensions(geometry, onDimensionsCalculated)
   const materialRef = useRef<THREE.MeshStandardMaterial>(null)
@@ -150,6 +190,7 @@ function GLTFMesh({ url, color, roughness, metalness, position = [0, 0, 0], rota
         opacity={opacity ?? 1}
         transparent={opacity !== undefined && opacity < 1}
       />
+      <PartOutline geometry={geometry} tick={outlineTick} />
     </mesh>
   )
 }
