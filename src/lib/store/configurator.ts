@@ -238,6 +238,17 @@ interface ConfiguratorStore {
 
   reset: () => void
 
+  /** Montajlı modelde renk menüsünde açık (düzenlenen) parça — body dizini. */
+  activePart: number
+  /** Her artışta açık parça 3B'de kısa süre vurgulanır. */
+  highlightTick: number
+  /** true: vurgu tüm parçalarda (tek renk hepsine uygulandı). */
+  highlightAll: boolean
+  /** Parçayı aç ve 3B'de vurgula (menüden ya da sahnede tıklayınca). */
+  setActivePart: (index: number) => void
+  /** Tüm parçaları kısa süre vurgula. */
+  flashAll: () => void
+
   // ── Derived (selector'lar) ────────────────────────────────
   getTotalPrice: (locale: 'tr' | 'en') => number
   getSelectedPart: (slot: SlotType, bodyIndex?: number) => LampPart | undefined
@@ -260,6 +271,11 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
   bodyLimits: DEFAULT_BODY_LIMITS,
   models: [],
   modelId: null,
+  activePart: 0,
+  highlightTick: 0,
+  highlightAll: false,
+  setActivePart: (index) => set((s) => ({ activePart: index, highlightAll: false, highlightTick: s.highlightTick + 1 })),
+  flashAll: () => set((s) => ({ highlightAll: true, highlightTick: s.highlightTick + 1 })),
 
   base: { ...initialSlotState },
   body: [], // boş başlar — kullanıcı tıkladıkça katman eklenir
@@ -417,6 +433,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
     const model = get().models.find((m) => m.modelId === modelId)
     if (!model) return
     set({
+      activePart: 0,
       ...modelSelection(model),
       stackTotalHeight: 0,
       stackPartCount: 0,
@@ -470,7 +487,11 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
       return { body: newBody }
     }),
 
-  selectMaterial: (slot, materialId, bodyIndex) =>
+  selectMaterial: (slot, materialId, bodyIndex) => {
+    // Montajlı modelde renk değişince o parça 3B'de vurgulanır.
+    if (slot === 'body' && bodyIndex !== undefined && get().layoutMode === 'model') {
+      set((s) => ({ activePart: bodyIndex, highlightAll: false, highlightTick: s.highlightTick + 1 }))
+    }
     set((state) => {
       if (slot === 'body' && bodyIndex !== undefined) {
         const newBody = [...state.body]
@@ -484,7 +505,8 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
         return { head: { ...state.head, materialId } }
       }
       return {}
-    }),
+    })
+  },
 
   setLightColor: (color) => set({ lightColor: color }),
   setLightBrightness: (value) => set({ lightBrightness: Math.max(0, Math.min(1, value)) }),

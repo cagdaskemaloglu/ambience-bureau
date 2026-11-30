@@ -28,7 +28,8 @@ function Label({ position, mm }: { position: Vec3; mm: number }) {
   return (
     <Html position={position} center distanceFactor={ortho ? undefined : 220} zIndexRange={[10, 0]}>
       <div className="whitespace-nowrap rounded-[2px] border border-bureau-fixed-black/30 bg-bureau-fixed-paper/90 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-bureau-fixed-black">
-        {Math.round(mm)} mm
+        {/* Ölçüler santimetre (Sanity'de mm girilir). */}
+        {Math.round(mm / 10)} cm
       </div>
     </Html>
   )

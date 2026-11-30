@@ -18,12 +18,12 @@ export function MastheadIntro({ locale }: { locale: string }) {
   const tr = locale === 'tr'
   return (
     <div>
-      <p className="font-mono text-[10px] uppercase tracking-widest text-bureau-muted">
+      <p className="hidden font-mono text-[10px] uppercase tracking-widest text-bureau-muted lg:block">
         {tr ? 'Form 001 · Genel Tahsis Bülteni' : 'Form 001 · General Allocation Bulletin'}
       </p>
       <h1
         id="home-title"
-        className="mt-1 text-[34px] font-semibold leading-[0.95] tracking-[-0.04em] text-bureau-black sm:text-[42px] lg:text-[46px] xl:text-[52px]"
+        className="mt-1 text-[28px] font-semibold leading-[0.95] tracking-[-0.04em] text-bureau-black sm:text-[38px] lg:text-[46px] xl:text-[52px]"
       >
         {tr ? (
           <>
@@ -35,13 +35,14 @@ export function MastheadIntro({ locale }: { locale: string }) {
           </>
         )}
       </h1>
-      <p className="mt-3 max-w-[60ch] text-[13px] leading-relaxed text-bureau-muted md:text-[14px]">
+      {/* Telefonda (uygulama görünümü) uzun açıklama yok: başlık + tek eylem. */}
+      <p className="mt-3 hidden max-w-[60ch] text-[13px] leading-relaxed text-bureau-muted md:text-[14px] lg:block">
         {tr
           ? 'Ambience Bureau, akıllı ve standart aydınlatma nesneleri üretir. Koleksiyon parçaları numaralı drop’larla sınırlı sayıda tahsis edilir; lambader, sarkıt, aplik ve masa lambaları daimi envanterde sürekli satıştadır.'
           : 'Ambience Bureau makes smart and standard lighting objects. Collection pieces are allocated in numbered, limited drops; floor lamps, pendants, wall sconces and table lamps are held in standing inventory, always available.'}
       </p>
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-        <a href="#ozel-tahsis" className="btn-file btn-file-amber focus-bureau !px-8 !py-4 !text-[13px] md:!px-10 md:!py-5 md:!text-[14px]">
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 lg:mt-6">
+        <a href="#ozel-tahsis" className="btn-file btn-file-amber focus-bureau w-full justify-center !px-8 !py-4 !text-[13px] sm:w-auto md:!px-10 md:!py-5 md:!text-[14px]">
           <span>{tr ? 'Kendi lambanı tasarla' : 'Design your own lamp'}</span>
         </a>
         <a

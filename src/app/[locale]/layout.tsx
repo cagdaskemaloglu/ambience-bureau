@@ -60,17 +60,17 @@ export default async function LocaleLayout({ children, params }: Props) {
         </a>
         <Header collections={collections} />
         {/* Çerçeve: header ve footer SABİT, içerik aralarında kayar (md+).
-            Telefonda footer içerikle birlikte kayar — sabit footer orada
+            Telefon/tablette footer içerikle birlikte kayar — sabit footer orada
             drop kartlarını kesiyordu. "Header'a ışınla" oku footer'ın hemen
             üstünde, içerik aşağı kayınca belirir. */}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-y-auto focus:outline-none">
             {children}
-            <ConditionalFooter className="md:hidden" />
+            <ConditionalFooter className="lg:hidden" />
           </main>
           <BackToHeader />
         </div>
-        <ConditionalFooter className="hidden md:block" />
+        <ConditionalFooter className="hidden lg:block" />
         <CartDrawer />
       </div>
     </NextIntlClientProvider>

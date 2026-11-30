@@ -442,21 +442,68 @@ export function HomeIndex({
     return () => window.removeEventListener('resize', measure)
   }, [])
 
+  const [heroAway, setHeroAway] = useState(false)
   // İlk ekranın altına kaydırılınca footer opaklaşır (bkz. globals.css
   // .app-frame[data-past-hero]).
   useEffect(() => {
     const main = document.getElementById('main-content')
     const frame = main?.closest('.app-frame')
     if (!main || !frame) return
+    // Mıknatıs: seçim alanı (Tüm Kayıtlar vb.) açıkken yukarı kaydırıp ilk
+    // ekrana girilince sayfa yumuşakça en üste (header'a) oturur ve seçim
+    // alanı kapanır — yarıda takılı kalan bir görünüm olmaz.
+    let lastTop = main.scrollTop
+    let snapping = false
     const onScroll = () => {
       const hero = heroRef.current
-      const past = !!hero && main.scrollTop > hero.offsetHeight - 80
+      const top = main.scrollTop
+      const past = !!hero && top > hero.offsetHeight - 80
       frame.toggleAttribute('data-past-hero', past)
+      // 3B sahne ilk ekranın büyük kısmı görünmüyorken (ya da yukarı
+      // mıknatısla dönülürken) durur; tam dönünce yeniden başlar.
+      setHeroAway(!!hero && (snapping || top > hero.offsetHeight * 0.5))
+      const goingUp = top < lastTop
+      lastTop = top
+      if (snapping) {
+        if (top <= 2) {
+          snapping = false
+          setHeroAway(false)
+          setSelected(null)
+          // Adresteki bölüm bağlantısı (#tum-kayitlar vb.) da temizlensin.
+          if (window.location.hash) history.replaceState(history.state, '', window.location.pathname + window.location.search)
+        }
+        return
+      }
+      if (!hero || !selectedRef.current || window.innerWidth < 1024) return
+      if (goingUp && top > 2 && top < hero.offsetHeight - 40) {
+        snapping = true
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        main.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+        // Yumuşak kaydırma bir şekilde yarıda kalırsa en üste doğrudan otur
+        // (sayfa ilk ekranın ortasında takılı kalmasın).
+        window.setTimeout(() => {
+          if (!snapping) return
+          if (main.scrollTop > 2) main.scrollTo({ top: 0, behavior: 'auto' })
+          snapping = false
+          setHeroAway(false)
+          setSelected(null)
+          if (window.location.hash) history.replaceState(history.state, '', window.location.pathname + window.location.search)
+        }, 900)
+      }
+    }
+    // Mıknatıs dönüşü sürerken tekerlek/dokunma girdisi yutulur: aksi halde
+    // yumuşak kaydırma kesilip sayfa yarıda takılıyordu.
+    const block = (e: Event) => {
+      if (snapping) e.preventDefault()
     }
     onScroll()
     main.addEventListener('scroll', onScroll, { passive: true })
+    main.addEventListener('wheel', block, { passive: false })
+    main.addEventListener('touchmove', block, { passive: false })
     return () => {
       main.removeEventListener('scroll', onScroll)
+      main.removeEventListener('wheel', block)
+      main.removeEventListener('touchmove', block)
       frame.removeAttribute('data-past-hero')
     }
   }, [])
@@ -496,6 +543,28 @@ export function HomeIndex({
   }
   const selectedRow = rows.find((r) => r.id === selected) ?? null
 
+  // Canlı 3B görüntüleyici: konfigüratörün sahnesi; ürünler tel kafesten
+  // malzemeye açılarak sırayla döner. Masaüstünde ilk ekranın tamamında,
+  // telefonda (uygulama görünümü) ilk ekranın üstünde bir kutu.
+  const heroLive = (variant: 'desktop' | 'mobile') =>
+    wireframes && wireframes.length > 0 ? (
+      <HeroLive
+        variant={variant}
+        items={wireframes}
+        collections={collections}
+        locale={locale}
+        focused={!!(focus || studio)}
+        active={!studio || (variant === 'desktop' ? !(studioReady && isDesktop) : false)}
+        away={heroAway}
+        onItem={onWireItem}
+        onDesign={(item) =>
+          item.slug.startsWith('model:')
+            ? openStudio({ collection: item.collectionKey ?? undefined, model: item.slug.slice(6) })
+            : openStudio({ preset: item.slug })
+        }
+      />
+    ) : null
+
   return (
     <>
       {/* İLK EKRAN — site tek sayfalık bir "header": 3B sahne tüm alana yayılır
@@ -510,18 +579,7 @@ export function HomeIndex({
         <Suspense fallback={null}>
           <StudioUrlSync onChange={syncFromUrl} />
         </Suspense>
-        {wireframes && wireframes.length > 0 && (
-          // Canlı 3B görüntüleyici: konfigüratörün sahnesi; ürünler tel
-          // kafesten malzemeye açılarak sırayla döner.
-          <HeroLive
-            items={wireframes}
-            collections={collections}
-            locale={locale}
-            focused={!!(focus || studio)}
-            active={!(studio && studioReady && isDesktop)}
-            onItem={onWireItem}
-          />
-        )}
+        {wireframes && wireframes.length > 0 && isDesktop && heroLive('desktop')}
 
         {/* GÖMÜLÜ KONFİGÜRATÖR (masaüstü): ilk ekranın içinde, AYNI yerleşimle —
             tuval tel kafes sahnesinin yerinde, solda koleksiyon künyesi, sağda
@@ -557,7 +615,7 @@ export function HomeIndex({
 
         <div
           aria-hidden={studio && studioReady && isDesktop ? true : undefined}
-          className={`pointer-events-none relative z-10 grid transition-opacity duration-200 ${studio && studioReady && isDesktop ? 'invisible opacity-0' : ''} flex-1 gap-8 px-5 py-6 md:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] md:px-9 md:pb-[72px] md:pt-8 lg:grid-cols-[minmax(320px,440px)_minmax(0,1fr)_minmax(300px,380px)]`}>
+          className={`pointer-events-none relative z-10 grid transition-opacity duration-200 ${studio && studioReady && isDesktop ? 'invisible opacity-0' : ''} flex-1 gap-6 px-5 py-6 md:px-9 lg:gap-8 lg:pb-[72px] lg:pt-8 lg:grid-cols-[minmax(280px,370px)_minmax(0,1fr)_minmax(300px,380px)]`}>
           {/* Sol: künye + başlık + açıklama + eylemler */}
           <div className="pointer-events-auto flex min-w-0 flex-col justify-center">
             {picking ? (
@@ -575,60 +633,27 @@ export function HomeIndex({
                 }}
               />
             ) : (
-              <>
-                {intro}
-                {/* Dizin (masaüstü): ilk ekranın altındaki şerit yerine solda,
-                    alt alta. Üzerine gelmek sağdaki vitrini o gruba geçirir. */}
-                <ul className="mt-8 hidden w-full max-w-[340px] border-t border-bureau-rule lg:block" aria-label={tr ? 'Tahsis dizini' : 'Allocation index'}>
-                  {rows.map((r) => {
-                    const isOpen = selected === r.id
-                    const isActive = r.id === activeRow?.id
-                    return (
-                      <li key={r.id} className="border-b border-bureau-rule">
-                        <button
-                          type="button"
-                          onClick={() => toggle(r.id)}
-                          onMouseEnter={() => {
-                            if (performance.now() > ignoreHoverUntil.current) setActive(r.id)
-                          }}
-                          onFocus={() => setActive(r.id)}
-                          aria-expanded={isOpen}
-                          aria-controls={SELECTION_ID}
-                          className="focus-bureau group flex w-full items-center gap-3 py-1.5 text-left"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`h-1.5 w-1.5 flex-shrink-0 rounded-full transition-colors ${isOpen || isActive ? 'bg-bureau-amber' : 'bg-bureau-rule group-hover:bg-bureau-amber'}`}
-                          />
-                          <span className={`flex-1 truncate text-[14px] font-semibold tracking-[-0.01em] ${isOpen ? 'text-bureau-amber' : 'text-bureau-black'}`}>
-                            {r.title}
-                          </span>
-                          <span className="font-mono text-[9.5px] uppercase tabular-nums tracking-wider text-bureau-muted">{countLabel(r)}</span>
-                          <span
-                            aria-hidden="true"
-                            className={`font-mono text-[12px] transition-transform duration-200 ${isOpen ? 'rotate-90 text-bureau-amber' : isActive ? 'text-bureau-amber' : 'text-bureau-subtle'}`}
-                          >
-                            →
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </>
+              intro
             )}
           </div>
 
-          {/* Orta: 3B sahne (arka planda) için boş alan */}
-          <div aria-hidden="true" className="hidden lg:block" />
+          {/* Orta: masaüstünde 3B sahne arka planda (boş alan); telefonda
+              canlı görüntüleyici ilk ekranın EN ÜSTÜNDE bir kutu. */}
+          {isDesktop ? (
+            <div aria-hidden="true" className="hidden lg:block" />
+          ) : (
+            <div className="pointer-events-auto relative order-first -mx-5 -mt-6 h-[50vh] min-h-[300px] touch-pan-y">{heroLive('mobile')}</div>
+          )}
 
           {/* Sağ: Büro Bülteni + önizleme kartı */}
           <div className="pointer-events-auto flex min-w-0 flex-col gap-6">
-            <div>{side}</div>
-            {activeRow && (
-              // Çerçevesiz vitrin: sahnedeki (ya da dizinde üzerine gelinen)
+            {/* Büro Bülteni yalnızca masaüstünde (telefonda sade görünüm). */}
+            <div className="hidden lg:block">{side}</div>
+            {activeRow && isDesktop && (
+              // Çerçevesiz vitrin (yalnızca masaüstü; telefonda ürünler bir
+              // grup açılınca görünür): sahnedeki (ya da dizinde üzerine gelinen)
               // grubun ürün kartları, doğrudan ilk ekranın zemininde.
-              <div key={activeRow.id} aria-live="polite" className="animate-drawer-in hidden md:block">
+              <div key={activeRow.id} aria-live="polite" className="animate-drawer-in">
                 <div className="mb-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
                   <button
                     type="button"
@@ -639,7 +664,7 @@ export function HomeIndex({
                   </button>
                   <span className="tabular-nums text-bureau-muted">{countLabel(activeRow)}</span>
                 </div>
-                <Coverflow row={activeRow} locale={locale} height={340} bare />
+                <Coverflow row={activeRow} locale={locale} height={340} bare single={!isDesktop} />
               </div>
             )}
           </div>
@@ -650,18 +675,26 @@ export function HomeIndex({
       {studio &&
         !isDesktop &&
         createPortal(
-          <div className="fixed inset-0 z-[70] flex flex-col bg-bureau-white" role="dialog" aria-modal="true" aria-label={tr ? 'Özel Tahsis' : 'Custom Allocation'}>
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-bureau-rule px-4 py-3">
-              <span className="font-mono text-[10.5px] uppercase tracking-widest text-bureau-muted">
-                {tr ? 'Özel Tahsis' : 'Custom Allocation'}
-              </span>
+          <div
+            className="fixed inset-0 z-[70] flex flex-col bg-[linear-gradient(180deg,#060912_0%,#1b2a4a_100%)]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={tr ? 'Özel Tahsis' : 'Custom Allocation'}
+          >
+            {/* Uygulama gibi üst çubuk: geri + bulunulan yer. */}
+            <div className="flex flex-shrink-0 items-center gap-3 border-b border-bureau-rule px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider">
               <button
                 type="button"
                 onClick={closeStudio}
-                className="focus-bureau min-h-[40px] px-2 font-mono text-[11px] uppercase tracking-widest text-bureau-black"
+                className="focus-bureau flex min-h-[36px] items-center gap-1.5 border border-bureau-black px-3 font-semibold text-bureau-black"
               >
-                {tr ? 'Kapat' : 'Close'} ✕
+                ← {tr ? 'Geri' : 'Back'}
               </button>
+              <span className="flex min-w-0 items-center gap-1.5 text-bureau-muted">
+                <span>{tr ? 'Koleksiyonlar' : 'Collections'}</span>
+                <span aria-hidden="true" className="text-bureau-subtle">/</span>
+                <span className="truncate text-bureau-black">{(() => { const c = collections.find((x) => x.key?.current === studio.collection); return (c && getLocalizedValue(c.name, locale, studio.collection)) || studio.collection })()}</span>
+              </span>
             </div>
             <div className="relative flex min-h-0 flex-1 flex-col">
               {loadStage !== 'idle' && (
@@ -691,7 +724,7 @@ export function HomeIndex({
         id={HOME_INDEX_ID}
         aria-label={tr ? 'Tahsis dizini' : 'Allocation index'}
         ref={navRef}
-        className="home-index-nav sticky top-0 z-30 border-y lg:hidden border-bureau-rule bg-bureau-white/85 backdrop-blur-[6px]"
+        className="home-index-nav hidden"
       >
         <span id="daimi-envanter" aria-hidden="true" />
         <ul className="flex overflow-x-auto lg:grid lg:grid-cols-6 lg:overflow-visible">
@@ -811,7 +844,7 @@ const AUTO_ADVANCE_MS = 3200
  * üzerine gelince ya da odaklanınca durur. Hareketi azalt ayarında
  * otomatik ilerleme kapalıdır.
  */
-function Coverflow({ row, locale, height = 320, bare = false }: { row: Row; locale: string; height?: number; bare?: boolean }) {
+function Coverflow({ row, locale, height = 320, bare = false, single = false }: { row: Row; locale: string; height?: number; bare?: boolean; single?: boolean }) {
   const tr = locale === 'tr'
   const items = row.products
   const n = items.length
@@ -868,7 +901,8 @@ function Coverflow({ row, locale, height = 320, bare = false }: { row: Row; loca
           if (d > n / 2) d -= n
           if (d < -n / 2) d += n
           const ad = Math.abs(d)
-          const visible = ad <= 2
+          // single (telefon): yalnızca ortadaki kart görünür.
+          const visible = single ? ad === 0 : ad <= 2
           const name = getLocalizedValue(p.name, locale, '') ?? ''
           return (
             // Vitrinde registry'deki ÜRÜN KARTININ kendisi (fotoğraf, künye,

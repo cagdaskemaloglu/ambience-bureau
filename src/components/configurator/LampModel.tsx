@@ -77,11 +77,13 @@ function SlotMesh({
   onDimensionsCalculated,
   glowColor,
   targetGlowIntensity,
+  onSelect,
 }: {
   item: ResolvedSlot & { position: [number, number, number]; rotation?: [number, number, number]; centered: boolean }
   onDimensionsCalculated: (key: string, dimensions: PartDimensions) => void
   glowColor?: string
   targetGlowIntensity?: number
+  onSelect?: () => void
 }) {
   return (
     <Suspense fallback={null}>
@@ -97,6 +99,7 @@ function SlotMesh({
         onDimensionsCalculated={(dimensions) => onDimensionsCalculated(item.key, dimensions)}
         glowColor={glowColor}
         targetGlowIntensity={targetGlowIntensity}
+        onSelect={onSelect}
       />
     </Suspense>
   )
@@ -106,6 +109,10 @@ function SlotMesh({
 // mapping altında Bloom eşiğini (bkz. Scene.tsx) rahatça aşacak, ama rengi
 // tamamen beyaza yıkamayacak ölçüde kalibre edildi.
 const MAX_HEAD_GLOW = 2.5
+/** Düzenlenen parçanın vurgusu: turuncu, kısa. */
+const HIGHLIGHT_COLOR = '#f2a35e'
+const HIGHLIGHT_GLOW = 0.9
+const HIGHLIGHT_MS = 1100
 
 // Henüz ölçülmemiş (yükleniyor) bir parça için kullanılan tahminî
 // yer tutucu — gerçek ölçüm geldiğinde otomatik güncellenir.
@@ -298,6 +305,24 @@ export function LampModel() {
     setDisplayMetrics(labelWidth, labelHeight, labelDepth)
   }, [layout, dims, assembled, hangFromCeiling, studioHang, realScale, setStackMetrics, setDisplayMetrics])
 
+  // Renk menüsünde açılan / rengi değişen parça kısa süre turuncu parlar
+  // (ziyaretçi hangi parçayı düzenlediğini sahnede görür).
+  const activePart = useConfiguratorStore((s) => s.activePart)
+  const highlightTick = useConfiguratorStore((s) => s.highlightTick)
+  const highlightAll = useConfiguratorStore((s) => s.highlightAll)
+  const setActivePart = useConfiguratorStore((s) => s.setActivePart)
+  const [flashing, setFlashing] = useState(false)
+  useEffect(() => {
+    if (!highlightTick) return
+    setFlashing(true)
+    const t = window.setTimeout(() => setFlashing(false), HIGHLIGHT_MS)
+    return () => window.clearTimeout(t)
+  }, [highlightTick])
+  const bodyIndexOf = (key: string) => {
+    const m = /^body-(\d+)/.exec(key)
+    return m ? Number(m[1]) : null
+  }
+
   if (layout.items.length === 0) return null
 
   return (
@@ -306,13 +331,17 @@ export function LampModel() {
         // Işık mekanizması başlıkta: seçilen başlık parlar; sabit parçalar parlamaz.
         // Montajlı modelde ise Studio'da "Işık yayar" işaretli parça parlar.
         const isHead = modelMode ? !!item.part.emitsLight && !item.fixed : item.key === 'head'
+        const bi = modelMode && !item.fixed ? bodyIndexOf(item.key) : null
+        const lit = flashing && bi !== null && (highlightAll || bi === activePart)
         return (
           <SlotMesh
             key={item.key}
             item={item}
             onDimensionsCalculated={handleDimensionsCalculated}
-            glowColor={isHead ? lightColor : undefined}
-            targetGlowIntensity={isHead ? (lightEnabled ? lightBrightness * MAX_HEAD_GLOW : 0) : undefined}
+            glowColor={lit ? HIGHLIGHT_COLOR : isHead ? lightColor : undefined}
+            targetGlowIntensity={lit ? HIGHLIGHT_GLOW : isHead ? (lightEnabled ? lightBrightness * MAX_HEAD_GLOW : 0) : undefined}
+            // Montajlı modelde parçaya tıklamak onu renk menüsünde açar.
+            onSelect={bi !== null ? () => setActivePart(bi) : undefined}
           />
         )
       })}

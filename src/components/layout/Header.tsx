@@ -125,7 +125,7 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
             onClick={() => setMenuOpen(false)}
           >
             <div
-              className="brand-glow-text whitespace-nowrap text-lg font-black tracking-[0.12em] uppercase sm:text-xl"
+              className="brand-glow-text whitespace-nowrap text-[15px] font-black tracking-[0.08em] uppercase min-[400px]:text-lg min-[400px]:tracking-[0.12em] sm:text-xl"
               style={{ paddingLeft: '0.65em' }}
             >
               THE AMBIENCE <span data-stickman-anchor="bureau-word">BUREAU</span>
@@ -264,7 +264,7 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
           </div>
 
           {/* Mobile right: cart + hamburger */}
-          <div className="flex items-center gap-4 lg:hidden">
+          <div className="flex flex-shrink-0 items-center gap-3 lg:hidden">
             <button
               type="button"
               className="whitespace-nowrap font-nav text-[12px] tracking-wider uppercase text-bureau-black"
@@ -273,7 +273,8 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
                 openCart()
               }}
             >
-              {locale === 'tr' ? 'Sepet' : 'Cart'} ({String(displayCount).padStart(2, '0')})
+              {/* Dar telefonda yalnızca sayı: logo ile çakışmasın. */}
+              <span className="hidden min-[420px]:inline">{locale === 'tr' ? 'Sepet ' : 'Cart '}</span>({String(displayCount).padStart(2, '0')})
             </button>
             <button
               onClick={() => setMenuOpen((v) => !v)}

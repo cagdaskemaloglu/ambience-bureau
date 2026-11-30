@@ -20,7 +20,7 @@ export function Footer({ className }: { className?: string }) {
     // Arka plan yok, tek satır: footer ilk ekranın (header + sahne + footer)
     // parçası; sahneye daha çok yer kalsın diye kısa tutulur. Yasal metinler
     // tek "Yasal" sayfasında; başvuru bağlantıları Büro sayfasında.
-    <footer className={`mt-auto flex-shrink-0 bg-transparent ${className ?? ''} border-t border-bureau-line-header dark:border-[rgb(var(--bureau-line-header))]`}>
+    <footer className={`mt-auto flex-shrink-0 bg-transparent ${className ?? ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-5 sm:px-10 sm:py-2.5">
         <span className="flex flex-wrap items-baseline gap-x-1.5 font-mono text-[10px] uppercase tracking-widest text-bureau-subtle">
           <span>© 2026</span>

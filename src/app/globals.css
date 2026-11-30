@@ -569,10 +569,11 @@
     radial-gradient(ellipse 70% 90% at 50% 46%, transparent 55%, rgb(0 0 0 / 0.55) 85%, rgb(0 0 0 / 0.9) 100%),
     linear-gradient(180deg, #060912 0%, #1b2a4a 100%);
 }
-/* Anasayfa (md+): footer akıştan çıkar ve ilk ekranın altına biner; sahne
-   (3B görüntüleyici) ekranın en altına kadar uzanır, footer şeffaf kalır. */
+/* Anasayfa (lg+): footer akıştan çıkar ve ilk ekranın altına biner; sahne
+   (3B görüntüleyici) ekranın en altına kadar uzanır, footer şeffaf kalır.
+   Telefon/tablette (uygulama görünümü) footer akışta kalır. */
 .app-frame { position: relative; }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .app-frame:has(.home-hero) > footer {
     position: absolute;
     inset-inline: 0;

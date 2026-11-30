@@ -51,7 +51,7 @@ export const TILT: [number, number, number] = [0.38, -0.62, 0]
  */
 export const HERO_PAD_TOP = 10
 export const HERO_PAD_BOTTOM = 108
-export const HERO_SHIFT_X = 0.05
+export const HERO_SHIFT_X = 0
 
 /** Odanın ölçüleri (lamba yüksekliğine oranlı, ızgara adımına yuvarlanmış). */
 export function roomDims(height: number, R = 0) {

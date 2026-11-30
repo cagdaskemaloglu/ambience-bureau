@@ -133,9 +133,11 @@ interface SceneProps {
   zoomable?: boolean
   /** true: çizim durur (üstte stüdyo açıkken GPU boşalsın). */
   paused?: boolean
+  /** false: sahne döndürülemez (telefonda anasayfa: dokunuş sayfayı kaydırsın). */
+  interactive?: boolean
 }
 
-export function Scene({ children, cameraDistance = 750, grid = true, orthographic = false, zoomable = true, paused = false }: SceneProps) {
+export function Scene({ children, cameraDistance = 750, grid = true, orthographic = false, zoomable = true, paused = false, interactive = true }: SceneProps) {
   // Capture modunda (bkz. SpinCaptureHook.tsx) GizmoHelper (yön pusulası)
   // gizlenir — bu bir HTML overlay değil, WebGL sahnesinin bir parçası,
   // yani product spin kareleri toDataURL() ile yakalanırken görünürdü.
@@ -210,11 +212,12 @@ export function Scene({ children, cameraDistance = 750, grid = true, orthographi
           maxDistance={4000}
           maxPolarAngle={Math.PI / 1.95}
           enableZoom={zoomable}
+          enabled={interactive}
           enableDamping
           dampingFactor={0.08}
         />
 
-        {!isCaptureMode && (
+        {!isCaptureMode && interactive && (
           // Yön pusulası sol üstte. Ayrı konfigüratörde sol üst köşede
           // kombinasyon rozeti durduğu için pusula onun altına iner.
           <GizmoHelper alignment="top-left" margin={orthographic ? [40, 40] : [40, 96]}>

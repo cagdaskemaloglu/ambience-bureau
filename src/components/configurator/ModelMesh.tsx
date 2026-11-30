@@ -48,6 +48,26 @@ interface ModelMeshProps {
    */
   glowColor?: string
   targetGlowIntensity?: number
+  /** Verilirse parça tıklanabilir (stüdyoda renk menüsünde o parçayı açar). */
+  onSelect?: () => void
+}
+
+/** Tıklanabilir parça: imleç el olur, tıklama arkadaki parçalara geçmez. */
+function selectHandlers(onSelect?: () => void) {
+  if (!onSelect) return {}
+  return {
+    onClick: (e: { stopPropagation: () => void }) => {
+      e.stopPropagation()
+      onSelect()
+    },
+    onPointerOver: (e: { stopPropagation: () => void }) => {
+      e.stopPropagation()
+      document.body.style.cursor = 'pointer'
+    },
+    onPointerOut: () => {
+      document.body.style.cursor = ''
+    },
+  }
 }
 
 function useReportDimensions(
@@ -90,14 +110,14 @@ function useGlowMaterial(
   })
 }
 
-function STLMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotation, centered = true, onDimensionsCalculated, opacity, glowColor, targetGlowIntensity }: ModelMeshProps) {
+function STLMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotation, centered = true, onDimensionsCalculated, opacity, glowColor, targetGlowIntensity, onSelect }: ModelMeshProps) {
   const geometry = useSTLGeometry(url, centered)
   useReportDimensions(geometry, onDimensionsCalculated)
   const materialRef = useRef<THREE.MeshStandardMaterial>(null)
   useGlowMaterial(materialRef, glowColor, targetGlowIntensity)
 
   return (
-    <mesh geometry={geometry} position={position} rotation={rotation} castShadow receiveShadow>
+    <mesh geometry={geometry} position={position} rotation={rotation} castShadow receiveShadow {...selectHandlers(onSelect)}>
       <meshStandardMaterial
         ref={materialRef}
         color={color}
@@ -112,14 +132,14 @@ function STLMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotat
   )
 }
 
-function GLTFMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotation, centered = true, onDimensionsCalculated, opacity, glowColor, targetGlowIntensity }: ModelMeshProps) {
+function GLTFMesh({ url, color, roughness, metalness, position = [0, 0, 0], rotation, centered = true, onDimensionsCalculated, opacity, glowColor, targetGlowIntensity, onSelect }: ModelMeshProps) {
   const geometry = useGLTFGeometry(url, centered)
   useReportDimensions(geometry, onDimensionsCalculated)
   const materialRef = useRef<THREE.MeshStandardMaterial>(null)
   useGlowMaterial(materialRef, glowColor, targetGlowIntensity)
 
   return (
-    <mesh geometry={geometry} position={position} rotation={rotation} castShadow receiveShadow>
+    <mesh geometry={geometry} position={position} rotation={rotation} castShadow receiveShadow {...selectHandlers(onSelect)}>
       <meshStandardMaterial
         ref={materialRef}
         color={color}

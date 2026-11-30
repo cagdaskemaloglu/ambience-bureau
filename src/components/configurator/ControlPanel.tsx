@@ -19,7 +19,7 @@ type Tab = 'base' | 'body' | 'head'
  * otomatik olarak Gövde'ye geçiyor; Gövde opsiyonel/çoklu-ekleme
  * olduğu için "Devam Et" butonuyla kendi kararıyla Başlık'a geçiyor.
  */
-export function ControlPanel({ hideIot = false, fill = false }: { hideIot?: boolean; fill?: boolean } = {}) {
+export function ControlPanel({ hideIot = false, fill = false, modelSlider = false }: { hideIot?: boolean; fill?: boolean; modelSlider?: boolean } = {}) {
   const locale = useLocale()
   const tr = locale === 'tr'
   // Koleksiyonda seçilebilir taban/başlık parçası yoksa o sekme hiç gösterilmez
@@ -78,7 +78,7 @@ export function ControlPanel({ hideIot = false, fill = false }: { hideIot?: bool
     return (
       <div className={fill ? 'flex min-h-0 flex-1 flex-col gap-4' : 'space-y-4'}>
         {iotToggle}
-        <ModelPanel fill={fill} />
+        <ModelPanel fill={fill} slider={modelSlider} />
       </div>
     )
   }

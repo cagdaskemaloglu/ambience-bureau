@@ -8,6 +8,7 @@ import { getLampModelsByCollection, getLampPartsByCollection, getProductPresetDe
 import { useConfiguratorStore } from '@/lib/store/configurator'
 import type { Collection, LampPart } from '@/types'
 import type { RevealPhase } from '@/components/configurator/WireReveal'
+import { StudioLoadBar } from '@/components/configurator/StudioLoadBar'
 
 // three.js + konfigüratör sahnesi yalnızca geniş ekranda ve tarayıcıda yüklenir.
 const Canvas = dynamic(() => import('@/components/configurator/ConfiguratorCanvas').then((m) => m.ConfiguratorCanvas), {
@@ -42,7 +43,10 @@ export function HeroLive({
   locale,
   focused,
   active = true,
+  away = false,
   onItem,
+  onDesign,
+  variant = 'desktop',
 }: {
   items: HeroWireframeData[]
   collections: Collection[]
@@ -51,7 +55,14 @@ export function HeroLive({
   focused: boolean
   /** false: üstte stüdyo açık — çizim durur. */
   active?: boolean
+  /** Sayfa ilk ekranın altına kaydırıldı: sahne durur ve gizlenir; geri
+   *  dönülünce yükleme çubuğuyla yeniden başlar (kaydırma takılmasın). */
+  away?: boolean
   onItem?: (item: HeroWireframeData) => void
+  /** "Tasarla": nesneyi stüdyoda aç (ürün → kayıtlı dizilimi, model → o model). */
+  onDesign?: (item: HeroWireframeData) => void
+  /** desktop: ilk ekranın tamamı (mutlak); mobile: akış içindeki kutu (uygulama görünümü). */
+  variant?: 'desktop' | 'mobile'
 }) {
   const tr = locale === 'tr'
   // Yalnızca konfigüratör koleksiyonu bilinen nesneler (malzemesi yüklenebilir).
@@ -61,28 +72,29 @@ export function HeroLive({
   const [idx, setIdx] = useState(0)
   const [phase, setPhase] = useState<Phase>('loading')
   const [steady, setSteady] = useState(false)
-  const token = useRef(0)
-  // "Model çiziliyor" yalnızca ilk yüklemede (geçişlerde sahne boş kalmasın diye yazı çıkmaz).
-  const [shownOnce, setShownOnce] = useState(false)
+  // Sahne çalışıyor mu (stüdyo kapalı ve ilk ekran görünür).
+  const running = active && !away
+  // Yükleme çubuğu: ilk açılışta ve ilk ekrana geri dönünce (döngü içi
+  // geçişlerde değil). 'done' kısa süre görünüp söner.
+  const [bar, setBar] = useState<'idle' | 'loading' | 'done'>('idle')
+  const barPending = useRef(true)
   useEffect(() => {
-    if (phase === 'wire') setShownOnce(true)
-  }, [phase])
+    if (!running) barPending.current = true
+  }, [running])
+  const token = useRef(0)
   const data = items[idx] ?? null
 
-  // Geniş ekran + sayfa etkileşime hazır olunca başla.
+  // Sayfa etkileşime hazır olunca başla (masaüstünde ve telefonda).
+  const mobile = variant === 'mobile'
   useEffect(() => {
-    const wide = window.matchMedia('(min-width: 1024px)')
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     setAnimate(!motion.matches)
-    const start = () => setEnabled(wide.matches)
+    const start = () => setEnabled(true)
     const hasIdle = typeof window.requestIdleCallback === 'function'
     const idle = hasIdle ? window.requestIdleCallback(start, { timeout: 2000 }) : window.setTimeout(start, 1000)
-    const sync = () => setEnabled(wide.matches)
-    wide.addEventListener('change', sync)
     return () => {
       if (hasIdle) window.cancelIdleCallback(idle)
       else window.clearTimeout(idle)
-      wide.removeEventListener('change', sync)
     }
   }, [])
 
@@ -94,7 +106,8 @@ export function HeroLive({
 
   // Döngü: yükle → tel kafes → malzeme → sıradaki.
   useEffect(() => {
-    if (!enabled || focused || !active || !data) return
+    if (!enabled || focused || !running || !data) return
+    if (barPending.current) setBar('loading')
     const my = ++token.current
     const alive = () => token.current === my
     const timers: number[] = []
@@ -109,6 +122,11 @@ export function HeroLive({
         // Ölçüldüğünde (model sahnede) tel kafes süresi başlar.
         const onMeasured = () => {
           setPhase('wire')
+          if (barPending.current) {
+            barPending.current = false
+            setBar('done')
+            timers.push(window.setTimeout(() => alive() && setBar('idle'), 450))
+          }
           if (items.length < 2 || !animate) return
           // Sıradakinin dosyalarını önceden ısıt (tarayıcı önbelleği).
           const next = items[(idx + 1) % items.length]
@@ -148,7 +166,7 @@ export function HeroLive({
     }
     // items/collections içerikleri sabit (sunucudan); idx ile değişim yeterli.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, focused, active, idx, animate])
+  }, [enabled, focused, running, idx, animate])
 
   // Stüdyo açılırken: store'u stüdyo dolduruyor, sahne tel kafeste kalır.
   const reveal: RevealPhase = focused ? 'hidden' : phase === 'material' ? 'reveal' : phase === 'out' ? 'out' : 'hidden'
@@ -159,20 +177,33 @@ export function HeroLive({
   const fade = { opacity: focused || phase === 'out' || phase === 'loading' ? 0 : 1, transition: 'opacity 400ms ease-out' }
 
   return (
-    <div className="absolute inset-0 hidden lg:block">
+    <div className={mobile ? 'relative h-full w-full overflow-hidden' : 'absolute inset-0'}>
       <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, #060912, #1b2a4a)' }}>
-        {enabled && <Canvas showHud={false} reveal={reveal} annotations={false} zoomable={false} paused={!active} steadyWire={steady || phase === 'material'} />}
+        {/* Uzaktayken sahne çizilmez ve gizlenir; dönüşte yükleme çubuğuyla gelir. */}
+        <div className="absolute inset-0 transition-opacity duration-300 ease-out" style={{ opacity: away ? 0 : 1 }}>
+          {enabled && (
+            <Canvas
+              showHud={false}
+              reveal={reveal}
+              annotations={false}
+              zoomable={false}
+              paused={!running}
+              steadyWire={steady || phase === 'material'}
+              // Telefonda dokunuş sayfayı kaydırsın; kadraj kutuya göre.
+              interactive={!mobile}
+              framePad={mobile ? { top: 14, bottom: 52 } : undefined}
+            />
+          )}
+        </div>
       </div>
       <div aria-hidden="true" className="studio-vignette pointer-events-none absolute inset-0" />
 
-      {enabled && phase === 'loading' && !focused && !shownOnce && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[10px] uppercase tracking-widest text-bureau-wire/60">
-          {tr ? 'Model çiziliyor…' : 'Drafting model…'}
-        </span>
+      {enabled && !focused && bar !== 'idle' && (
+        <StudioLoadBar stage={bar} tr={tr} className={mobile ? 'absolute inset-x-4 top-3 z-30' : 'absolute left-1/2 top-6 z-30 w-[min(360px,28%)] -translate-x-1/2'} />
       )}
 
-      {/* Künye — sahnenin altında, footer'ın üstünde */}
-      <div className="pointer-events-none absolute bottom-[94px] left-[55%] flex w-[min(560px,38%)] -translate-x-1/2 items-center justify-between gap-3 whitespace-nowrap font-mono text-[9.5px] uppercase tracking-widest text-bureau-wire/80" style={fade}>
+      {/* Künye — sahnenin altında, footer'ın üstünde; sahne merkezinin solunda */}
+      <div className="pointer-events-none absolute bottom-[94px] left-[45%] hidden w-[min(500px,34%)] -translate-x-1/2 items-center justify-between lg:flex gap-3 whitespace-nowrap font-mono text-[9.5px] uppercase tracking-widest text-bureau-wire/80" style={fade}>
         <span>
           {phase === 'material' ? (tr ? 'Malzeme' : 'Material') : tr ? 'Tel kafes' : 'Wireframe'}
           {data.tag ? ` · ${tr ? data.tag : data.tag.replace('SINIF', 'CLASS')}` : ''}
@@ -181,14 +212,29 @@ export function HeroLive({
           {items.length > 1 ? `${String(idx + 1).padStart(2, '0')}/${String(items.length).padStart(2, '0')}` : ''}
         </span>
       </div>
-      <div className="absolute bottom-[56px] left-[55%] z-20 flex w-[min(560px,38%)] -translate-x-1/2 items-end justify-between gap-3 whitespace-nowrap py-4" style={fade}>
+      <div
+        className={
+          mobile
+            ? 'absolute inset-x-4 bottom-2 z-20 flex items-end justify-between gap-3 whitespace-nowrap py-2'
+            : 'absolute bottom-[56px] left-[45%] z-20 flex w-[min(500px,34%)] -translate-x-1/2 items-end justify-between gap-3 whitespace-nowrap py-4'
+        }
+        style={fade}
+      >
         <span className="truncate font-mono text-[10px] uppercase tracking-wider text-bureau-black/85">{name}</span>
-        <Link
-          href={data.href}
-          className="focus-bureau flex-shrink-0 font-mono text-[10px] uppercase tracking-wider text-bureau-amber no-underline hover:underline"
-        >
-          {data.kind === 'placed' ? (tr ? 'Tasarla →' : 'Design →') : tr ? 'Kaydı aç →' : 'Open record →'}
-        </Link>
+        {/* Her ürün için: aynı sayfada stüdyoyu açar (ayrı kayıt sayfasına gitmez). */}
+        {onDesign ? (
+          <button
+            type="button"
+            onClick={() => onDesign(data)}
+            className="focus-bureau flex-shrink-0 border border-bureau-amber px-2.5 py-1 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-bureau-amber transition-colors hover:bg-bureau-amber hover:text-white"
+          >
+            {tr ? 'Tasarla →' : 'Design →'}
+          </button>
+        ) : (
+          <Link href={data.href} className="focus-bureau flex-shrink-0 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-bureau-amber no-underline hover:underline">
+            {tr ? 'Tasarla →' : 'Design →'}
+          </Link>
+        )}
       </div>
     </div>
   )

@@ -15,6 +15,7 @@ import { CustomRegistryTutorial } from './CustomRegistryTutorial'
 import { CombinationCountBadge } from './CombinationCountBadge'
 import { CameraFitButton } from './CameraFitButton'
 import { IotToggle } from './IotToggle'
+import { OneColourBar } from './ModelPanel'
 import type { RevealPhase } from './WireReveal'
 import { StudioLoadBar } from './StudioLoadBar'
 import { getLocalizedValue } from '@/lib/sanity'
@@ -465,33 +466,30 @@ export function CustomRegistryClient({
       {embedded && embeddedLayout === 'desktop' && (
         <div className="relative min-h-0 flex-1">
           <div className="absolute inset-0">
-            <ConfiguratorCanvas onScreenshotReady={handleScreenshotReady} showHud={false} reveal={effectiveReveal} />
+            <ConfiguratorCanvas onScreenshotReady={handleScreenshotReady} showHud={false} reveal={effectiveReveal} approach />
           </div>
           <div aria-hidden="true" className="studio-vignette pointer-events-none absolute inset-0" />
           {swapStage !== 'idle' && (
             <StudioLoadBar stage={swapStage} tr={locale === 'tr'} className="absolute left-1/2 top-6 z-30 w-[min(360px,28%)] -translate-x-1/2" />
           )}
-          <div className="pointer-events-none relative z-10 grid h-full grid-cols-[minmax(320px,440px)_minmax(0,1fr)_minmax(300px,380px)] gap-8 px-9 pb-[72px] pt-8">
-            <div className="pointer-events-auto flex min-h-0 min-w-0 flex-col justify-center">
+          <div className="pointer-events-none relative z-10 grid h-full grid-cols-[minmax(280px,370px)_minmax(0,1fr)_minmax(300px,380px)] gap-8 px-9 pb-[72px] pt-8">
+            <div className="pointer-events-auto relative flex min-h-0 min-w-0 flex-col justify-center">
+              {/* Geri + yol: sol üstte, pusulanın sağında. */}
+              <div className="absolute left-[64px] top-0">
+                <StudioCrumbs collection={activeCollection} locale={locale} onBack={changeCollection} />
+              </div>
               <StudioCollectionInfo collection={activeCollection} locale={locale} onBack={changeCollection} />
             </div>
             <div className="relative min-w-0">
               <CombinationCountBadge />
               <CameraFitButton />
+              {/* "Tek renk": sahnenin altında, formdan ayrı sade bir çubuk. */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
+                <OneColourBar />
+              </div>
             </div>
             {/* Tahsis formu: çerçevesiz, doğrudan sahnenin zemininde. */}
             <div className="pointer-events-auto flex min-h-0 min-w-0 flex-col overflow-hidden">
-              <div className="flex items-center justify-between pb-3">
-                <span className="flex flex-col">
-                  <span className="text-[15px] font-semibold tracking-[-0.02em] text-bureau-black">
-                    {locale === 'tr' ? 'Tahsis Formu' : 'Allocation Form'}
-                  </span>
-                  <span className="font-mono text-[9.5px] uppercase tracking-widest text-bureau-muted">
-                    {locale === 'tr' ? 'Model ve renkleri seçin, fiyat anında güncellenir' : 'Pick model and colours; price updates live'}
-                  </span>
-                </span>
-                <span className="font-mono text-[10px] uppercase tracking-widest text-bureau-subtle">104-B</span>
-              </div>
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" id="tutorial-scope">
                 {!collectionKey || isLoadingParts ? (
                   <div className="flex h-40 items-center justify-center">
@@ -555,9 +553,48 @@ export function CustomRegistryClient({
 
       )}
 
-      {/* ── MOBİL: viewer üstte, panel altta ── */}
-      {(!embedded || embeddedLayout === 'mobile') && (
-      <div className={`flex min-h-0 flex-1 flex-col overflow-hidden ${embedded ? '' : 'lg:hidden'}`}>
+      {/* ── TELEFON/TABLET, ANASAYFAYA GÖMÜLÜ (uygulama görünümü): üstte canlı
+          3B görüntüleyici (tel kafes oda, tek renk çubuğu), altında başlık +
+          IoT + model kaydırıcısı / renk menüsü (masaüstüyle aynı işlevler),
+          en altta sabit fiyat + kaydet. ── */}
+      {embedded && embeddedLayout === 'mobile' && (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="relative h-[42vh] min-h-[260px] flex-shrink-0">
+            <ConfiguratorCanvas
+              onScreenshotReady={handleScreenshotReady}
+              showHud={false}
+              reveal={effectiveReveal}
+              approach
+              zoomable={false}
+              framePad={{ top: 12, bottom: 56 }}
+            />
+            <div aria-hidden="true" className="studio-vignette pointer-events-none absolute inset-0" />
+            {swapStage !== 'idle' && (
+              <StudioLoadBar stage={swapStage} tr={locale === 'tr'} className="absolute inset-x-4 top-3 z-10" />
+            )}
+            <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
+              <OneColourBar />
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3" id="tutorial-scope-mobile">
+            <StudioMobileHead collection={activeCollection} locale={locale} />
+            {!collectionKey || isLoadingParts ? (
+              <div className="flex h-32 items-center justify-center">
+                <span className="font-mono text-[11px] uppercase text-bureau-muted">{locale === 'tr' ? 'Yükleniyor...' : 'Loading...'}</span>
+              </div>
+            ) : (
+              <div className="mt-3">
+                <ControlPanel hideIot modelSlider />
+              </div>
+            )}
+          </div>
+          <div className="flex-shrink-0 border-t border-bureau-rule px-4 pb-3">{embeddedSummary}</div>
+        </div>
+      )}
+
+      {/* ── MOBİL (ayrı konfigüratör sayfası): viewer üstte, panel altta ── */}
+      {!embedded && (
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
         {!collectionKey ? (
           <div className="flex-1 overflow-y-auto p-4">
             {presetNotice && (
@@ -578,7 +615,7 @@ export function CustomRegistryClient({
               {embedded && swapStage !== 'idle' && (
                 <StudioLoadBar stage={swapStage} tr={locale === 'tr'} className="absolute inset-x-4 top-3 z-10" />
               )}
-              <ConfiguratorCanvas onScreenshotReady={handleScreenshotReady} reveal={embedded ? effectiveReveal : undefined} />
+              <ConfiguratorCanvas onScreenshotReady={handleScreenshotReady} reveal={embedded ? effectiveReveal : undefined} approach={embedded} />
             </div>
 
             {/* Parts paneli — alt %50 (önceden %40'tı, %10 büyütüldü) */}
@@ -675,13 +712,56 @@ function StudioCollectionInfo({
           ? 'Sahneyi sürükleyerek çevirin, tekerlekle yaklaşın. Seçimler sağdaki tahsis formunda.'
           : 'Drag to orbit, scroll to zoom. Choices live in the allocation form on the right.'}
       </p>
+    </div>
+  )
+}
+
+/** Telefonda stüdyo başlığı: seri küçük, model adı büyük, yanında IoT anahtarı. */
+function StudioMobileHead({ collection, locale }: { collection: Collection | null; locale: string }) {
+  const models = useConfiguratorStore((s) => s.models)
+  const modelId = useConfiguratorStore((s) => s.modelId)
+  const key = collection?.key.current ?? ''
+  const name = (collection && getLocalizedValue(collection.name, locale, key)) || key
+  const model = models.find((m) => m.modelId === modelId)
+  const title = (model && getLocalizedValue(model.name, locale, model.modelId)) || name
+  return (
+    <div className="space-y-3">
+      <div>
+        {title !== name && <p className="text-[12px] font-semibold text-bureau-muted">{name}</p>}
+        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-bureau-black">
+          {title}
+          <span className="text-bureau-amber">.</span>
+        </h2>
+      </div>
+      <IotToggle />
+    </div>
+  )
+}
+
+/**
+ * Stüdyonun sol üstü: geri düğmesi + bulunulan yer (Koleksiyonlar / seri).
+ * Pusulanın sağında durur.
+ */
+function StudioCrumbs({ collection, locale, onBack }: { collection: Collection | null; locale: string; onBack: () => void }) {
+  const tr = locale === 'tr'
+  const key = collection?.key.current ?? ''
+  const name = (collection && getLocalizedValue(collection.name, locale, key)) || key
+  return (
+    <nav aria-label={tr ? 'Konum' : 'Location'} className="pointer-events-auto flex items-center gap-3 whitespace-nowrap font-mono text-[11px] uppercase tracking-wider">
       <button
         type="button"
         onClick={onBack}
-        className="focus-bureau mt-4 py-1 font-mono text-[11px] uppercase tracking-wider text-bureau-muted hover:text-bureau-black"
+        className="focus-bureau flex items-center gap-1.5 border border-bureau-black px-2.5 py-1 font-semibold text-bureau-black transition-colors hover:border-bureau-amber hover:text-bureau-amber"
       >
-        ← {tr ? 'Koleksiyonlar' : 'Collections'}
+        ← {tr ? 'Geri' : 'Back'}
       </button>
-    </div>
+      <span className="flex items-center gap-1.5 text-bureau-muted">
+        <button type="button" onClick={onBack} className="focus-bureau hover:text-bureau-amber">
+          {tr ? 'Koleksiyonlar' : 'Collections'}
+        </button>
+        <span aria-hidden="true" className="text-bureau-subtle">/</span>
+        <span className="text-bureau-black">{name}</span>
+      </span>
+    </nav>
   )
 }

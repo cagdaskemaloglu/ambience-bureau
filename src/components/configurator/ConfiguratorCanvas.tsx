@@ -30,9 +30,14 @@ interface ConfiguratorCanvasProps {
   paused?: boolean
   /** Tel kafes yanıp sönmez / nefes almaz (sabit opaklık). */
   steadyWire?: boolean
+  /** Stüdyo: kamera ürüne yavaşça yaklaşır (anasayfa döngüsünde kapalı). */
+  approach?: boolean
+  interactive?: boolean
+  /** Kadraj payları (px); telefonda footer yok, daha küçük. */
+  framePad?: { top: number; bottom: number }
 }
 
-export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, annotations = true, zoomable = true, paused = false, steadyWire = false }: ConfiguratorCanvasProps) {
+export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, annotations = true, zoomable = true, paused = false, steadyWire = false, approach = false, interactive = true, framePad }: ConfiguratorCanvasProps) {
   return (
     <div className="relative h-full w-full">
       {showHud && (
@@ -42,11 +47,11 @@ export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, 
         </>
       )}
       <StudioViewContext.Provider value={!!reveal}>
-      <Scene grid={!reveal} orthographic={!!reveal} zoomable={zoomable} paused={paused}>
+      <Scene grid={!reveal} orthographic={!!reveal} zoomable={zoomable} paused={paused} interactive={interactive}>
         <LampModel />
         <LightSimulator />
         {/* Gömülü stüdyoda kamera header'ın tel kafes açısıyla odayı kadrajlar. */}
-        {reveal ? <StudioCameraFit /> : <CameraFit />}
+        {reveal ? <StudioCameraFit approach={approach} pad={framePad} /> : <CameraFit />}
         <SpinCaptureHook />
         {annotations && <DimensionAnnotations />}
         {reveal && <WireReveal phase={reveal} steady={steadyWire} />}

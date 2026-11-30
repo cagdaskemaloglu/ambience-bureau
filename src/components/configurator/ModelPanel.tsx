@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { useLocale } from 'next-intl'
 import { useConfiguratorStore } from '@/lib/store/configurator'
 import { getLocalizedValue, formatPrice } from '@/lib/sanity'
-import type { LampPart } from '@/types'
+import type { LampModelDef, LampPart } from '@/types'
 
 type Group = 'base' | 'body' | 'head'
 type Step = 'model' | 'colors'
@@ -21,7 +21,7 @@ type Step = 'model' | 'colors'
  *      rengi ayrı seçilir; "Tek renk" hepsine birden uygular.
  * Sabit parçalar (kablo vb.) listelenmez; 3D'de otomatik görünür.
  */
-export function ModelPanel({ mobile = false, fill = false }: { mobile?: boolean; fill?: boolean }) {
+export function ModelPanel({ mobile = false, fill = false, slider = false }: { mobile?: boolean; fill?: boolean; slider?: boolean }) {
   const locale = useLocale()
   const tr = locale === 'tr'
   const models = useConfiguratorStore((s) => s.models)
@@ -31,7 +31,9 @@ export function ModelPanel({ mobile = false, fill = false }: { mobile?: boolean;
   const selectModel = useConfiguratorStore((s) => s.selectModel)
   const selectMaterial = useConfiguratorStore((s) => s.selectMaterial)
   const [step, setStep] = useState<Step>('model')
-  const [group, setGroup] = useState<Group>('base')
+  // Açık (düzenlenen) parça store'da: menüden ya da 3B'de parçaya tıklayınca değişir.
+  const activePart = useConfiguratorStore((s) => s.activePart)
+  const setActivePart = useConfiguratorStore((s) => s.setActivePart)
   const selectedModel = models.find((x) => x.modelId === modelId)
 
   const currency = tr ? 'TRY' : 'USD'
@@ -59,14 +61,17 @@ export function ModelPanel({ mobile = false, fill = false }: { mobile?: boolean;
   const groups = GROUPS.map((g) => ({ ...g, rows: rows.filter((r) => (r.part.modelGroup ?? 'body') === g.key) })).filter(
     (g) => g.rows.length > 0
   )
-  const current = groups.find((g) => g.key === group) ?? groups[0]
-  const currentIdx = current ? groups.indexOf(current) : -1
-  const next = currentIdx >= 0 ? groups[currentIdx + 1] : undefined
+  // Sekme, açık parçanın grubunu izler.
+  const activeRow = rows.find((r) => r.idx === activePart) ?? rows[0]
+  const current = groups.find((g) => g.rows.some((r) => r.idx === activeRow?.idx)) ?? groups[0]
+  // Sıradaki parça: önce aynı gruptaki, sonra sıradaki gruptaki ilk parça.
+  const ordered = groups.flatMap((g) => g.rows)
+  const pos = ordered.findIndex((r) => r.idx === activeRow?.idx)
+  const nextRow = pos >= 0 ? ordered[pos + 1] : undefined
   const onColors = step === 'colors' && !!modelId
 
   const pickModel = (id: string) => {
     selectModel(id)
-    setGroup('base')
     setStep('colors')
   }
 
@@ -124,6 +129,17 @@ export function ModelPanel({ mobile = false, fill = false }: { mobile?: boolean;
               {String(models.length).padStart(2, '0')} {tr ? 'model' : models.length === 1 ? 'model' : 'models'}
             </span>
           </div>
+          {fitGrid || slider ? (
+            // Masaüstü stüdyo: oklu kaydırıcı — ortadaki kart seçili model;
+            // oklarla gezmek modeli sahnede hemen değiştirir.
+            <ModelSlider
+              models={models}
+              modelId={modelId}
+              locale={locale}
+              onPick={(id) => selectModel(id)}
+              single={slider && !fitGrid}
+            />
+          ) : (
           <div
             className={`grid gap-2 ${mobile ? 'grid-cols-3' : fitGrid ? 'min-h-0 flex-1' : 'grid-cols-2'}`}
             style={fitGrid ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${gridRows}, minmax(0, 1fr))` } : undefined}
@@ -167,6 +183,7 @@ export function ModelPanel({ mobile = false, fill = false }: { mobile?: boolean;
               )
             })}
           </div>
+          )}
 
           {selectedModel && !fitGrid && (() => {
             const imgs = selectedModel.images?.length ? selectedModel.images : selectedModel.thumbnail ? [selectedModel.thumbnail] : []
@@ -198,9 +215,7 @@ export function ModelPanel({ mobile = false, fill = false }: { mobile?: boolean;
             </button>
           </div>
 
-          <ApplyAll />
-
-          {/* Taban / Gövde / Başlık sekmeleri */}
+          {/* Taban / Gövde / Başlık sekmeleri — sekmeye geçmek o grubun ilk parçasını açar. */}
           {groups.length > 1 && (
             <div className="grid border border-bureau-black" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }} role="tablist">
               {groups.map((g) => {
@@ -211,7 +226,7 @@ export function ModelPanel({ mobile = false, fill = false }: { mobile?: boolean;
                     type="button"
                     role="tab"
                     aria-selected={on}
-                    onClick={() => setGroup(g.key)}
+                    onClick={() => g.rows[0] && setActivePart(g.rows[0].idx)}
                     className={`focus-bureau flex items-center justify-between gap-2 border-r border-bureau-black px-2.5 py-2 last:border-r-0 transition-colors ${
                       on ? 'bg-bureau-black text-bureau-white' : 'text-bureau-black hover:bg-bureau-surface'
                     }`}
@@ -226,44 +241,167 @@ export function ModelPanel({ mobile = false, fill = false }: { mobile?: boolean;
             </div>
           )}
 
+          <p className="font-mono text-[9.5px] uppercase tracking-wider text-bureau-subtle">
+            {tr ? 'Bir parça seçin — sahnede parlar. Parçaya sahnede de tıklayabilirsiniz.' : 'Pick a part — it glows in the scene. You can also click parts in the scene.'}
+          </p>
+
+          {/* Parçalar: aynı anda YALNIZCA açık parçanın renkleri görünür. */}
           <ol className="space-y-1">
-            {(current?.rows ?? []).map(({ slot, idx, part }, n) => {
-              const partName = getLocalizedValue(part.name, locale, part.partId) ?? part.partId
-              const price = (tr ? part.basePriceTRY : part.basePriceUSD) ?? 0
+            {(current?.rows ?? []).map(({ slot, idx, part }) => {
+              const open = idx === activeRow?.idx
+              const partName = friendlyPartName(getLocalizedValue(part.name, locale, part.partId) ?? part.partId)
               const mat = part.materials.find((x) => x.materialId === slot.materialId)
               const matName = mat ? getLocalizedValue(mat.label, locale, mat.materialId) : ''
               const mod = mat ? (tr ? mat.priceModifierTRY : mat.priceModifierUSD) : 0
               return (
-                <li key={`${modelId}-${idx}`} className="border border-bureau-rule px-2.5 py-2 transition-colors hover:border-bureau-black">
-                  <div className="flex items-center gap-2.5">
+                <li
+                  key={`${modelId}-${idx}`}
+                  className={`border transition-colors ${open ? 'border-bureau-amber bg-bureau-amber/[0.06]' : 'border-bureau-rule hover:border-bureau-black'}`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setActivePart(idx)}
+                    className="focus-bureau flex w-full items-center gap-2.5 px-2.5 py-2 text-left"
+                  >
                     <span aria-hidden="true" className="h-5 w-5 flex-shrink-0 rounded-full border border-bureau-black/30" style={{ backgroundColor: mat?.color }} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold tracking-[-0.01em] text-bureau-black">
-                        <span className="mr-1.5 font-mono text-[10px] font-normal text-bureau-subtle">{String(n + 1).padStart(2, '0')}</span>
-                        {partName}
-                      </span>
+                      <span className={`block truncate text-[13px] font-semibold tracking-[-0.01em] ${open ? 'text-bureau-amber' : 'text-bureau-black'}`}>{partName}</span>
                       <span className="block truncate font-mono text-[9.5px] uppercase tracking-wide text-bureau-muted">
                         {matName}
                         {mod > 0 && <> · +{formatPrice(mod, currency, intlLocale)}</>}
                       </span>
                     </span>
-                    {price > 0 && (
-                      <span className="flex-shrink-0 font-mono text-[10px] tabular-nums text-bureau-subtle">{formatPrice(price, currency, intlLocale)}</span>
-                    )}
-                  </div>
-                  <Swatches materials={part.materials} selected={slot.materialId} onSelect={(materialId) => selectMaterial('body', materialId, idx)} locale={locale} />
+                    <span aria-hidden="true" className={`font-mono text-[11px] transition-transform ${open ? 'rotate-90 text-bureau-amber' : 'text-bureau-subtle'}`}>›</span>
+                  </button>
+                  {open && (
+                    <div className="px-2.5 pb-2.5">
+                      <Swatches materials={part.materials} selected={slot.materialId} onSelect={(materialId) => selectMaterial('body', materialId, idx)} locale={locale} />
+                      {nextRow && (
+                        <button
+                          type="button"
+                          onClick={() => setActivePart(nextRow.idx)}
+                          className="focus-bureau mt-2.5 font-mono text-[10px] uppercase tracking-wider text-bureau-amber hover:underline"
+                        >
+                          {tr ? 'Sonraki parça →' : 'Next part →'}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </li>
               )
             })}
           </ol>
-
-          {next && (
-            <button type="button" onClick={() => setGroup(next.key)} className="btn-file focus-bureau w-full justify-center">
-              {tr ? `Devam: ${next.label} →` : `Next: ${next.label} →`}
-            </button>
-          )}
         </section>
       )}
+    </div>
+  )
+}
+
+/**
+ * Model kaydırıcısı (coverflow): ortadaki kart seçili model, yanlardakiler
+ * perspektifle geride. Oklar / yandaki karta tıklama / ← → tuşları.
+ */
+function ModelSlider({
+  models,
+  modelId,
+  locale,
+  onPick,
+  single = false,
+}: {
+  models: LampModelDef[]
+  modelId: string | null
+  locale: string
+  onPick: (id: string) => void
+  /** Telefonda: yalnızca ortadaki kart (yanlardakiler gizli). */
+  single?: boolean
+}) {
+  const tr = locale === 'tr'
+  const n = models.length
+  const index = Math.max(0, models.findIndex((m) => m.modelId === modelId))
+  const go = (d: number) => onPick(models[(((index + d) % n) + n) % n].modelId)
+
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      role="region"
+      aria-roledescription={tr ? 'kaydırıcı' : 'carousel'}
+      aria-label={tr ? 'Model seçimi' : 'Model selection'}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault()
+          go(1)
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault()
+          go(-1)
+        }
+      }}
+    >
+      <div className={`relative overflow-hidden [perspective:1100px] ${single ? 'h-[240px]' : 'min-h-[260px] flex-1'}`}>
+        {models.map((m, k) => {
+          let d = k - index
+          if (d > n / 2) d -= n
+          if (d < -n / 2) d += n
+          const ad = Math.abs(d)
+          const visible = single ? ad === 0 : ad <= 2
+          const name = getLocalizedValue(m.name, locale, m.modelId) ?? m.modelId
+          const img = m.images?.[0] ?? m.thumbnail
+          return (
+            <button
+              key={m.modelId}
+              type="button"
+              tabIndex={d === 0 ? 0 : -1}
+              aria-hidden={d !== 0}
+              aria-label={name}
+              onClick={() => (d === 0 ? undefined : go(d))}
+              className="focus-bureau absolute left-1/2 top-1/2 flex h-[88%] w-[58%] flex-col border bg-bureau-white text-left shadow-[0_12px_30px_rgba(0,0,0,0.35)] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.2,0.7,0.1,1)] motion-reduce:transition-none"
+              style={{
+                transform: `translate(-50%, -50%) translateX(${d * 64}%) translateZ(${-ad * 140}px) rotateY(${-d * 38}deg)`,
+                opacity: !visible ? 0 : ad === 2 ? 0.35 : ad === 1 ? 0.8 : 1,
+                zIndex: 10 - ad,
+                pointerEvents: visible ? 'auto' : 'none',
+                borderColor: d === 0 ? 'rgb(var(--bureau-amber))' : 'rgb(var(--bureau-black))',
+              }}
+            >
+              <span className="relative min-h-0 flex-1 overflow-hidden bg-bureau-surface">
+                {img ? (
+                  <Image src={img} alt="" fill sizes="240px" className="object-cover" />
+                ) : (
+                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[9px] uppercase text-bureau-subtle">
+                    {m.parts.filter((p) => !p.isFixed).length} {tr ? 'renkli parça' : 'color parts'}
+                  </span>
+                )}
+              </span>
+              <span className={`truncate border-t border-bureau-black px-3 py-2 text-[13px] font-semibold tracking-[-0.01em] ${d === 0 ? 'text-bureau-amber' : 'text-bureau-black'}`}>
+                {name}
+              </span>
+            </button>
+          )
+        })}
+        {n > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => go(-1)}
+              aria-label={tr ? 'Önceki model' : 'Previous model'}
+              className="focus-bureau absolute left-1 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center border border-bureau-black bg-bureau-white/90 font-mono text-[18px] text-bureau-black transition-colors hover:bg-bureau-black hover:text-bureau-white"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              onClick={() => go(1)}
+              aria-label={tr ? 'Sonraki model' : 'Next model'}
+              className="focus-bureau absolute right-1 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center border border-bureau-black bg-bureau-white/90 font-mono text-[18px] text-bureau-black transition-colors hover:bg-bureau-black hover:text-bureau-white"
+            >
+              ›
+            </button>
+          </>
+        )}
+      </div>
+      <div className="mt-1 text-right font-mono text-[10px] tabular-nums text-bureau-muted" aria-live="polite">
+        {String(index + 1).padStart(2, '0')}/{String(n).padStart(2, '0')}
+      </div>
     </div>
   )
 }
@@ -374,6 +512,17 @@ function StepHead({ n, title, aside }: { n: number | null; title: string; aside?
 
 type Mat = LampPart['materials'][number]
 
+/**
+ * Teknik parça adını okunur yapar: "h01-kanat01" → "Kanat 01",
+ * "b04-ust-taban" → "Ust taban". Ad zaten okunur ise aynen kalır.
+ */
+export function friendlyPartName(raw: string) {
+  let s = raw.trim().replace(/^[a-z]\d{1,2}[-_ ]+/i, '')
+  s = s.replace(/[-_]+/g, ' ').replace(/([a-zçğıöşü])(\d)/gi, '$1 $2').replace(/\s+/g, ' ').trim()
+  if (!s) return raw
+  return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1)
+}
+
 /** Büyük renk daireleri; seçili olanda halka + onay işareti. */
 function Swatches({
   materials,
@@ -387,7 +536,7 @@ function Swatches({
   locale: string
 }) {
   return (
-    <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup">
+    <div className="flex flex-wrap gap-1.5" role="radiogroup">
       {materials.map((m) => {
         const on = m.materialId === selected
         const label = getLocalizedValue(m.label, locale, m.materialId) ?? m.materialId
@@ -400,7 +549,7 @@ function Swatches({
             onClick={() => onSelect(m.materialId)}
             title={label}
             aria-label={label}
-            className={`focus-bureau relative flex h-5 w-5 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${
+            className={`focus-bureau relative flex h-6 w-6 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${
               on ? 'border-bureau-amber ring-2 ring-bureau-amber/30' : 'border-bureau-rule hover:border-bureau-black'
             }`}
             style={{ backgroundColor: m.color }}
@@ -418,18 +567,22 @@ function Swatches({
 }
 
 /**
- * "Tek renk": seçilen rengi, o rengi sunan TÜM parçalara tek tıkla uygular
- * (renk, hex koduna göre eşleşir). Parça parça uğraşmadan tek tonlu lamba.
+ * "Tek renk" çubuğu (3B görüntüleyicinin altında): seçilen rengi o rengi
+ * sunan TÜM parçalara tek tıkla uygular (hex'e göre) ve hepsi sahnede kısa
+ * süre parlar. Varsayılan kapalı, tek bir küçük düğme; açılınca renkler.
  */
-function ApplyAll() {
+export function OneColourBar() {
   const locale = useLocale()
   const tr = locale === 'tr'
   const body = useConfiguratorStore((s) => s.body)
   const availableParts = useConfiguratorStore((s) => s.availableParts)
   const selectMaterial = useConfiguratorStore((s) => s.selectMaterial)
+  const flashAll = useConfiguratorStore((s) => s.flashAll)
+  const modelMode = useConfiguratorStore((s) => s.layoutMode === 'model' && !!s.modelId)
+  const [open, setOpen] = useState(false)
 
   const parts = body.map((slot) => availableParts.find((p) => p.partId === slot.partId))
-  if (parts.filter(Boolean).length < 2) return null
+  if (!modelMode || parts.filter(Boolean).length < 2) return null
   const byColor = new Map<string, Mat>()
   for (const p of parts) for (const m of p?.materials ?? []) {
     const k = m.color.toLowerCase()
@@ -437,44 +590,44 @@ function ApplyAll() {
   }
   const colors = [...byColor.entries()]
   if (colors.length < 2) return null
-  const allSame = (hex: string) =>
-    body.every((slot, i) => {
-      const p = parts[i]
-      if (!p) return true
-      const cur = p.materials.find((m) => m.materialId === slot.materialId)
-      const has = p.materials.some((m) => m.color.toLowerCase() === hex)
-      return !has || cur?.color.toLowerCase() === hex
+
+  const apply = (hex: string) => {
+    body.forEach((_, i) => {
+      const match = parts[i]?.materials.find((x) => x.color.toLowerCase() === hex)
+      if (match) selectMaterial('body', match.materialId, i)
     })
+    flashAll()
+  }
 
   return (
-    <div className="flex items-center gap-2.5 border border-dashed border-bureau-rule px-2.5 py-2">
-      <span className="flex-shrink-0 font-mono text-[9.5px] uppercase leading-tight tracking-wide text-bureau-muted">
-        {tr ? 'Tek renk' : 'One colour'}
-        <span className="block text-bureau-subtle">{tr ? 'hepsine uygula' : 'apply to all'}</span>
-      </span>
-      <div className="flex flex-wrap gap-1">
-        {colors.map(([hex, m]) => {
-          const label = getLocalizedValue(m.label, locale, m.materialId) ?? hex
-          const on = allSame(hex)
-          return (
-            <button
-              key={hex}
-              type="button"
-              title={label}
-              aria-label={`${label} — ${tr ? 'tüm parçalara uygula' : 'apply to all parts'}`}
-              aria-pressed={on}
-              onClick={() =>
-                body.forEach((_, i) => {
-                  const match = parts[i]?.materials.find((x) => x.color.toLowerCase() === hex)
-                  if (match) selectMaterial('body', match.materialId, i)
-                })
-              }
-              className={`focus-bureau h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 ${on ? 'border-bureau-amber' : 'border-bureau-rule'}`}
-              style={{ backgroundColor: m.color }}
-            />
-          )
-        })}
-      </div>
+    <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-bureau-rule bg-bureau-white/80 px-2 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-[6px]">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="focus-bureau flex items-center gap-2 rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-bureau-black hover:text-bureau-amber"
+      >
+        <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full bg-[conic-gradient(#f2a35e,#e23b3b,#3b6ee2,#3bd28f,#f2e35e,#f2a35e)]" />
+        {tr ? 'Tümünü tek renge boya' : 'Paint it all one colour'}
+      </button>
+      {open && (
+        <div className="flex items-center gap-1 border-l border-bureau-rule pl-2">
+          {colors.map(([hex, m]) => {
+            const label = getLocalizedValue(m.label, locale, m.materialId) ?? hex
+            return (
+              <button
+                key={hex}
+                type="button"
+                title={label}
+                aria-label={`${label} — ${tr ? 'tüm parçalara uygula' : 'apply to all parts'}`}
+                onClick={() => apply(hex)}
+                className="focus-bureau h-5 w-5 rounded-full border border-bureau-black/30 transition-transform hover:scale-125"
+                style={{ backgroundColor: m.color }}
+              />
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
