@@ -12,11 +12,8 @@ const STORAGE_KEY = 'ambience-bureau-theme'
  * olursa React hydration sırasında class'ı geri değiştirip "flaş" yaratır.
  */
 function resolveInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'light'
-  const stored = window.localStorage.getItem(STORAGE_KEY)
-  if (stored === 'light' || stored === 'dark') return stored
-  // Kayıtlı tercih yoksa (ilk ziyaret) sistem/saat temasına BAKILMAZ:
-  // site her zaman karanlık modda açılır.
+  if (typeof window === 'undefined') return 'dark'
+  // Şimdilik site YALNIZCA karanlık modda: kayıtlı tercih yok sayılır.
   return 'dark'
 }
 
@@ -41,7 +38,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // tarafından hydration'dan ÖNCE doğru ayarlanmış durumda (sayfa genelinde
   // "flaş" yok); burada sadece ikon gibi React state'ine bağımlı küçük
   // detaylar bir sonraki frame'de gerçek değere kavuşuyor.
-  const [theme, setThemeState] = useState<Theme>('light')
+  // Site yalnızca karanlık: sunucu ve istemci aynı değerle başlar.
+  const [theme, setThemeState] = useState<Theme>('dark')
 
   const applyTheme = useCallback((t: Theme) => {
     setThemeState(t)

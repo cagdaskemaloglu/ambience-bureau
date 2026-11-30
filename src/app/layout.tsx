@@ -13,9 +13,9 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider'
 const THEME_INIT_SCRIPT = `
 (function () {
   try {
-    var stored = localStorage.getItem('ambience-bureau-theme');
-    var isDark = stored !== 'light'; // varsayılan: karanlık (sistem temasına bakılmaz)
-    if (isDark) document.documentElement.classList.add('dark');
+    // Şimdilik site YALNIZCA karanlık modda (aydınlık tema ve anahtarı
+    // kaldırıldı); eski "light" tercihleri de yok sayılır.
+    document.documentElement.classList.add('dark');
   } catch (e) {}
 })();
 `
@@ -75,7 +75,7 @@ export default async function RootLayout({
     <html
       lang={lang}
       suppressHydrationWarning
-      className={`${inter.variable} ${jetbrainsMono.variable} ${plexSans.variable}`}
+      className={`dark ${inter.variable} ${jetbrainsMono.variable} ${plexSans.variable}`}
     >
       <head>
         {/* eslint-disable-next-line react/no-danger */}

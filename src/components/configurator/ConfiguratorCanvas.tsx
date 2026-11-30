@@ -28,9 +28,11 @@ interface ConfiguratorCanvasProps {
   annotations?: boolean
   zoomable?: boolean
   paused?: boolean
+  /** Tel kafes yanıp sönmez / nefes almaz (sabit opaklık). */
+  steadyWire?: boolean
 }
 
-export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, annotations = true, zoomable = true, paused = false }: ConfiguratorCanvasProps) {
+export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, annotations = true, zoomable = true, paused = false, steadyWire = false }: ConfiguratorCanvasProps) {
   return (
     <div className="relative h-full w-full">
       {showHud && (
@@ -47,7 +49,7 @@ export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, 
         {reveal ? <StudioCameraFit /> : <CameraFit />}
         <SpinCaptureHook />
         {annotations && <DimensionAnnotations />}
-        {reveal && <WireReveal phase={reveal} />}
+        {reveal && <WireReveal phase={reveal} steady={steadyWire} />}
         {reveal && <StudioRoom />}
         {onScreenshotReady && (
           <ScreenshotCapture onReady={onScreenshotReady} />

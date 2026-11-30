@@ -31,7 +31,7 @@ type Tracked = { mesh: THREE.Mesh; lines: THREE.LineSegments }
  *    tepeyi geçince tel kafes söner ve her şey normale döner.
  * Kırpma, malzeme başına (localClipping) uygulanır; zemin ızgarası etkilenmez.
  */
-export function WireReveal({ phase }: { phase: RevealPhase }) {
+export function WireReveal({ phase, steady = false }: { phase: RevealPhase; steady?: boolean }) {
   const { scene, gl, invalidate } = useThree()
   const below = useRef(new THREE.Plane(new THREE.Vector3(0, -1, 0), 0)) // y <= c kalır
   const above = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)) // y >= c kalır
@@ -166,7 +166,8 @@ export function WireReveal({ phase }: { phase: RevealPhase }) {
       const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
       c = minY - 1 + (height + 2) * eased
       const blink = Math.floor((now - startedAt.current) / BLINK_MS) % 2 === 0
-      wireOpacity = blink ? 0.95 : 0.25
+      // steady: tel kafes sabit parlaklıkta kalır (anasayfa döngüsü).
+      wireOpacity = steady ? 0.9 : blink ? 0.95 : 0.25
       scanOpacity = t < 1 ? 0.9 : 0
       if (t >= 1) {
         const f = Math.min(1, (now - startedAt.current - SWEEP_MS) / FADE_MS)
@@ -189,7 +190,8 @@ export function WireReveal({ phase }: { phase: RevealPhase }) {
       // Hazırlanırken: tel kafes yavaşça nefes alır; yeni model ilk
       // belirdiğinde sıfırdan yumuşakça görünür olur.
       const k = fadeInAt.current === null ? 0 : Math.min(1, (now - fadeInAt.current) / FADE_IN_MS)
-      wireOpacity = (0.55 + 0.35 * Math.sin(now / 240)) * k
+      // steady: tamamen çizilmiş tel kafes sabit kalır (nefes/yanıp sönme yok).
+      wireOpacity = (steady ? 0.9 : 0.55 + 0.35 * Math.sin(now / 240)) * k
     }
     below.current.constant = c
     above.current.constant = -c

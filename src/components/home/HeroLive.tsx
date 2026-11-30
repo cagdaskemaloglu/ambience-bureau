@@ -16,11 +16,13 @@ const Canvas = dynamic(() => import('@/components/configurator/ConfiguratorCanva
 })
 
 /** Model tel kafes olarak bu kadar görünür (yüklendikten sonra). */
-const WIRE_MS = 6500
+const WIRE_MS = 5500
 /** Malzemeli görüntü bu kadar kalır (açılış dahil), sonra model değişir. */
 const MATERIAL_MS = 2500
 /** Geçiş: malzeme tepeden silinir, tel kafes söner (WireReveal 'out'). */
 const OUT_MS = 650
+/** Malzemeye geçmeden bu kadar önce tel kafes sabit parlaklığa geçer. */
+const STEADY_MS = 1000
 
 type Phase = 'loading' | 'wire' | 'material' | 'out'
 
@@ -58,6 +60,7 @@ export function HeroLive({
   const [animate, setAnimate] = useState(true)
   const [idx, setIdx] = useState(0)
   const [phase, setPhase] = useState<Phase>('loading')
+  const [steady, setSteady] = useState(false)
   const token = useRef(0)
   // "Model çiziliyor" yalnızca ilk yüklemede (geçişlerde sahne boş kalmasın diye yazı çıkmaz).
   const [shownOnce, setShownOnce] = useState(false)
@@ -97,6 +100,7 @@ export function HeroLive({
     const timers: number[] = []
     // Önceki model 'out' ile gizlendi; yenisi yüklenene dek sahnede yalnız oda.
     setPhase('loading')
+    setSteady(false)
     let unsub: (() => void) | null = null
 
     loadItem(data, collections)
@@ -109,6 +113,8 @@ export function HeroLive({
           // Sıradakinin dosyalarını önceden ısıt (tarayıcı önbelleği).
           const next = items[(idx + 1) % items.length]
           next?.parts.forEach((p) => p.url && fetch(p.url).catch(() => {}))
+          // Malzemeye geçmeden 1 sn önce tel kafes sabitlenir (nefes alma durur).
+          timers.push(window.setTimeout(() => alive() && setSteady(true), Math.max(0, WIRE_MS - STEADY_MS)))
           timers.push(window.setTimeout(() => alive() && setPhase('material'), WIRE_MS))
           timers.push(window.setTimeout(() => alive() && setPhase('out'), WIRE_MS + MATERIAL_MS))
           timers.push(window.setTimeout(() => alive() && setIdx((i) => (i + 1) % items.length), WIRE_MS + MATERIAL_MS + OUT_MS))
@@ -155,7 +161,7 @@ export function HeroLive({
   return (
     <div className="absolute inset-0 hidden lg:block">
       <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, #060912, #1b2a4a)' }}>
-        {enabled && <Canvas showHud={false} reveal={reveal} annotations={false} zoomable={false} paused={!active} />}
+        {enabled && <Canvas showHud={false} reveal={reveal} annotations={false} zoomable={false} paused={!active} steadyWire={steady || phase === 'material'} />}
       </div>
       <div aria-hidden="true" className="studio-vignette pointer-events-none absolute inset-0" />
 

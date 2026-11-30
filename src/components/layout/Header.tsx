@@ -10,7 +10,6 @@ import Image from 'next/image'
 import { getLocalizedValue } from '@/lib/sanity'
 import { getCurrentUser, signOut } from '@/lib/supabase/auth'
 import { HeaderStickman } from './HeaderStickman'
-import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import type { Collection } from '@/types'
 
 // Header sade: anasayfa bölüm linkleri, Özel Tahsis düğmesi ve Kontrol
@@ -180,7 +179,6 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
 
           {/* Desktop right */}
           <div data-stickman-anchor="nav-end" className="hidden shrink-0 items-center gap-3 mt-1 whitespace-nowrap lg:ml-6 lg:flex min-[1800px]:gap-6">
-            <ThemeToggle locale={locale} />
             <button
               onClick={switchLocale}
               className="font-nav text-[11px] tracking-wider uppercase text-bureau-muted hover:text-bureau-black transition-colors"
@@ -267,7 +265,6 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
 
           {/* Mobile right: cart + hamburger */}
           <div className="flex items-center gap-4 lg:hidden">
-            <ThemeToggle locale={locale} />
             <button
               type="button"
               className="whitespace-nowrap font-nav text-[12px] tracking-wider uppercase text-bureau-black"
