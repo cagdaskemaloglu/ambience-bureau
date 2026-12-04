@@ -560,7 +560,8 @@ export function CustomRegistryClient({
           en altta sabit fiyat + kaydet. ── */}
       {embedded && embeddedLayout === 'mobile' && (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="relative h-[42vh] min-h-[260px] flex-shrink-0">
+          {/* Görüntüleyici kalan alanı doldurur; form altta sığar — sayfa kaymaz. */}
+          <div className="relative min-h-[170px] flex-1">
             <ConfiguratorCanvas
               onScreenshotReady={handleScreenshotReady}
               showHud={false}
@@ -577,14 +578,14 @@ export function CustomRegistryClient({
               <OneColourBar />
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3" id="tutorial-scope-mobile">
+          <div className="max-h-[62vh] flex-shrink-0 overflow-y-auto px-4 pb-2 pt-2.5" id="tutorial-scope-mobile">
             <StudioMobileHead collection={activeCollection} locale={locale} />
             {!collectionKey || isLoadingParts ? (
-              <div className="flex h-32 items-center justify-center">
+              <div className="flex h-24 items-center justify-center">
                 <span className="font-mono text-[11px] uppercase text-bureau-muted">{locale === 'tr' ? 'Yükleniyor...' : 'Loading...'}</span>
               </div>
             ) : (
-              <div className="mt-3">
+              <div className="mt-2.5">
                 <ControlPanel hideIot modelSlider />
               </div>
             )}
@@ -717,24 +718,36 @@ function StudioCollectionInfo({
   )
 }
 
-/** Telefonda stüdyo başlığı: seri küçük, model adı büyük, yanında IoT anahtarı. */
+/** Telefonda stüdyo başlığı: tek satır — seri / model adı, sağda küçük IoT anahtarı. */
 function StudioMobileHead({ collection, locale }: { collection: Collection | null; locale: string }) {
+  const tr = locale === 'tr'
   const models = useConfiguratorStore((s) => s.models)
   const modelId = useConfiguratorStore((s) => s.modelId)
+  const iot = useConfiguratorStore((s) => s.iotEnabled)
+  const toggleIot = useConfiguratorStore((s) => s.toggleIot)
   const key = collection?.key.current ?? ''
   const name = (collection && getLocalizedValue(collection.name, locale, key)) || key
   const model = models.find((m) => m.modelId === modelId)
   const title = (model && getLocalizedValue(model.name, locale, model.modelId)) || name
   return (
-    <div className="space-y-3">
-      <div>
-        {title !== name && <p className="text-[12px] font-semibold text-bureau-muted">{name}</p>}
-        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-bureau-black">
-          {title}
-          <span className="text-bureau-amber">.</span>
-        </h2>
-      </div>
-      <IotToggle />
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="min-w-0 truncate text-[18px] font-semibold leading-tight tracking-[-0.02em] text-bureau-black">
+        {title !== name && <span className="mr-1.5 text-[12px] font-semibold text-bureau-muted">{name} /</span>}
+        {title}
+        <span className="text-bureau-amber">.</span>
+      </h2>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={iot}
+        onClick={toggleIot}
+        className="focus-bureau flex flex-shrink-0 items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-bureau-muted"
+      >
+        {tr ? 'Akıllı (IoT)' : 'Smart (IoT)'}
+        <span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition-colors ${iot ? 'bg-bureau-amber' : 'bg-bureau-rule'}`}>
+          <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${iot ? 'translate-x-4' : ''}`} />
+        </span>
+      </button>
     </div>
   )
 }

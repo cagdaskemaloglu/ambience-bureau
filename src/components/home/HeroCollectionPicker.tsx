@@ -29,12 +29,14 @@ export function HeroCollectionPicker({
   const tr = locale === 'tr'
   return (
     <div className="animate-drawer-in">
-      <p className="font-mono text-[10px] uppercase tracking-widest text-bureau-muted">
+      {/* Telefonda (uygulama görünümü) liste tek ekrana sığsın: künye ve
+          açıklama gizli, satırlar sıkı. */}
+      <p className="hidden font-mono text-[10px] uppercase tracking-widest text-bureau-muted lg:block">
         {tr ? 'Form 104-B · Özel Tahsis' : 'Form 104-B · Custom Allocation'}
       </p>
       <h1
         id="home-title"
-        className="mt-1 text-[30px] font-semibold leading-[0.95] tracking-[-0.04em] text-bureau-black sm:text-[36px] lg:text-[40px]"
+        className="text-[24px] font-semibold leading-[0.95] tracking-[-0.04em] text-bureau-black sm:text-[32px] lg:mt-1 lg:text-[40px]"
       >
         {tr ? (
           <>
@@ -46,13 +48,13 @@ export function HeroCollectionPicker({
           </>
         )}
       </h1>
-      <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-bureau-muted">
+      <p className="mt-2 hidden max-w-[52ch] text-[13px] leading-relaxed text-bureau-muted lg:block">
         {tr
           ? 'Seçtiğiniz koleksiyonun parçalarıyla kendi lambanızı tasarlarsınız; her parçanın rengi ayrı seçilir.'
           : 'Design your own lamp from the parts of the collection you choose; every part takes its own colour.'}
       </p>
 
-      <ul className="mt-5 flex flex-col gap-2">
+      <ul className="mt-3 flex flex-col gap-1.5 lg:mt-5 lg:gap-2">
         {collections.map((c) => {
           const key = c.key.current
           const name = getLocalizedValue(c.name, locale, key) ?? key
@@ -63,14 +65,15 @@ export function HeroCollectionPicker({
                 href={`/?collection=${encodeURIComponent(key)}`}
                 onMouseEnter={() => onIntent?.(key)}
                 onFocus={() => onIntent?.(key)}
+                onPointerDown={() => onIntent?.(key)}
                 onClick={(e) => {
                   if (!onPick || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
                   e.preventDefault()
                   onPick(key)
                 }}
-                className="focus-bureau group flex items-center gap-3 border border-bureau-rule bg-bureau-white/70 p-2 no-underline backdrop-blur-[3px] transition-colors hover:border-bureau-amber"
+                className="focus-bureau group flex items-center gap-3 border border-bureau-rule bg-bureau-white/70 p-1.5 no-underline lg:p-2 backdrop-blur-[3px] transition-colors hover:border-bureau-amber"
               >
-                <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden bg-bureau-surface">
+                <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden bg-bureau-surface lg:h-12 lg:w-12">
                   {c.coverImage?.asset ? (
                     <Image
                       src={urlFor(c.coverImage).width(96).height(96).fit('max').url()}
@@ -89,7 +92,7 @@ export function HeroCollectionPicker({
                   <span className="truncate text-[14px] font-semibold tracking-[-0.01em] text-bureau-black group-hover:text-bureau-amber">
                     {name}
                   </span>
-                  {desc && <span className="truncate text-[11.5px] text-bureau-muted">{desc}</span>}
+                  {desc && <span className="hidden truncate text-[11.5px] text-bureau-muted lg:block">{desc}</span>}
                 </span>
                 <span aria-hidden="true" className="font-mono text-[13px] text-bureau-subtle group-hover:text-bureau-amber">
                   →
@@ -103,7 +106,7 @@ export function HeroCollectionPicker({
       <button
         type="button"
         onClick={onBack}
-        className="focus-bureau mt-4 py-1 font-mono text-[11px] uppercase tracking-wider text-bureau-muted hover:text-bureau-black"
+        className="focus-bureau mt-2 py-1 font-mono text-[11px] uppercase tracking-wider text-bureau-muted hover:text-bureau-black lg:mt-4"
       >
         ← {tr ? 'Geri' : 'Back'}
       </button>

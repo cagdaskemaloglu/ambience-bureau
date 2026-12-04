@@ -648,7 +648,12 @@ export function HomeIndex({
           {isDesktop ? (
             <div aria-hidden="true" className="hidden lg:block" />
           ) : (
-            <div className="pointer-events-auto relative order-first -mx-5 -mt-6 h-[50vh] min-h-[300px] touch-pan-y">{heroLive('mobile')}</div>
+            <div
+              // Koleksiyon seçimi açıkken görüntüleyici küçülür: liste tek ekrana sığar.
+              className={`pointer-events-auto relative order-first -mx-5 -mt-6 touch-pan-y transition-[height] duration-300 ${picking ? 'h-[32vh] min-h-[200px]' : 'h-[50vh] min-h-[300px]'}`}
+            >
+              {heroLive('mobile')}
+            </div>
           )}
 
           {/* Sağ: ürün kartı vitrini — sütunun tamamı, dikeyde ortalı. */}

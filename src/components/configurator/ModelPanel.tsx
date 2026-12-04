@@ -83,6 +83,8 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
   // fill (anasayfa stüdyosu, masaüstü): model ızgarası panelin kalan
   // yüksekliğine sığar — kaydırma gerekmez; sütun sayısı model sayısına göre.
   const fitGrid = fill && !mobile && !onColors
+  // Telefon stüdyosu (uygulama görünümü): her adım tek ekrana sığar.
+  const compact = slider && !fill
   const cols = models.length <= 4 ? 2 : models.length <= 9 ? 3 : 4
   const gridRows = Math.ceil(models.length / cols)
 
@@ -129,6 +131,17 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
               {String(models.length).padStart(2, '0')} {tr ? 'model' : models.length === 1 ? 'model' : 'models'}
             </span>
           </div>
+          {/* Akış: önce model, sonra parçalar — devam düğmesi listenin ÜSTÜNDE,
+              her zaman görünür (kaydırıcıda gezinirken de). */}
+          {modelId && (
+            <button
+              type="button"
+              onClick={() => setStep('colors')}
+              className="btn-file btn-file-amber focus-bureau w-full flex-shrink-0 justify-center"
+            >
+              {tr ? 'Parça renklerine geç →' : 'Continue to part colours →'}
+            </button>
+          )}
           {fitGrid || slider ? (
             // Masaüstü stüdyo: oklu kaydırıcı — ortadaki kart seçili model;
             // oklarla gezmek modeli sahnede hemen değiştirir.
@@ -192,11 +205,6 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
             ) : null
           })()}
 
-          {modelId && (
-            <button type="button" onClick={() => setStep('colors')} className="btn-file focus-bureau w-full flex-shrink-0 justify-center">
-              {tr ? 'Parça renklerine geç →' : 'Continue to part colours →'}
-            </button>
-          )}
         </section>
       ) : (
         /* ── 02 PARÇA RENKLERİ ──────────────────────────────────── */
@@ -241,6 +249,53 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
             </div>
           )}
 
+          {compact ? (
+            // Telefon: tek ekrana sığsın — parçalar yatay çipler, altında
+            // YALNIZCA açık parçanın renk paleti.
+            <div className="space-y-2.5">
+              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" role="tablist" aria-label={tr ? 'Parçalar' : 'Parts'}>
+                {(current?.rows ?? []).map(({ slot, idx, part }) => {
+                  const open = idx === activeRow?.idx
+                  const mat = part.materials.find((x) => x.materialId === slot.materialId)
+                  const partName = friendlyPartName(getLocalizedValue(part.name, locale, part.partId) ?? part.partId)
+                  return (
+                    <button
+                      key={`${modelId}-${idx}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={open}
+                      onClick={() => setActivePart(idx)}
+                      className={`focus-bureau flex flex-shrink-0 items-center gap-1.5 border px-2.5 py-1.5 text-[12px] font-semibold ${
+                        open ? 'border-bureau-amber text-bureau-amber' : 'border-bureau-rule text-bureau-black'
+                      }`}
+                    >
+                      <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border border-bureau-black/30" style={{ backgroundColor: mat?.color }} />
+                      {partName}
+                    </button>
+                  )
+                })}
+              </div>
+              {activeRow && (() => {
+                const { slot, idx, part } = activeRow
+                const mat = part.materials.find((x) => x.materialId === slot.materialId)
+                const matName = mat ? getLocalizedValue(mat.label, locale, mat.materialId) : ''
+                return (
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider">
+                      <span className="text-bureau-muted">{matName}</span>
+                      {nextRow && (
+                        <button type="button" onClick={() => setActivePart(nextRow.idx)} className="focus-bureau text-bureau-amber">
+                          {tr ? 'Sonraki parça →' : 'Next part →'}
+                        </button>
+                      )}
+                    </div>
+                    <Swatches materials={part.materials} selected={slot.materialId} onSelect={(materialId) => selectMaterial('body', materialId, idx)} locale={locale} />
+                  </div>
+                )
+              })()}
+            </div>
+          ) : (
+            <>
           <p className="font-mono text-[9.5px] uppercase tracking-wider text-bureau-subtle">
             {tr ? 'Bir parça seçin — sahnede parlar. Parçaya sahnede de tıklayabilirsiniz.' : 'Pick a part — it glows in the scene. You can also click parts in the scene.'}
           </p>
@@ -292,6 +347,8 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
               )
             })}
           </ol>
+            </>
+          )}
         </section>
       )}
     </div>
@@ -337,7 +394,7 @@ function ModelSlider({
         }
       }}
     >
-      <div className={`relative overflow-hidden [perspective:1100px] ${single ? 'h-[240px]' : 'min-h-[260px] flex-1'}`}>
+      <div className={`relative overflow-hidden [perspective:1100px] ${single ? 'h-[clamp(150px,24vh,220px)]' : 'min-h-[260px] flex-1'}`}>
         {models.map((m, k) => {
           let d = k - index
           if (d > n / 2) d -= n
