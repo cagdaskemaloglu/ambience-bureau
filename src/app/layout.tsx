@@ -10,15 +10,6 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider'
 // ardından karanlığa döner ("flaş"). ThemeProvider.tsx'teki
 // resolveInitialTheme() ile BİREBİR AYNI mantığı izler; ikisi
 // birbirinden bağımsız güncellenmemeli.
-const THEME_INIT_SCRIPT = `
-(function () {
-  try {
-    // Şimdilik site YALNIZCA karanlık modda (aydınlık tema ve anahtarı
-    // kaldırıldı); eski "light" tercihleri de yok sayılır.
-    document.documentElement.classList.add('dark');
-  } catch (e) {}
-})();
-`
 
 const inter = Inter({
   subsets: ['latin'],
@@ -77,10 +68,10 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`dark ${inter.variable} ${jetbrainsMono.variable} ${plexSans.variable}`}
     >
-      <head>
-        {/* eslint-disable-next-line react/no-danger */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
+      {/* Site yalnızca karanlık modda: "dark" sınıfı sunucuda <html>'e yazılır,
+          ayrıca tema betiğine gerek yok. (Betik, <head>'e kendi betiğini
+          ekleyen tarayıcı eklentileriyle hidrasyon uyuşmazlığı veriyordu.) */}
+      <head />
       <body className="flex h-dvh flex-col overflow-hidden font-sans">
         <ThemeProvider>{children}</ThemeProvider>
       </body>

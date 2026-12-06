@@ -301,6 +301,15 @@ export const productSchema = defineType({
     }),
 
     defineField({
+      name: 'smart',
+      title: 'Akıllı cihaz (ESP32)',
+      description:
+        'Açıksa siparişte atölyenin "Yazılım" istasyonu (ESP32 yazılım yükleme) yer alır. Akıllı olmayan ürünlerde kapatın; o aşama atlanır.',
+      type: 'boolean',
+      initialValue: true,
+    }),
+
+    defineField({
       name: 'firmwareVersion',
       title: 'Firmware Version',
       description: 'Örn: v1.0.26 [ESP32]',

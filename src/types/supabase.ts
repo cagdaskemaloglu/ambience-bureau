@@ -229,6 +229,8 @@ export interface CustomDesignData {
   }>
   lightColor: string
   lightBrightness: number
+  /** Akıllı (ESP32/IoT). Eski kayıtlarda yok → akıllı sayılır. */
+  iotEnabled?: boolean
 }
 
 // Kolaylık tipleri

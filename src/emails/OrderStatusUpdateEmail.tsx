@@ -14,7 +14,8 @@ interface OrderStatusUpdateEmailProps {
   locale: 'tr' | 'en'
   orderNumber: string
   customerName: string
-  status: 'processing' | 'shipped'
+  /** 'firmware' | 'assembly' | 'testing' | 'packing': atölye alt adımları. */
+  status: 'processing' | 'firmware' | 'assembly' | 'testing' | 'packing' | 'shipped'
   trackingNumber?: string | null
 }
 
@@ -27,6 +28,30 @@ const COPY = {
       heading: 'Siparişiniz Hazırlanıyor',
       intro:
         'Siparişiniz Büro Laboratuvarları tarafından işleme alınmıştır. Ürün kimlik belgeleriniz (Sertifika, Ürün Kartı, Garanti Belgesi) hazırlanıyor ve kargo için paketleme süreci başlamıştır.',
+    },
+    firmware: {
+      preview: (orderNumber: string) => `Lambanızın Yazılımı Yükleniyor — ${orderNumber}`,
+      statusLabel: 'YAZILIM',
+      heading: 'Lambanızın Yazılımı Yükleniyor',
+      intro: 'Parçalarınızın baskısı tamamlandı. Lambanızın ESP32 kontrol kartına yazılımı yükleniyor ve kartın bağlantı testleri yapılıyor.',
+    },
+    assembly: {
+      preview: (orderNumber: string) => `Lambanız Montajda — ${orderNumber}`,
+      statusLabel: 'MONTAJ',
+      heading: 'Lambanız Montajda',
+      intro: 'Basılan parçalarınız atölyemizde birleştiriliyor ve kablolama yapılıyor.',
+    },
+    testing: {
+      preview: (orderNumber: string) => `Lambanız Işık Testinde — ${orderNumber}`,
+      statusLabel: 'TEST',
+      heading: 'Lambanız Işık Testinde',
+      intro: 'Montajı tamamlanan lambanız yakılıp ışık ve güvenlik kontrollerinden geçiriliyor.',
+    },
+    packing: {
+      preview: (orderNumber: string) => `Lambanız Paketleniyor — ${orderNumber}`,
+      statusLabel: 'PAKETLEME',
+      heading: 'Lambanız Paketleniyor',
+      intro: 'Testi geçen lambanız belgeleriyle birlikte paketleniyor; kısa süre içinde kargoya verilecek.',
     },
     shipped: {
       preview: (orderNumber: string) => `Siparişiniz Kargoya Verildi — ${orderNumber}`,
@@ -49,6 +74,30 @@ const COPY = {
       heading: 'Your Order Is Being Prepared',
       intro:
         'Your order has been picked up by Bureau Laboratories. Your product identity documents (Certificate, Product Card, Warranty) are being prepared and packaging for shipment has begun.',
+    },
+    firmware: {
+      preview: (orderNumber: string) => `Your Lamp’s Firmware Is Being Flashed — ${orderNumber}`,
+      statusLabel: 'FIRMWARE',
+      heading: 'Your Lamp’s Firmware Is Being Flashed',
+      intro: 'Your parts have finished printing. Firmware is being flashed onto your lamp’s ESP32 control board and the board’s connectivity is being tested.',
+    },
+    assembly: {
+      preview: (orderNumber: string) => `Your Lamp Is in Assembly — ${orderNumber}`,
+      statusLabel: 'ASSEMBLY',
+      heading: 'Your Lamp Is in Assembly',
+      intro: 'Your printed parts are being assembled and wired in our workshop.',
+    },
+    testing: {
+      preview: (orderNumber: string) => `Your Lamp Is Being Tested — ${orderNumber}`,
+      statusLabel: 'TESTING',
+      heading: 'Your Lamp Is Being Tested',
+      intro: 'Your assembled lamp is being lit and put through light and safety checks.',
+    },
+    packing: {
+      preview: (orderNumber: string) => `Your Lamp Is Being Packed — ${orderNumber}`,
+      statusLabel: 'PACKING',
+      heading: 'Your Lamp Is Being Packed',
+      intro: 'Your lamp passed its test and is being packed with its documents; it will ship shortly.',
     },
     shipped: {
       preview: (orderNumber: string) => `Your Order Has Shipped — ${orderNumber}`,

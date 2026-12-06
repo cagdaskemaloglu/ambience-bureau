@@ -620,7 +620,8 @@ export function HomeIndex({
           aria-hidden={studio && studioReady && isDesktop ? true : undefined}
           className={`pointer-events-none relative z-10 grid transition-opacity duration-200 ${studio && studioReady && isDesktop ? 'invisible opacity-0' : ''} flex-1 gap-6 px-5 py-6 md:px-9 lg:gap-8 lg:pb-[72px] lg:pt-8 lg:grid-cols-[minmax(280px,370px)_minmax(0,1fr)_minmax(340px,440px)]`}>
           {/* Sol: künye + başlık + açıklama + eylemler */}
-          <div className="pointer-events-auto flex min-w-0 flex-col justify-center">
+          {/* Masaüstünde giriş metni ortanın biraz üstünde (koleksiyon listesi ortalı kalır). */}
+          <div className={`pointer-events-auto flex min-w-0 flex-col justify-center ${picking ? '' : 'lg:justify-start lg:pt-[11vh]'}`}>
             {picking ? (
               <HeroCollectionPicker
                 collections={collections}

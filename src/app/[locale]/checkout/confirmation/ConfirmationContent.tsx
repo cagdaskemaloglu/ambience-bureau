@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { Link } from '@/i18n/navigation'
 import { useCartStore } from '@/lib/store/cart'
+import { OrderWorkshop } from '@/components/order/OrderWorkshop'
 
 const ERROR_MESSAGES: Record<string, { tr: string; en: string }> = {
   payment_failed: {
@@ -52,6 +53,9 @@ export function ConfirmationContent() {
   const orderNumber = searchParams.get('order')
   const status = searchParams.get('status')
   const reason = searchParams.get('reason')
+  // Yerel önizleme (?demo=testing): gerçek sipariş olmadan atölye sahnesi.
+  const demo = process.env.NODE_ENV !== 'production' ? searchParams.get('demo') : null
+  const demoSmart = demo ? searchParams.get('smart') : null
   const timestamp = useTimestamp()
 
   const clearCart = useCartStore((s) => s.clearCart)
@@ -121,7 +125,12 @@ export function ConfirmationContent() {
 
   // ── BAŞARI DURUMU ──────────────────────────────────────────
   return (
-    <div className="flex flex-1 items-center justify-center px-5 py-16">
+    <div className="flex flex-1 flex-col items-center gap-8 px-4 py-8 sm:px-5 lg:py-12">
+      {/* Siparişin atölye yolculuğu (masaüstü 3B, telefon SVG) */}
+      <div className="w-full max-w-6xl">
+        <OrderWorkshop orderNumber={orderNumber} locale={locale} demo={demo} demoSmart={demoSmart} />
+      </div>
+
       <div className="w-full max-w-lg border border-bureau-black">
 
         {/* Header band */}

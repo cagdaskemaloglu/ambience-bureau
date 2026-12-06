@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseAdminClient } from '@/lib/supabase/server'
-import { resolveOrderRecipientEmail } from '@/lib/supabase/queries'
-import { generateOrderDocuments } from '@/lib/documents/generateOrderDocuments'
 import { getAllCollections } from '@/lib/queries'
-import { sendOrderProcessingEmail, sendOrderShippedEmail } from '@/lib/email/sendOrderStatusUpdate'
+import { transitionOrder } from '@/lib/orders/transition'
+import { smartByOrder } from '@/lib/orders/smart'
+import { isProductionStep } from '@/lib/orderStages'
 
 // Puppeteer cold start + 3 PDF üretimi 10sn'lik varsayılan Vercel süresini
 // aşabiliyor. Hobby planında üst sınır 60sn, Pro'da daha yüksek olabilir.
@@ -67,8 +67,12 @@ export async function GET(request: Request) {
     console.error('[admin/orders GET] Koleksiyon adları alınamadı:', err)
   }
 
+  // Akıllı (ESP32) değilse atölyede yazılım istasyonu yok (admin düğmeleri de).
+  const smart = await smartByOrder(data ?? [])
+
   const ordersWithCollectionNames = (data ?? []).map((order: any) => ({
     ...order,
+    smart: smart.get(order.id) ?? true,
     order_items: (order.order_items ?? []).map((item: any) => {
       const key = item.custom_designs?.collection_key
       return {
@@ -87,7 +91,11 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const { orderId, status, trackingNumber, adminNote } = await request.json()
+  const { orderId, status, trackingNumber, adminNote, productionStep, autoAdvance } = await request.json()
+
+  if (productionStep != null && !isProductionStep(productionStep)) {
+    return NextResponse.json({ error: 'Geçersiz atölye adımı.' }, { status: 400 })
+  }
 
   if (!orderId || !status) {
     return NextResponse.json({ error: 'orderId ve status zorunludur.' }, { status: 400 })
@@ -100,63 +108,18 @@ export async function PATCH(request: Request) {
   // alınca belgeleri tekrar tekrar üretmemek için).
   const { data: existing } = await admin
     .from('orders')
-    .select('status')
+    .select('*')
     .eq('id', orderId)
     .single()
+  if (!existing) return NextResponse.json({ error: 'Sipariş bulunamadı.' }, { status: 404 })
 
-  const { data, error } = await admin
-    .from('orders')
-    .update({
-      status,
-      ...(trackingNumber && { tracking_number: trackingNumber }),
-      ...(adminNote && { admin_note: adminNote }),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', orderId)
-    .select('*, order_items(*)')
-    .single()
-
+  const { data, error } = await transitionOrder(
+    admin,
+    existing,
+    { status, step: productionStep ?? null, trackingNumber, adminNote, autoAdvance: typeof autoAdvance === 'boolean' ? autoAdvance : undefined },
+    'admin/orders PATCH'
+  )
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-
-  // Sertifika / Ürün Kartı / Garanti Belgesi PDF'lerini burada üret —
-  // sadece 'processing'e İLK geçişte (daha önce zaten processing/shipped/
-  // delivered idiyse tekrar üretme). Başarısız olsa da durum güncellemesini
-  // geri almaz, sadece loglanır — admin panelinden tekrar denenebilir.
-  const alreadyProcessed = ['processing', 'shipped', 'delivered'].includes(existing?.status)
-  if (status === 'processing' && !alreadyProcessed) {
-    try {
-      await generateOrderDocuments(data, data.locale ?? 'tr')
-    } catch (docError) {
-      console.error('[admin/orders PATCH] Belge üretim hatası:', docError)
-    }
-  }
-
-  // Durum e-postaları — dil, ödeme para birimine göre belirlenir (USD -> EN,
-  // TRY -> TR). Başarısız olsa da durum güncellemesini etkilemez.
-  const alreadyShipped = ['shipped', 'delivered'].includes(existing?.status)
-  try {
-    const recipientEmail = await resolveOrderRecipientEmail(data)
-    if (recipientEmail) {
-      if (status === 'processing' && !alreadyProcessed) {
-        await sendOrderProcessingEmail({
-          to: recipientEmail,
-          orderNumber: data.order_number,
-          customerName: data.shipping_name ?? '',
-          currency: data.currency,
-        })
-      } else if (status === 'shipped' && !alreadyShipped) {
-        await sendOrderShippedEmail({
-          to: recipientEmail,
-          orderNumber: data.order_number,
-          customerName: data.shipping_name ?? '',
-          currency: data.currency,
-          trackingNumber: data.tracking_number ?? trackingNumber ?? null,
-        })
-      }
-    }
-  } catch (emailError) {
-    console.error('[admin/orders PATCH] Durum e-postası gönderilemedi:', emailError)
-  }
 
   return NextResponse.json({ order: data })
 }

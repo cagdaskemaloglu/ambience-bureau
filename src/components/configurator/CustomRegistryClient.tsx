@@ -290,7 +290,8 @@ export function CustomRegistryClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           collectionKey,
-          designData: { currency: designCurrency, parts, lightColor, lightBrightness },
+          // iotEnabled: akıllı (ESP32) değilse atölyede yazılım istasyonu atlanır.
+          designData: { currency: designCurrency, parts, lightColor, lightBrightness, iotEnabled: useConfiguratorStore.getState().iotEnabled },
           totalPrice,
           guestSessionId,
           snapshotUrl,

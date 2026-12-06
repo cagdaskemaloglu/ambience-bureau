@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { formatPrice } from '@/lib/sanity'
+import { PRODUCTION_STEPS, STAGE_LABELS, autoStage, isProductionStep, nextStage, stageFromOrder, stageStart } from '@/lib/orderStages'
 
 const STATUS_LABELS: Record<string, { tr: string; en: string; color: string }> = {
   pending:    { tr: 'Ödeme Bekleniyor', en: 'Awaiting Payment', color: 'text-yellow-600' },
@@ -99,12 +100,16 @@ export default function AdminPage() {
     if (tab === 'service') loadServiceRequests()
   }, [authed, tab, statusFilter])
 
-  async function updateOrderStatus(orderId: string, status: string, trackingNumber?: string) {
-    await fetch('/api/admin/orders', {
+  async function updateOrderStatus(orderId: string, status: string, trackingNumber?: string, productionStep?: string, autoAdvance?: boolean) {
+    const res = await fetch('/api/admin/orders', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret },
-      body: JSON.stringify({ orderId, status, trackingNumber }),
+      body: JSON.stringify({ orderId, status, trackingNumber, productionStep, autoAdvance }),
     })
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      alert(body?.error ?? (tr ? 'Güncellenemedi.' : 'Update failed.'))
+    }
     loadOrders()
   }
 
@@ -321,7 +326,7 @@ export default function AdminPage() {
 function OrderRow({ order, locale, onUpdateStatus }: {
   order: any
   locale: 'tr' | 'en'
-  onUpdateStatus: (id: string, status: string, tracking?: string) => void
+  onUpdateStatus: (id: string, status: string, tracking?: string, productionStep?: string, autoAdvance?: boolean) => void
 }) {
   const tr = locale === 'tr'
   const [expanded, setExpanded] = useState(false)
@@ -340,6 +345,9 @@ function OrderRow({ order, locale, onUpdateStatus }: {
           <span className="font-mono text-[11px] font-semibold text-bureau-black">{order.order_number}</span>
           <span className={`font-mono text-[10px] uppercase ${statusInfo.color}`}>
             {statusInfo[locale]}
+            {order.status === 'processing' && (
+              <> · {STAGE_LABELS[stageFromOrder('processing', order.production_step) ?? 'printing'][locale]}</>
+            )}
           </span>
           <span className="font-mono text-[10px] text-bureau-muted">
             {new Date(order.created_at).toLocaleDateString(intlLocale)}
@@ -470,6 +478,61 @@ function OrderRow({ order, locale, onUpdateStatus }: {
               </button>
             ))}
           </div>
+
+          {/* Otomatik ilerleme: süre dolunca bir sonraki istasyon (bkz. STAGE_HOURS). */}
+          {['received', 'processing', 'shipped'].includes(order.status) && (() => {
+            const stage = stageFromOrder(order.status, order.production_step)
+            const start = stageStart(order)
+            const smart = order.smart !== false
+            const due = stage && start ? autoStage(stage, start, new Date(), smart) : null
+            const next = stage ? nextStage(stage, smart) : null
+            const auto = order.auto_advance === true
+            return (
+              <div className="flex flex-wrap items-center gap-2 pt-2 font-mono text-[9.5px] uppercase tracking-wide">
+                <button
+                  onClick={() => onUpdateStatus(order.id, order.status, undefined, undefined, !auto)}
+                  className={`border px-3 py-1 transition-colors ${auto ? 'border-bureau-black bg-bureau-black text-white' : 'border-bureau-rule text-bureau-muted hover:border-bureau-black'}`}
+                >
+                  {tr ? `Otomatik ilerleme: ${auto ? 'açık' : 'kapalı'}` : `Auto-advance: ${auto ? 'on' : 'off'}`}
+                </button>
+                {auto && due?.nextAt && next && (
+                  <span className="text-bureau-subtle normal-case tracking-normal">
+                    {tr ? 'Sıradaki' : 'Next'}: {STAGE_LABELS[next][locale]} · {due.nextAt.toLocaleString(intlLocale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                )}
+              </div>
+            )
+          })()}
+
+          {/* Atölye alt adımı — müşterinin onay sayfasındaki animasyon ve
+              durum e-postaları (montaj / test / paketleme) bunu izler. */}
+          {order.status === 'processing' && (
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <span className="mr-1 font-mono text-[9px] uppercase tracking-widest text-bureau-subtle">
+                {tr ? 'Atölye adımı' : 'Workshop step'}
+              </span>
+              {PRODUCTION_STEPS.filter((p) => p !== 'firmware' || order.smart !== false).map((p) => {
+                const current = (isProductionStep(order.production_step) ? order.production_step : 'printing') === p
+                return (
+                  <button
+                    key={p}
+                    disabled={current}
+                    onClick={() => onUpdateStatus(order.id, 'processing', tracking || undefined, p)}
+                    className={`border px-3 py-1 font-mono text-[9.5px] uppercase tracking-wide transition-colors ${
+                      current
+                        ? 'border-bureau-amber bg-bureau-amber text-white'
+                        : 'border-bureau-rule text-bureau-muted hover:border-bureau-black hover:text-bureau-black'
+                    }`}
+                  >
+                    {STAGE_LABELS[p][locale]}
+                  </button>
+                )
+              })}
+              <span className="font-mono text-[9px] text-bureau-subtle">
+                {tr ? 'Her adım değişiminde müşteriye e-posta gider; elle seçince süre yeniden başlar.' : 'Each step change emails the customer; a manual change restarts the timer.'}
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>
