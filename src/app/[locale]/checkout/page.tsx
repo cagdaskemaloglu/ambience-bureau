@@ -7,10 +7,10 @@ export default function CheckoutPage() {
   const t = useTranslations('checkout')
 
   return (
-    <div className="px-6 py-9 sm:px-10">
-      <div className="mb-6 border-b border-dashed border-bureau-rule pb-4">
-        <div className="label-mono mb-1">FORM 220-D</div>
-        <h1 className="text-[28px] font-light uppercase tracking-wide">{t('title')}</h1>
+    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-10 lg:py-12">
+      <div className="mb-8 lg:mb-10">
+        <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-bureau-subtle">Form 220-D</div>
+        <h1 className="text-[24px] font-light tracking-wide text-bureau-black sm:text-[28px]">{t('title')}</h1>
       </div>
 
       <CheckoutForm />

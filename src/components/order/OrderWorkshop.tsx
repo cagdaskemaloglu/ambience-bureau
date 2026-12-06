@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { STAGE_CAPTIONS, STAGE_LABELS, stagesFor, type Stage } from '@/lib/orderStages'
-import { loadOrderLamp, useOrderProgress } from './useOrderProgress'
+import { loadOrderLamp, useOrderProgress, type OrderLamp } from './useOrderProgress'
 import OrderWorkshopSVG from './OrderWorkshopSVG'
 
 // three.js sahnesi yalnızca geniş ekranda yüklenir (telefonda SVG).
@@ -21,6 +21,35 @@ function useIsDesktop() {
   return desk
 }
 
+/** Bölüm ekranda mı (tur yalnızca görünürken ilerler, 3B sahne görünürken yüklenir). */
+function useInView(ref: React.RefObject<HTMLElement | null>) {
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: '200px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [ref])
+  return inView
+}
+
+/** Tur modu: istasyonlar sırayla, sonra başa döner. Şeride tıklayınca oraya atlar. */
+const TOUR_STAGES = stagesFor(true)
+const TOUR_MS: Partial<Record<Stage, number>> = { printing: 10000, testing: 9000, shipped: 8000 }
+function useTourStage(active: boolean, stages: Stage[]): [Stage, (s: Stage) => void] {
+  const [stage, setStage] = useState<Stage>(stages[0])
+  useEffect(() => {
+    if (!active) return
+    const t = setTimeout(() => {
+      const i = stages.indexOf(stage)
+      setStage(stages[(i + 1) % stages.length])
+    }, TOUR_MS[stage] ?? 7000)
+    return () => clearTimeout(t)
+  }, [active, stage, stages])
+  return [stage, setStage]
+}
+
 /**
  * Siparişin atölyedeki yolculuğu: masaüstünde 3B atölye (gerçek lamba),
  * telefonda SVG. Altında istasyon şeridi ve o anki işin kısa açıklaması.
@@ -30,24 +59,36 @@ export function OrderWorkshop({
   locale,
   demo,
   demoSmart,
+  tour,
 }: {
   orderNumber: string | null
   locale: 'tr' | 'en'
   demo?: string | null
   demoSmart?: string | null
+  /** Büro sayfası: sipariş yok, istasyonlar sırayla gezilir (örnek lamba). */
+  tour?: { lamp: OrderLamp | null }
 }) {
   const tr = locale === 'tr'
-  const { data } = useOrderProgress(orderNumber, demo, demoSmart)
+  const { data } = useOrderProgress(tour ? null : orderNumber, tour ? null : demo, demoSmart)
   const desktop = useIsDesktop()
+  const rootRef = useRef<HTMLElement>(null)
+  const visible = useInView(rootRef)
   // Akıllı (ESP32) olmayan siparişte "Yazılım" istasyonu yok.
-  const stages: Stage[] = data?.stages ?? stagesFor(data?.smart !== false)
+  const stages: Stage[] = tour ? TOUR_STAGES : (data?.stages ?? stagesFor(data?.smart !== false))
+  const [tourStage, tourJump] = useTourStage(!!tour && visible, stages)
   // Ödeme bildirimi gecikse de (pending) sipariş kayıt istasyonunda başlar.
-  const stage: Stage = data?.stage && stages.includes(data.stage) ? data.stage : data?.stage === 'firmware' ? 'assembly' : (data?.stage ?? 'received')
+  const stage: Stage = tour
+    ? tourStage
+    : data?.stage && stages.includes(data.stage)
+      ? data.stage
+      : data?.stage === 'firmware'
+        ? 'assembly'
+        : (data?.stage ?? 'received')
   const idx = Math.max(0, stages.indexOf(stage))
   const next = idx < stages.length - 1 ? stages[idx + 1] : null
 
   // Masaüstü sahnesi siparişteki lambayı store'a yükler.
-  const lamp = data?.lamp ?? null
+  const lamp = tour ? tour.lamp : (data?.lamp ?? null)
   const lampKey = lamp ? JSON.stringify(lamp) : ''
   useEffect(() => {
     if (!desktop || !lamp) return
@@ -60,10 +101,10 @@ export function OrderWorkshop({
   }, [desktop, lampKey])
 
   const label = STAGE_LABELS[stage]
-  const ref = orderNumber ?? 'TAB-0000-DEMO'
+  const ref = tour ? (tr ? 'ÖRNEK' : 'SAMPLE') : (orderNumber ?? 'TAB-0000-DEMO')
 
   return (
-    <section aria-label={tr ? 'Sipariş atölyesi' : 'Order workshop'} className="w-full border border-bureau-black">
+    <section ref={rootRef} aria-label={tr ? 'Sipariş atölyesi' : 'Order workshop'} className="w-full border border-bureau-black">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-bureau-black bg-bureau-surface px-4 py-2.5 font-mono text-[9px] uppercase tracking-[0.2em] text-bureau-muted sm:px-5">
         <span>{tr ? `Form 210 · İş emri · ${ref}` : `Form 210 · Work order · ${ref}`}</span>
         <span className="flex items-center gap-2 text-bureau-amber">
@@ -77,7 +118,7 @@ export function OrderWorkshop({
 
       {/* Sahne */}
       <div className="relative h-[230px] overflow-hidden bg-bureau-surface sm:h-[300px] lg:h-[440px]">
-        {desktop === true && <Workshop3D stage={stage} stages={stages} tr={tr} />}
+        {desktop === true && (!tour || visible) && <Workshop3D stage={stage} stages={stages} tr={tr} />}
         {desktop === false && (
           <div className="h-full w-full px-2 pt-2">
             <OrderWorkshopSVG stage={stage} />
@@ -93,7 +134,8 @@ export function OrderWorkshop({
             <li
               key={s}
               aria-current={state === 'active' ? 'step' : undefined}
-              className={`flex flex-col items-center gap-1 border-r border-bureau-rule px-1 py-2 last:border-r-0 ${state === 'active' ? 'bg-bureau-amber/10' : ''}`}
+              onClick={tour ? () => tourJump(s) : undefined}
+              className={`flex flex-col items-center gap-1 border-r border-bureau-rule px-1 py-2 last:border-r-0 ${tour ? 'cursor-pointer hover:bg-bureau-amber/5' : ''} ${state === 'active' ? 'bg-bureau-amber/10' : ''}`}
             >
               <span
                 className={`flex h-4 w-4 items-center justify-center rounded-full border font-mono text-[8px] ${

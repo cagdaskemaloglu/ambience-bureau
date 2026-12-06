@@ -1,5 +1,22 @@
 import { ContactForm } from '@/components/bureau/ContactForm'
 import { Link } from '@/i18n/navigation'
+import { sanityClient } from '@/lib/sanity'
+import { WorkshopTour } from '@/components/bureau/WorkshopTour'
+import type { OrderLamp } from '@/components/order/useOrderProgress'
+
+/** Atölye turunda sahnede dönen örnek lamba: konfigüratör dizilimi olan ilk ürün. */
+async function getSampleLamp(): Promise<OrderLamp | null> {
+  const row = await sanityClient
+    .fetch<{ collectionKey: string | null; parts: OrderLamp['parts'] | null } | null>(
+      `*[_type == "product" && active != false && defined(configuratorCollection) && count(configuratorParts) > 0][0]{
+        "collectionKey": configuratorCollection->key.current,
+        "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": material->materialId.current }
+      }`
+    )
+    .catch(() => null)
+  const parts = (row?.parts ?? []).filter((p) => p?.partId && p?.materialId)
+  return row?.collectionKey && parts.length ? { collectionKey: row.collectionKey, parts } : null
+}
 
 export default async function BureauPage({
   params,
@@ -8,6 +25,7 @@ export default async function BureauPage({
 }) {
   const { locale } = await params
   const tr = locale === 'tr'
+  const lamp = await getSampleLamp()
 
   return (
     <>
@@ -45,6 +63,24 @@ export default async function BureauPage({
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Atölye — bir siparişin istasyonları (örnek tur) */}
+      <section className="mx-auto max-w-6xl px-6 pb-12 sm:px-10">
+        <div className="mx-auto mb-5 max-w-3xl">
+          <h2 className="mb-2 font-mono text-[11px] uppercase tracking-wide text-bureau-muted">
+            {tr ? 'Atölye' : 'Workshop'}
+          </h2>
+          <p className="text-[14px] leading-relaxed text-bureau-ink">
+            {tr
+              ? 'Her sipariş atölyede aynı istasyonlardan geçer: kayıt, baskı, yazılım, montaj, ışık testi ve paketleme. Sipariş verdiğinizde kendi lambanızın bu yolculuğunu onay sayfasından canlı izleyebilirsiniz.'
+              : 'Every order passes through the same stations in our workshop: registry, printing, firmware, assembly, light test and packing. Once you order, you can follow your own lamp along this route live on the confirmation page.'}
+          </p>
+        </div>
+        <WorkshopTour locale={tr ? 'tr' : 'en'} lamp={lamp} />
+      </section>
+
+      <div className="mx-auto max-w-3xl px-6 pb-12 sm:px-10">
 
         {/* Bölge Bürosu yönlendirmesi */}
         <div className="mb-10 border border-bureau-amber bg-bureau-amber/5 p-5">

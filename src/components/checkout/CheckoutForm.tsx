@@ -121,209 +121,257 @@ export function CheckoutForm() {
 
   if (items.length === 0) {
     return (
-      <div className="border border-dashed border-bureau-rule p-10 text-center">
-        <p className="font-mono text-[12px] uppercase tracking-wide text-bureau-subtle">
-          {locale === 'tr' ? 'Sepetiniz boş.' : 'Your cart is empty.'}
-        </p>
-        <Link href="/registry" className="btn-bureau-outline mt-4 inline-block">
-          {locale === 'tr' ? 'Kayda Dön' : 'Return to Registry'}
+      <div className="mx-auto max-w-md rounded-sm border border-bureau-rule px-8 py-12 text-center">
+        <p className="text-[14px] text-bureau-muted">{locale === 'tr' ? 'Sepetiniz boş.' : 'Your cart is empty.'}</p>
+        <Link href="/registry" className="mt-5 inline-block text-[13px] text-bureau-amber hover:underline">
+          {locale === 'tr' ? 'Ürünlere göz atın →' : 'Browse objects →'}
         </Link>
       </div>
     )
   }
 
+  const tr = locale === 'tr'
+  const grandTotal = Math.max(0, total - creditsToUse)
+
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px]">
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Misafir / Üye seçimi */}
-        {mode === 'guest' && (
-          <div className="border border-bureau-black">
-            <div className="border-b border-bureau-black bg-bureau-surface px-4 py-2.5">
-              <span className="label-mono">{t('guestOrMember.heading')}</span>
+    <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
+      <form onSubmit={handleSubmit} noValidate className="min-w-0 space-y-10">
+        {/* 01 — İletişim */}
+        <Section n="01" title={tr ? 'İletişim' : 'Contact'}>
+          {mode === 'member' && userEmail ? (
+            <div className="flex items-center justify-between gap-4 rounded-sm border border-bureau-rule px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-[12px] text-bureau-subtle">{tr ? 'Üye hesabıyla devam ediyorsunuz' : 'Continuing with your account'}</p>
+                <p className="truncate text-[14px] text-bureau-black">{userEmail}</p>
+              </div>
+              <span aria-hidden="true" className="h-2 w-2 flex-shrink-0 rounded-full bg-emerald-400" />
             </div>
-            <div className="p-4">
-              <label className="mb-1.5 block font-mono text-[10.5px] uppercase tracking-wide text-bureau-muted">
-                {t('guestEmail.label')}
-              </label>
-              <input
-                type="email"
-                required
-                value={guestEmail}
-                onChange={(e) => setGuestEmail(e.target.value)}
-                placeholder={t('guestEmail.placeholder')}
-                className="input-bureau"
-              />
-              <p className="mt-1.5 text-[11px] text-bureau-muted">{t('guestEmail.note')}</p>
-              <p className="mt-3 text-[11px] text-bureau-muted">
+          ) : (
+            <>
+              <Field id="co-email" label={t('guestEmail.label')} hint={t('guestEmail.note')} required>
+                <input
+                  id="co-email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  required
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                  placeholder={t('guestEmail.placeholder')}
+                  className={INPUT}
+                />
+              </Field>
+              <p className="mt-3 text-[12px] text-bureau-subtle">
                 {t('guestOrMember.alreadyMember')}{' '}
                 <Link href="/auth/login" className="text-bureau-amber hover:underline">
                   {t('guestOrMember.loginLink')}
                 </Link>
               </p>
-            </div>
-          </div>
-        )}
+            </>
+          )}
+        </Section>
 
-        {mode === 'member' && userEmail && (
-          <div className="border border-bureau-black p-4">
-            <span className="label-mono">{locale === 'tr' ? 'Üye Hesabı' : 'Member Account'}</span>
-            <p className="mt-1 text-[13px]">{userEmail}</p>
-          </div>
-        )}
-
-        {/* Teslimat formu */}
-        <div className="border border-bureau-black">
-          <div className="border-b border-bureau-black bg-bureau-surface px-4 py-2.5">
-            <span className="label-mono">{t('formRef')}</span>
-          </div>
-          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
-            <Field label={t('shipping.name')} required>
-              <input
-                required
-                value={form.name}
-                onChange={(e) => updateField('name', e.target.value)}
-                className="input-bureau"
-              />
+        {/* 02 — Teslimat adresi */}
+        <Section n="02" title={tr ? 'Teslimat adresi' : 'Shipping address'}>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+            <Field id="co-name" label={t('shipping.name')} required>
+              <input id="co-name" required autoComplete="name" value={form.name} onChange={(e) => updateField('name', e.target.value)} className={INPUT} />
             </Field>
-            <Field label={t('shipping.phone')} required>
+            <Field id="co-phone" label={t('shipping.phone')} required>
               <input
+                id="co-phone"
                 required
                 type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder={tr ? '05xx xxx xx xx' : '+1 555 000 0000'}
                 value={form.phone}
                 onChange={(e) => updateField('phone', e.target.value)}
-                className="input-bureau"
+                className={INPUT}
               />
             </Field>
-            <Field label={t('shipping.address1')} required className="sm:col-span-2">
+            <Field id="co-addr1" label={tr ? 'Adres' : 'Address'} required className="sm:col-span-2">
               <input
+                id="co-addr1"
                 required
+                autoComplete="address-line1"
+                placeholder={tr ? 'Mahalle, cadde/sokak, bina no' : 'Street address'}
                 value={form.address1}
                 onChange={(e) => updateField('address1', e.target.value)}
-                className="input-bureau"
+                className={INPUT}
               />
             </Field>
-            <Field label={t('shipping.address2')} className="sm:col-span-2">
-              <input
-                value={form.address2}
-                onChange={(e) => updateField('address2', e.target.value)}
-                className="input-bureau"
-              />
+            <Field id="co-addr2" label={tr ? 'Daire, kat vb.' : 'Apartment, suite, etc.'} optional={tr ? 'isteğe bağlı' : 'optional'} className="sm:col-span-2">
+              <input id="co-addr2" autoComplete="address-line2" value={form.address2} onChange={(e) => updateField('address2', e.target.value)} className={INPUT} />
             </Field>
-            <Field label={t('shipping.city')} required>
+            <Field id="co-city" label={t('shipping.city')} required>
+              <input id="co-city" required autoComplete="address-level2" value={form.city} onChange={(e) => updateField('city', e.target.value)} className={INPUT} />
+            </Field>
+            <Field id="co-postal" label={t('shipping.postal')} required>
               <input
+                id="co-postal"
                 required
-                value={form.city}
-                onChange={(e) => updateField('city', e.target.value)}
-                className="input-bureau"
-              />
-            </Field>
-            <Field label={t('shipping.postal')} required>
-              <input
-                required
+                autoComplete="postal-code"
+                inputMode="numeric"
                 value={form.postal}
                 onChange={(e) => updateField('postal', e.target.value)}
-                className="input-bureau"
+                className={INPUT}
               />
             </Field>
           </div>
-        </div>
+        </Section>
 
         {error && (
-          <p className="border border-red-600 bg-red-50 px-4 py-2.5 text-[12px] text-red-700">
+          <p role="alert" className="rounded-sm border border-red-500/40 bg-red-500/10 px-4 py-3 text-[13px] text-red-300">
             {error}
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={isSubmitting || mode === 'checking'}
-          className={`btn-bureau w-full ${isSubmitting ? 'cursor-not-allowed opacity-60' : ''}`}
-        >
-          {isSubmitting ? t('submitting') : t('submit')}
-        </button>
-
-        {/* iyzico güven rozeti KALDIRILDI — ödeme altyapısı PayTR'ye
-            geçiyor. PayTR'nin kendi güven rozeti hazır olunca buraya aynı
-            yöntemle (dile göre değişen görsel) eklenebilir. */}
+        <div>
+          <button
+            type="submit"
+            disabled={isSubmitting || mode === 'checking'}
+            className="flex w-full items-center justify-center gap-2.5 rounded-sm bg-bureau-amber px-6 py-4 text-[14px] font-medium text-white transition-colors hover:bg-bureau-amber-dim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bureau-amber disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <LockIcon />
+            {isSubmitting
+              ? t('submitting')
+              : `${tr ? 'Ödemeye geç' : 'Continue to payment'} · ${formatPrice(grandTotal, currency, intlLocale)}`}
+          </button>
+          <p className="mt-3 text-center text-[12px] text-bureau-subtle">
+            {tr
+              ? 'Kart bilgileriniz bir sonraki adımda PayTR güvenli ödeme sayfasında alınır; bizde saklanmaz.'
+              : 'Card details are collected on the secure PayTR page in the next step; we never store them.'}
+          </p>
+        </div>
       </form>
 
-      {/* Sipariş özeti */}
-      <div>
-        <div className="border border-bureau-black">
-          <div className="border-b border-bureau-black bg-bureau-surface px-4 py-2.5">
-            <span className="label-mono">{t('summary.heading')}</span>
+      {/* Sipariş özeti — telefonda formun üstünde */}
+      <aside className="order-first lg:sticky lg:top-6 lg:order-none">
+        <div className="rounded-sm border border-bureau-rule bg-bureau-surface/40">
+          <div className="flex items-baseline justify-between border-b border-bureau-rule px-5 py-4">
+            <h2 className="text-[14px] font-medium text-bureau-black">{tr ? 'Sipariş özeti' : 'Order summary'}</h2>
+            <span className="text-[12px] text-bureau-subtle">
+              {items.reduce((n, i) => n + i.quantity, 0)} {tr ? 'ürün' : items.length === 1 ? 'item' : 'items'}
+            </span>
           </div>
-          <div className="divide-y divide-dashed divide-bureau-rule">
+
+          <ul className="divide-y divide-bureau-rule px-5">
             {items.map((item) => {
               const unitPrice = locale === 'tr' ? item.priceTRY : item.priceUSD
+              const img = item.customDesign?.snapshotUrl
               return (
-                <div key={item.id} className="flex justify-between px-4 py-2.5 text-[12px]">
-                  <span className="text-bureau-muted">
-                    {item.name[locale]} × {item.quantity}
-                  </span>
-                  <span className="font-mono">
+                <li key={item.id} className="flex items-center gap-3 py-3.5">
+                  <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm border border-bureau-rule bg-bureau-white">
+                    {img ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={img} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center font-mono text-[9px] text-bureau-subtle">
+                        {item.type === 'custom' ? 'ÖZL' : 'REG'}
+                      </span>
+                    )}
+                    {item.quantity > 1 && (
+                      <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bureau-muted px-1 text-[10px] text-bureau-white">
+                        {item.quantity}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] text-bureau-black">{item.name[locale]}</p>
+                    <p className="font-mono text-[10.5px] text-bureau-subtle">{item.registryNo}</p>
+                  </div>
+                  <span className="font-mono text-[13px] tabular-nums text-bureau-black">
                     {formatPrice(unitPrice * item.quantity, currency, intlLocale)}
                   </span>
-                </div>
+                </li>
               )
             })}
-          </div>
-          <div className="divide-y divide-dashed divide-bureau-rule border-t border-bureau-black">
-            <div className="flex justify-between px-4 py-2 text-[12px]">
-              <span className="text-bureau-muted">{t('summary.subtotal')}</span>
-              <span className="font-mono">{formatPrice(total, currency, intlLocale)}</span>
+          </ul>
+
+          <dl className="space-y-2 border-t border-bureau-rule px-5 py-4 text-[13px]">
+            <div className="flex justify-between">
+              <dt className="text-bureau-muted">{t('summary.subtotal')}</dt>
+              <dd className="font-mono tabular-nums">{formatPrice(total, currency, intlLocale)}</dd>
             </div>
-            <div className="flex justify-between px-4 py-2 text-[12px]">
-              <span className="text-bureau-muted">{t('summary.vatIncluded')}</span>
-              <span className="font-mono text-bureau-subtle">{t('summary.included')}</span>
-            </div>
-            <div className="flex justify-between px-4 py-2 text-[12px]">
-              <span className="text-bureau-muted">{t('summary.shipping')}</span>
-              <span className="font-mono text-bureau-amber">{t('summary.free')}</span>
+            <div className="flex justify-between">
+              <dt className="text-bureau-muted">{t('summary.shipping')}</dt>
+              <dd className="text-emerald-400">{t('summary.free')}</dd>
             </div>
             {creditsToUse > 0 && (
-              <div className="flex justify-between px-4 py-2 text-[12px]">
-                <span className="text-bureau-muted">
-                  {locale === 'tr' ? 'Büro Kredisi' : 'Bureau Credits'}
-                </span>
-                <span className="font-mono text-bureau-amber">
-                  -{formatPrice(creditsToUse, currency, intlLocale)}
-                </span>
+              <div className="flex justify-between">
+                <dt className="text-bureau-muted">{tr ? 'Büro kredisi' : 'Bureau credits'}</dt>
+                <dd className="font-mono tabular-nums text-bureau-amber">-{formatPrice(creditsToUse, currency, intlLocale)}</dd>
               </div>
             )}
-          </div>
-          <div className="flex items-center justify-between border-t border-bureau-black px-4 py-3">
-            <span className="font-mono text-[11px] uppercase tracking-wide">
-              {t('summary.total')}
-            </span>
-            <span className="font-mono text-[16px] font-semibold">
-              {formatPrice(Math.max(0, total - creditsToUse), currency, intlLocale)}
+          </dl>
+
+          <div className="flex items-baseline justify-between border-t border-bureau-rule px-5 py-4">
+            <span className="text-[14px] text-bureau-black">{t('summary.total')}</span>
+            <span className="text-right">
+              <span className="block font-mono text-[20px] font-medium tabular-nums text-bureau-black">
+                {formatPrice(grandTotal, currency, intlLocale)}
+              </span>
+              <span className="text-[11px] text-bureau-subtle">{tr ? 'KDV dahil' : 'VAT included'}</span>
             </span>
           </div>
         </div>
-      </div>
+      </aside>
     </div>
   )
 }
 
+/** Sakin giriş alanı: ince kenar, hafif dolgu, odakta turuncu halka. */
+const INPUT =
+  'w-full rounded-sm border border-bureau-rule bg-bureau-white/[0.03] px-3.5 py-2.5 text-[14px] text-bureau-black placeholder:text-bureau-subtle/70 transition-colors hover:border-bureau-muted/60 focus:border-bureau-amber focus:outline-none focus:ring-2 focus:ring-bureau-amber/25'
+
+function Section({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-5 flex items-baseline gap-3 border-b border-bureau-rule pb-3">
+        <span className="font-mono text-[11px] text-bureau-amber">{n}</span>
+        <span className="text-[16px] font-medium text-bureau-black">{title}</span>
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function LockIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="3" y="7" width="10" height="7" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  )
+}
+
 function Field({
+  id,
   label,
   required,
+  optional,
+  hint,
   children,
   className = '',
 }: {
+  id: string
   label: string
   required?: boolean
+  optional?: string
+  hint?: string
   children: React.ReactNode
   className?: string
 }) {
   return (
     <div className={className}>
-      <label className="mb-1.5 block font-mono text-[10.5px] uppercase tracking-wide text-bureau-muted">
+      <label htmlFor={id} className="mb-1.5 flex items-baseline gap-1.5 text-[12.5px] text-bureau-muted">
         {label}
-        {required && <span className="text-bureau-amber"> *</span>}
+        {required && <span aria-hidden="true" className="text-bureau-amber">*</span>}
+        {optional && <span className="text-[11.5px] text-bureau-subtle">({optional})</span>}
       </label>
       {children}
+      {hint && <p className="mt-1.5 text-[12px] text-bureau-subtle">{hint}</p>}
     </div>
   )
 }
