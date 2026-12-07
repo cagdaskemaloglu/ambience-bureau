@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { NextIntlClientProvider, hasLocale } from 'next-intl'
+import { HtmlLang } from '@/components/layout/HtmlLang'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { routing } from '@/i18n/routing'
 import { Header } from '@/components/layout/Header'
@@ -50,6 +51,7 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     <NextIntlClientProvider messages={messages}>
+      <HtmlLang locale={locale} />
       <div className="app-frame flex min-h-0 flex-1 flex-col overflow-hidden">
         {/* Atlama linki — klavyede İLK odak durağı (erişilebilirlik). */}
         <a
