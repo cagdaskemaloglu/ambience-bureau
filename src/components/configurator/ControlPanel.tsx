@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useLocale } from 'next-intl'
 import { useConfiguratorStore } from '@/lib/store/configurator'
@@ -27,6 +27,13 @@ export function ControlPanel({ hideIot = false, fill = false, modelSlider = fals
   const hasBaseSlot = useConfiguratorStore((s) => s.availableParts.some((p) => p.slotType === 'base'))
   const hasHeadSlot = useConfiguratorStore((s) => s.availableParts.some((p) => p.slotType === 'head'))
   const [activeTab, setActiveTab] = useState<Tab>('base')
+  // Sahnede bir parçaya tıklanınca panel de o parçanın sekmesine geçer
+  // (masaüstü). Telefonda kart çekmece olarak açılır; sekme değişip form
+  // uzarsa görüntüleyici küçülürdü, bu yüzden orada panel yerinde kalır.
+  const focus = useConfiguratorStore((s) => s.focus)
+  useEffect(() => {
+    if (focus && !focus.fixed && window.matchMedia('(min-width: 1024px)').matches) setActiveTab(focus.slot as Tab)
+  }, [focus])
 
   const availableParts = useConfiguratorStore((s) => s.availableParts)
   const base = useConfiguratorStore((s) => s.base)
@@ -144,14 +151,21 @@ export function ControlPanel({ hideIot = false, fill = false, modelSlider = fals
           <MaterialPicker
             part={getSelectedPart('base')}
             selectedMaterialId={base.materialId}
-            onSelectMaterial={(materialId) => {
-              selectMaterial('base', materialId)
-              // Taban tamamlanınca otomatik olarak Gövde sekmesine geç
-              // (bu koleksiyonda gövde yoksa doğrudan Başlık'a).
-              setActiveTab(hasBodySlot ? 'body' : 'head')
-            }}
+            onSelectMaterial={(materialId) => selectMaterial('base', materialId)}
             dataTutorial="material-base"
           />
+          {/* Renk denemeleri serbest: sekme kendiliğinden değişmez,
+              müşteri hazır olunca bu butonla geçer. */}
+          <button
+            onClick={() => setActiveTab(hasBodySlot ? 'body' : 'head')}
+            disabled={!base.partId || !base.materialId}
+            data-tutorial="continue-to-body"
+            className={`btn-bureau mt-4 w-full ${!base.partId || !base.materialId ? 'cursor-not-allowed opacity-40' : ''}`}
+          >
+            {tr
+              ? hasBodySlot ? 'Devam Et: Gövde →' : 'Devam Et: Başlık →'
+              : hasBodySlot ? 'Continue: Body →' : 'Continue: Head →'}
+          </button>
         </div>
       )}
 
@@ -185,7 +199,12 @@ export function ControlPanel({ hideIot = false, fill = false, modelSlider = fals
                   // Kaldır — parça adı artık metin olarak değil, sadece
                   // thumbnail + hover tooltip (title) ile belirtiliyor
                   // (SlotPicker'daki thumbnail-öncelikli dille tutarlı).
-                  <div key={idx} className="flex items-center gap-2 border border-bureau-rule p-1.5">
+                  <div
+                    key={idx}
+                    className={`flex items-center gap-2 border p-1.5 transition-colors ${
+                      focus?.slot === 'body' && focus.index === idx ? 'border-bureau-amber bg-bureau-amber/5' : 'border-bureau-rule'
+                    }`}
+                  >
                     <div
                       className="flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden bg-bureau-surface"
                       title={partName}

@@ -16,6 +16,8 @@ import { StudioCameraFit } from './StudioCameraFit'
 import { StudioViewContext } from './StudioView'
 import { ControlsSign3D } from './ControlsSign3D'
 import { useLocale } from 'next-intl'
+import { useConfiguratorStore } from '@/lib/store/configurator'
+import { PartCard, PartHint } from './PartCard'
 
 interface ConfiguratorCanvasProps {
   onScreenshotReady?: (fn: () => string) => void
@@ -37,9 +39,13 @@ interface ConfiguratorCanvasProps {
   interactive?: boolean
   /** Kadraj payları (px); telefonda footer yok, daha küçük. */
   framePad?: { top: number; bottom: number }
+  /** Sahnede tıklanan parçanın bilgi kartı (vitrin sahnesinde kapalı). */
+  partCard?: boolean
+  /** Kartın girmeyeceği kenar payları (px): sahnenin üstündeki yan sütunlar. */
+  cardInset?: { left: number; right: number }
 }
 
-export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, annotations = true, zoomable = true, paused = false, steadyWire = false, approach = false, interactive = true, framePad }: ConfiguratorCanvasProps) {
+export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, annotations = true, zoomable = true, paused = false, steadyWire = false, approach = false, interactive = true, framePad, partCard = true, cardInset }: ConfiguratorCanvasProps) {
   const tr = useLocale() === 'tr'
   // Kılavuz yalnızca geniş ekranda (telefonda dokunmatik).
   const [wide, setWide] = useState(false)
@@ -50,8 +56,29 @@ export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, 
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
   }, [])
+  // Parça seçimi: sahne çevirmek için sürüklemek boş alana "tıklama"
+  // sayılmasın — basılan yer ile bırakılan yer yakınsa kart kapanır.
+  const pickable = useConfiguratorStore((s) => s.pickable)
+  const downAt = useRef<{ x: number; y: number } | null>(null)
+  const handleMissed = useCallback((e: MouseEvent) => {
+    const d = downAt.current
+    if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return
+    const st = useConfiguratorStore.getState()
+    if (st.focus) st.setFocus(null)
+  }, [])
   return (
-    <div className="relative h-full w-full">
+    <div
+      className="relative h-full w-full"
+      onPointerDownCapture={(e) => {
+        downAt.current = { x: e.clientX, y: e.clientY }
+      }}
+    >
+      {pickable && interactive && partCard && (
+        <>
+          <PartCard inset={cardInset} />
+          <PartHint />
+        </>
+      )}
       {showHud && (
         <>
           <CombinationCountBadge />
@@ -59,7 +86,7 @@ export function ConfiguratorCanvas({ onScreenshotReady, showHud = true, reveal, 
         </>
       )}
       <StudioViewContext.Provider value={!!reveal}>
-      <Scene grid={!reveal} orthographic={!!reveal} zoomable={zoomable} paused={paused} interactive={interactive}>
+      <Scene grid={!reveal} orthographic={!!reveal} zoomable={zoomable} paused={paused} interactive={interactive} onPointerMissed={pickable && partCard ? handleMissed : undefined}>
         <LampModel />
         <LightSimulator />
         {/* Gömülü stüdyoda kamera header'ın tel kafes açısıyla odayı kadrajlar. */}

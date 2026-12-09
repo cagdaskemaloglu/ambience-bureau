@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useLocale } from 'next-intl'
 import { useConfiguratorStore } from '@/lib/store/configurator'
@@ -48,6 +48,13 @@ export function MobileControlPanel({
   const hasBaseSlot = useConfiguratorStore((s) => s.availableParts.some((p) => p.slotType === 'base'))
   const hasHeadSlot = useConfiguratorStore((s) => s.availableParts.some((p) => p.slotType === 'head'))
   const [activeTab, setActiveTab] = useState<Tab>('base')
+  // Sahnede bir parçaya tıklanınca panel de o parçanın sekmesine geçer
+  // (masaüstü). Telefonda kart çekmece olarak açılır; sekme değişip form
+  // uzarsa görüntüleyici küçülürdü, bu yüzden orada panel yerinde kalır.
+  const focus = useConfiguratorStore((s) => s.focus)
+  useEffect(() => {
+    if (focus && !focus.fixed && window.matchMedia('(min-width: 1024px)').matches) setActiveTab(focus.slot as Tab)
+  }, [focus])
 
   const availableParts = useConfiguratorStore((s) => s.availableParts)
   const base = useConfiguratorStore((s) => s.base)
@@ -136,14 +143,21 @@ export function MobileControlPanel({
           <MaterialPicker
             part={getSelectedPart('base')}
             selectedMaterialId={base.materialId}
-            onSelectMaterial={(m) => {
-              selectMaterial('base', m)
-              // Taban tamamlanınca otomatik olarak Gövde sekmesine geç
-              // (bu koleksiyonda gövde yoksa doğrudan Başlık'a) — masaüstüyle aynı.
-              setActiveTab(hasBodySlot ? 'body' : 'head')
-            }}
+            onSelectMaterial={(m) => selectMaterial('base', m)}
             dataTutorial="material-base"
           />
+          {/* Renk denemeleri serbest: sekme kendiliğinden değişmez,
+              müşteri hazır olunca bu butonla geçer. */}
+          <button
+            onClick={() => setActiveTab(hasBodySlot ? 'body' : 'head')}
+            disabled={!base.partId || !base.materialId}
+            data-tutorial="continue-to-body"
+            className={`btn-bureau mt-3 w-full text-[10px] ${!base.partId || !base.materialId ? 'cursor-not-allowed opacity-40' : ''}`}
+          >
+            {locale === 'tr'
+              ? hasBodySlot ? 'Devam Et: Gövde →' : 'Devam Et: Başlık →'
+              : hasBodySlot ? 'Continue: Body →' : 'Continue: Head →'}
+          </button>
         </Section>
       )}
 
@@ -174,7 +188,12 @@ export function MobileControlPanel({
               // çemberleri thumbnail'in yanında + sağda Yukarı/Aşağı/
               // Kaldır — parça adı artık metin olarak değil, sadece
               // thumbnail + hover/dokunma tooltip (title) ile belirtiliyor.
-              <div key={idx} className="mt-1.5 flex items-center gap-1.5 border border-bureau-rule px-1.5 py-1">
+              <div
+                key={idx}
+                className={`mt-1.5 flex items-center gap-1.5 border px-1.5 py-1 ${
+                  focus?.slot === 'body' && focus.index === idx ? 'border-bureau-amber bg-bureau-amber/5' : 'border-bureau-rule'
+                }`}
+              >
                 <div
                   className="flex h-7 w-7 flex-shrink-0 items-center justify-center overflow-hidden bg-bureau-surface"
                   title={partName}

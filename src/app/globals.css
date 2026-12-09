@@ -617,3 +617,9 @@
   .studio-loadbar[data-stage] { animation-duration: 1ms; }
 }
 .studio-loadwrap[data-stage='done'] { animation: loadbar-fade 200ms ease-out 150ms forwards; }
+
+/* Parça bilgi kartı (telefon): görüntüleyicinin altından yükselir. */
+@keyframes partcard-up {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

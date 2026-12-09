@@ -1,12 +1,15 @@
 'use client'
 
-import { Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import { setPartAnchor } from './partAnchor'
 import { StudioViewContext } from './StudioView'
 import { STUDIO_HANG_TOP } from './studioScale'
 import { HANG_TOP } from '@/lib/three/hang'
 import { ModelMesh } from './ModelMesh'
 import type { PartDimensions } from './ModelMesh'
-import { useConfiguratorStore } from '@/lib/store/configurator'
+import { useConfiguratorStore, type PartFocus } from '@/lib/store/configurator'
 import type { LampPart } from '@/types'
 
 interface ResolvedSlot {
@@ -79,6 +82,8 @@ function SlotMesh({
   targetGlowIntensity,
   onSelect,
   outlineTick,
+  outlineLevel,
+  onHover,
 }: {
   item: ResolvedSlot & { position: [number, number, number]; rotation?: [number, number, number]; centered: boolean }
   onDimensionsCalculated: (key: string, dimensions: PartDimensions) => void
@@ -86,6 +91,8 @@ function SlotMesh({
   targetGlowIntensity?: number
   onSelect?: () => void
   outlineTick?: number
+  outlineLevel?: number
+  onHover?: (on: boolean) => void
 }) {
   return (
     <Suspense fallback={null}>
@@ -103,6 +110,8 @@ function SlotMesh({
         targetGlowIntensity={targetGlowIntensity}
         onSelect={onSelect}
         outlineTick={outlineTick}
+        outlineLevel={outlineLevel}
+        onHover={onHover}
       />
     </Suspense>
   )
@@ -147,6 +156,35 @@ function getDisplayDimensions(
     height: manual?.height ?? measured?.height ?? FALLBACK_HEIGHT,
     depth: manual?.depth ?? (measured ? measured.maxZ - measured.minZ : FALLBACK_HALF_DEPTH * 2),
   }
+}
+
+/**
+ * Seçili parçanın sağ kenarındaki görünmez nokta: her karede ekrana
+ * izdüşürülür, bilgi kartı bu noktanın yanında durur (bkz. PartCard).
+ */
+function FocusAnchor({ right, left }: { right: [number, number, number]; left: [number, number, number] }) {
+  const r = useRef<THREE.Object3D>(null)
+  const l = useRef<THREE.Object3D>(null)
+  const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
+  const v = useMemo(() => new THREE.Vector3(), [])
+  useFrame(() => {
+    // Görünmeyen (0 boyutlu) ikinci bir tuval konumu ezmesin.
+    if (!r.current || !l.current || size.width === 0 || size.height === 0) return
+    v.setFromMatrixPosition(r.current.matrixWorld).project(camera)
+    const x = ((v.x + 1) / 2) * size.width
+    const y = ((1 - v.y) / 2) * size.height
+    v.setFromMatrixPosition(l.current.matrixWorld).project(camera)
+    const lx = ((v.x + 1) / 2) * size.width
+    setPartAnchor({ x: Math.max(x, lx), lx: Math.min(x, lx), y })
+  })
+  useEffect(() => () => setPartAnchor(null), [])
+  return (
+    <>
+      <object3D ref={r} position={right} />
+      <object3D ref={l} position={left} />
+    </>
+  )
 }
 
 export function LampModel() {
@@ -310,6 +348,22 @@ export function LampModel() {
   const highlightTick = useConfiguratorStore((s) => s.highlightTick)
   const highlightAll = useConfiguratorStore((s) => s.highlightAll)
   const setActivePart = useConfiguratorStore((s) => s.setActivePart)
+  // Sahnede tıklanan parça bilgi kartında açılır; fare üstündeki hafifçe belirir.
+  const focus = useConfiguratorStore((s) => s.focus)
+  const setFocus = useConfiguratorStore((s) => s.setFocus)
+  const hoverKey = useConfiguratorStore((s) => s.hoverKey)
+  const setHoverKey = useConfiguratorStore((s) => s.setHoverKey)
+  // Yalnızca etkileşimli sahnede (stüdyo/konfigüratör); vitrinde ve atölye
+  // animasyonunda parçalar tıklanmaz.
+  const pickable = useConfiguratorStore((s) => s.pickable)
+
+  // Seçili parça tasarımdan çıktıysa (gövde kaldırıldı, parça değişti) kart kapanır.
+  useEffect(() => {
+    if (!focus) return
+    const still = layout.items.find((i) => i.key === focus.key)
+    if (!still || still.part.partId !== focus.partId) setFocus(null)
+  }, [focus, layout.items, setFocus])
+
   const bodyIndexOf = (key: string) => {
     const m = /^body-(\d+)/.exec(key)
     return m ? Number(m[1]) : null
@@ -326,6 +380,9 @@ export function LampModel() {
         const bi = modelMode && !item.fixed ? bodyIndexOf(item.key) : null
         // Düzenlenen parça: kenarları tel kafes çizgisiyle belirip söner.
         const lit = bi !== null && (highlightAll || bi === activePart)
+        const slotOf = (): PartFocus['slot'] => (item.key === 'base' ? 'base' : item.key === 'head' ? 'head' : item.part.slotType)
+        const bodyIdx = item.fixed ? undefined : bodyIndexOf(item.key) ?? undefined
+        const focused = focus?.key === item.key
         return (
           <SlotMesh
             key={item.key}
@@ -334,11 +391,37 @@ export function LampModel() {
             glowColor={isHead ? lightColor : undefined}
             targetGlowIntensity={isHead ? (lightEnabled ? lightBrightness * MAX_HEAD_GLOW : 0) : undefined}
             outlineTick={lit ? highlightTick : undefined}
-            // Montajlı modelde parçaya tıklamak onu renk menüsünde açar.
-            onSelect={bi !== null ? () => setActivePart(bi) : undefined}
+            outlineLevel={focused ? 1 : pickable && hoverKey === item.key ? 0.45 : 0}
+            onHover={pickable ? (on) => setHoverKey(on ? item.key : null) : undefined}
+            // Parçaya tıklamak bilgi kartını açar; montajlı modelde ayrıca
+            // renk menüsünde o parçayı açar.
+            onSelect={
+              pickable
+                ? () => {
+                    if (bi !== null) setActivePart(bi)
+                    setFocus(
+                      focused
+                        ? null
+                        : { key: item.key, slot: slotOf(), index: bodyIdx, fixed: !!item.fixed, partId: item.part.partId }
+                    )
+                  }
+                : bi !== null
+                  ? () => setActivePart(bi)
+                  : undefined
+            }
           />
         )
       })}
+      {pickable && focus && (() => {
+        const it = layout.items.find((i) => i.key === focus.key)
+        if (!it) return null
+        const d = dims[it.key]
+        const hw = d ? (d.maxX - d.minX) / 2 : FALLBACK_HALF_WIDTH
+        const cx = it.centered ? it.position[0] : it.position[0] + (d ? (d.minX + d.maxX) / 2 : 0)
+        const cy = it.centered ? it.position[1] : it.position[1] + (d ? (d.minY + d.maxY) / 2 : 0)
+        const cz = it.centered ? it.position[2] : it.position[2] + (d ? (d.minZ + d.maxZ) / 2 : 0)
+        return <FocusAnchor key={it.key} right={[cx + hw, cy, cz]} left={[cx - hw, cy, cz]} />
+      })()}
     </group>
   )
 }

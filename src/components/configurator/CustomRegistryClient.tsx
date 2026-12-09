@@ -101,6 +101,12 @@ export function CustomRegistryClient({
   }, [])
 
   const collectionKey = useConfiguratorStore((s) => s.collectionKey)
+  // Tasarım sırasında sahnedeki parçalar tıklanabilir (bilgi kartı); ayrılınca kapanır.
+  const setPickable = useConfiguratorStore((s) => s.setPickable)
+  useEffect(() => {
+    setPickable(!!collectionKey && !captureMode)
+    return () => setPickable(false)
+  }, [collectionKey, captureMode, setPickable])
   const setCollection = useConfiguratorStore((s) => s.setCollection)
   const loadPreset = useConfiguratorStore((s) => s.loadPreset)
   const clearCollection = useConfiguratorStore((s) => s.clearCollection)
@@ -467,7 +473,14 @@ export function CustomRegistryClient({
       {embedded && embeddedLayout === 'desktop' && (
         <div className="relative min-h-0 flex-1">
           <div className="absolute inset-0">
-            <ConfiguratorCanvas onScreenshotReady={handleScreenshotReady} showHud={false} reveal={effectiveReveal} approach />
+            <ConfiguratorCanvas
+              onScreenshotReady={handleScreenshotReady}
+              showHud={false}
+              reveal={effectiveReveal}
+              approach
+              // Kart, sahnenin üstündeki sol künye ve sağ tahsis formunun altına girmesin.
+              cardInset={{ left: 420, right: 430 }}
+            />
           </div>
           <div aria-hidden="true" className="studio-vignette pointer-events-none absolute inset-0" />
           {swapStage !== 'idle' && (

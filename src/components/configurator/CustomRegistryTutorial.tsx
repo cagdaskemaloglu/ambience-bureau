@@ -31,6 +31,14 @@ const STEPS: TutorialStep[] = [
     descEn: 'Now choose a color/material for this base.',
   },
   {
+    selector: 'continue-to-body',
+    requires: 'base',
+    titleTr: 'Devam',
+    titleEn: 'Continue',
+    descTr: 'Farklı renkleri rahatça deneyin. Hazır olduğunuzda bir sonraki adıma geçmek için bu butona tıklayın.',
+    descEn: 'Try as many colors as you like. When you\u2019re ready, click this button to move to the next step.',
+  },
+  {
     selector: 'picker-body',
     requires: 'body',
     titleTr: 'Gövde',

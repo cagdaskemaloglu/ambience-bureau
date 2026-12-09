@@ -217,6 +217,8 @@ export function HeroLive({
               showHud={false}
               reveal={reveal}
               annotations={false}
+              // Vitrin sahnesi: parça kartı stüdyonun kendi sahnesinde açılır.
+              partCard={false}
               // Masaüstünde tekerlekle yakınlaşma açık (kılavuzda gösterilir).
               zoomable={!mobile}
               paused={!running}

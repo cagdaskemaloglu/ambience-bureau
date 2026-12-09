@@ -135,9 +135,11 @@ interface SceneProps {
   paused?: boolean
   /** false: sahne döndürülemez (telefonda anasayfa: dokunuş sayfayı kaydırsın). */
   interactive?: boolean
+  /** Hiçbir nesneye denk gelmeyen tıklama (boş alana tıklayınca parça kartı kapanır). */
+  onPointerMissed?: (e: MouseEvent) => void
 }
 
-export function Scene({ children, cameraDistance = 750, grid = true, orthographic = false, zoomable = true, paused = false, interactive = true }: SceneProps) {
+export function Scene({ children, cameraDistance = 750, grid = true, orthographic = false, zoomable = true, paused = false, interactive = true, onPointerMissed }: SceneProps) {
   // Capture modunda (bkz. SpinCaptureHook.tsx) GizmoHelper (yön pusulası)
   // gizlenir — bu bir HTML overlay değil, WebGL sahnesinin bir parçası,
   // yani product spin kareleri toDataURL() ile yakalanırken görünürdü.
@@ -164,6 +166,7 @@ export function Scene({ children, cameraDistance = 750, grid = true, orthographi
         // ziyaretçiler için varsayılan [1,2] aralığı DEĞİŞMEDİ, yani canlı
         // konfigüratörün performansı aynı kalır.
         dpr={isCaptureMode ? [1, 3] : [1, 2]}
+        onPointerMissed={onPointerMissed}
       >
         <GradientBackground top={VIEWER_BG_TOP} bottom={VIEWER_BG_BOTTOM} />
 

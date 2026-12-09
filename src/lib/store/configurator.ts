@@ -249,6 +249,16 @@ interface ConfiguratorStore {
   /** Tüm parçaları kısa süre vurgula. */
   flashAll: () => void
 
+  /** 3B sahnede tıklanıp bilgi kartı açılan parça (null: kart kapalı). */
+  focus: PartFocus | null
+  setFocus: (focus: PartFocus | null) => void
+  /** Fare üstündeki parça (masaüstü; kenarları hafifçe belirir). */
+  hoverKey: string | null
+  setHoverKey: (key: string | null) => void
+  /** Sahnedeki parçalar tıklanabilir mi (etkileşimli konfigüratör açıkken true). */
+  pickable: boolean
+  setPickable: (on: boolean) => void
+
   // ── Derived (selector'lar) ────────────────────────────────
   getTotalPrice: (locale: 'tr' | 'en') => number
   getSelectedPart: (slot: SlotType, bodyIndex?: number) => LampPart | undefined
@@ -258,6 +268,9 @@ interface ConfiguratorStore {
   /** Bu koleksiyonda müşterinin seçebileceği bir taban/başlık parçası var mı? (yoksa slot gizlenir ve zorunlu değildir) */
   hasSlot: (slot: 'base' | 'head') => boolean
 }
+
+/** Sahnede seçilen parça: LampModel'deki anahtar + slot (+ gövde dizini). */
+export type PartFocus = { key: string; slot: SlotType; index?: number; fixed?: boolean; partId: string }
 
 const initialSlotState: SlotSelection = { partId: null, materialId: null }
 
@@ -276,6 +289,12 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
   highlightAll: false,
   setActivePart: (index) => set((s) => ({ activePart: index, highlightAll: false, highlightTick: s.highlightTick + 1 })),
   flashAll: () => set((s) => ({ highlightAll: true, highlightTick: s.highlightTick + 1 })),
+  focus: null,
+  setFocus: (focus) => set({ focus }),
+  pickable: false,
+  setPickable: (pickable) => set(pickable ? { pickable } : { pickable, focus: null, hoverKey: null }),
+  hoverKey: null,
+  setHoverKey: (hoverKey) => set((s) => (s.hoverKey === hoverKey ? s : { hoverKey })),
 
   base: { ...initialSlotState },
   body: [], // boş başlar — kullanıcı tıkladıkça katman eklenir
@@ -379,6 +398,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
     }),
 
   loadPreset: (key, parts, hardwareFees, preset, bodyLimits, layout) => {
+    set({ focus: null, hoverKey: null })
     const mode = resolveLayoutMode(layout)
     if (mode === 'model') {
       // Preset'teki parça kimliklerini en çok kapsayan modeli bul; renkleri
@@ -434,6 +454,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
     if (!model) return
     set({
       activePart: 0,
+      focus: null,
       ...modelSelection(model),
       stackTotalHeight: 0,
       stackPartCount: 0,
@@ -525,6 +546,8 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
       lightBrightness: 0.7,
       lightEnabled: true,
       iotEnabled: true,
+      focus: null,
+      hoverKey: null,
       }
     }),
 
