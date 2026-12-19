@@ -5,10 +5,15 @@ import { createPaymentToken, toPaytrOid } from '@/lib/paytr/client'
 import type { CartItem } from '@/types'
 import { createSupabaseAdminClient } from '@/lib/supabase/server'
 import { checkCustomDesignCapacity, checkProductAvailability } from '@/lib/sanity-fulfillment'
+import { resolveCheckoutLines, type DesignRow } from '@/lib/checkout/pricing'
 
+// GÜVENLİK: istemciden gelen kalemlerden SADECE id/type/quantity kullanılır.
+// priceTRY/priceUSD, name, registryNo, customDesign.parts ve `currency`
+// YOK SAYILIR — fiyatlar sunucuda Sanity'den yeniden hesaplanır
+// (src/lib/checkout/pricing.ts), para birimi dile kilitlidir (tr→TRY, en→USD).
 interface CheckoutRequestBody {
   items: CartItem[]
-  currency: 'TRY' | 'USD'
+  currency?: 'TRY' | 'USD' // yok sayılır — locale'den türetilir
   locale: 'tr' | 'en'
   guestEmail?: string
   useCredits?: string
@@ -32,10 +37,15 @@ interface CheckoutRequestBody {
 export async function POST(request: Request) {
   try {
     const body: CheckoutRequestBody = await request.json()
-    const { items, currency, locale, guestEmail, shippingInfo } = body
+    const { items, guestEmail, shippingInfo } = body
+    const locale: 'tr' | 'en' = body.locale === 'en' ? 'en' : 'tr'
+    const currency: 'TRY' | 'USD' = locale === 'en' ? 'USD' : 'TRY'
 
-    if (!items || items.length === 0) {
+    if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: 'Sepet boş.' }, { status: 400 })
+    }
+    if (items.length > 50) {
+      return NextResponse.json({ error: 'Sepet kalemleri geçersiz.' }, { status: 400 })
     }
 
     if (!shippingInfo?.name || !shippingInfo?.address1 || !shippingInfo?.city) {
@@ -45,14 +55,33 @@ export async function POST(request: Request) {
       )
     }
 
+    // Fiyatlar SUNUCUDA: hazır ürünler Sanity fiyatından (indirim dahil),
+    // custom tasarımlar Supabase'deki tasarım kaydının parçalarından +
+    // Donanım Tahsisi (taban + IoT) ücretinden. Bilinmeyen/pasif/hizmet dışı
+    // kalemler ve sicille eşleşmeyen tasarımlar burada reddedilir.
+    const priced = await resolveCheckoutLines(items, currency, locale, async (ids) => {
+      const admin = createSupabaseAdminClient() as any
+      const { data, error } = await admin
+        .from('custom_designs')
+        .select('id, collection_key, design_ref, design_data')
+        .in('id', ids)
+      if (error) throw error
+      return (data ?? []) as DesignRow[]
+    })
+    if (!priced.ok) {
+      return NextResponse.json({ error: priced.reason }, { status: 409 })
+    }
+    const lines = priced.lines
+
     // Stok kontrolü — SADECE Custom Registry (type: 'custom') kalemleri için.
     // Bağlı olduğu Drop'un "Planlanan Satış Adedi"ni doldurmuş sepet
     // kalemleri varsa, sipariş burada (ödeme adımına hiç gitmeden) reddedilir.
     // Konfigüratör ekranı kendisi kapanmaz — sadece bu checkout adımında
-    // engellenir (bkz. sanity-fulfillment.ts).
-    for (const item of items) {
-      if (item.type === 'custom' && item.customDesign?.collectionKey) {
-        const capacity = await checkCustomDesignCapacity(item.customDesign.collectionKey)
+    // engellenir (bkz. sanity-fulfillment.ts). Koleksiyon anahtarı istemciden
+    // değil, Supabase'deki tasarım kaydından gelir.
+    for (const line of lines) {
+      if (line.type === 'custom' && line.collectionKey) {
+        const capacity = await checkCustomDesignCapacity(line.collectionKey)
         if (!capacity.ok) {
           return NextResponse.json({ error: capacity.reason }, { status: 409 })
         }
@@ -62,7 +91,7 @@ export async function POST(request: Request) {
     // Hazır ürünler: hâlâ satın alınabilir mi (hizmet dışı / sahipli değil)
     // ve Daimi Envanter adetleri stoğu aşıyor mu? Bkz. sanity-fulfillment.ts.
     const availability = await checkProductAvailability(
-      items.filter((i) => i.type === 'product').map((i) => ({ id: i.id, quantity: i.quantity }))
+      lines.filter((l) => l.type === 'product').map((l) => ({ id: l.sanityProductId!, quantity: l.quantity }))
     )
     if (!availability.ok) {
       return NextResponse.json({ error: availability.reason }, { status: 409 })
@@ -82,13 +111,8 @@ export async function POST(request: Request) {
       )
     }
 
-    // Fiyatları en küçük para birimine çevir (kuruş/cent) — ondalık hata riskini önler
-    const toMinorUnit = (amount: number) => Math.round(amount * 100)
-
-    const subtotalMinor = items.reduce((sum, item) => {
-      const unitPrice = currency === 'TRY' ? item.priceTRY : item.priceUSD
-      return sum + toMinorUnit(unitPrice) * item.quantity
-    }, 0)
+    // Tutarlar en küçük para biriminde (kuruş/cent), sunucu fiyatından.
+    const subtotalMinor = lines.reduce((sum, line) => sum + line.unitMinor * line.quantity, 0)
 
     const vatMinor = 0 // KDV, ürün fiyatına zaten dahil — burada ayrıca eklenmiyor
     const shippingMinor = 0 // şimdilik ücretsiz kargo — ileride kurala bağlanabilir
@@ -127,14 +151,14 @@ export async function POST(request: Request) {
       bureauCreditsUsed: creditsUsedMinor / 100,
       locale,
       shippingInfo,
-      items: items.map((item) => ({
-        itemType: item.type,
-        sanityProductId: item.type === 'product' ? item.id : undefined,
-        registryNo: item.registryNo,
-        productName: item.name[currency === 'TRY' ? 'tr' : 'en'],
-        unitPrice: toMinorUnit(currency === 'TRY' ? item.priceTRY : item.priceUSD),
-        quantity: item.quantity,
-        customDesignId: item.type === 'custom' ? item.id.replace('custom-', '') : undefined,
+      items: lines.map((line) => ({
+        itemType: line.type,
+        sanityProductId: line.sanityProductId,
+        registryNo: line.registryNo,
+        productName: line.name,
+        unitPrice: line.unitMinor,
+        quantity: line.quantity,
+        customDesignId: line.customDesignId,
       })),
     })
 
@@ -145,10 +169,10 @@ export async function POST(request: Request) {
     // PayTR basket formatı [isim, birim_fiyat, adet] — iyzico'dan farklı
     // olarak quantity AYRI bir alan, fiyatı adetle çarpıp tek satıra
     // sıkıştırmaya gerek yok.
-    const basket: Array<{ name: string; price: string; quantity: number }> = items.map((item) => ({
-      name: item.name[locale],
-      price: (toMinorUnit(currency === 'TRY' ? item.priceTRY : item.priceUSD) / 100).toFixed(2),
-      quantity: item.quantity,
+    const basket: Array<{ name: string; price: string; quantity: number }> = lines.map((line) => ({
+      name: line.name,
+      price: (line.unitMinor / 100).toFixed(2),
+      quantity: line.quantity,
     }))
 
     // payment_amount = GERÇEK tahsil edilecek tutar (kredi indirimi sonrası

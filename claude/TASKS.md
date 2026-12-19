@@ -39,8 +39,11 @@
       adlarıyla ("Gövde — Kırmızı") okunduğunu kontrol edin (şu an satırlar
       slotType 'body' olarak kaydediliyor).
 
-- [ ] **Güvenlik:** `/api/checkout` fiyatları istemciden alıyor; sunucuda
-      Sanity fiyatından yeniden hesaplayın (bkz. `CURRENT_STATUS.md` #3).
+- [x] **Güvenlik:** `/api/checkout` fiyatları artık sunucuda Sanity'den
+      hesaplıyor (`src/lib/checkout/pricing.ts`, 2026-12-19; bkz.
+      `CURRENT_STATUS.md` #3).
+- [ ] Sınırlı Tahsis ürünleri ve custom tasarımlar için sepette/checkout'ta
+      adeti 1 ile sınırlamayı değerlendirin (şu an 1–99 serbest).
 
 - [ ] Elle uygulanan tüm Supabase değişikliklerini (order_documents,
       certificate_no, order_status.received, orders.locale/tracking_number/

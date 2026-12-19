@@ -123,7 +123,8 @@ interface HardwareFees {
 }
 
 // Sanity'de bir koleksiyonun ücret alanları boşsa (henüz doldurulmadıysa)
-// kullanılacak varsayılanlar.
+// kullanılacak varsayılanlar. DİKKAT: sunucu fiyatı (src/lib/checkout/pricing.ts)
+// bu değerlerin ve getTotalPrice kuralının AYNISINI kullanır — birlikte değiştirin.
 const DEFAULT_HARDWARE_FEES: HardwareFees = {
   baseTRY: 1600,
   baseUSD: 40,

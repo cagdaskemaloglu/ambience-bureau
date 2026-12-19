@@ -5,8 +5,8 @@
 > Tarih damgası olmayan bir CURRENT_STATUS.md hızla yanıltıcı hale gelir;
 > güncellediğinizde en üstteki tarihi de güncelleyin.
 
-**Son güncelleme:** 2026-11-21 (`96f72e4` — "Light Mode Drop Card and
-Sorting Priority" commit'i itibarıyla).
+**Son güncelleme:** 2026-12-19 (checkout fiyatlarının sunucuda
+hesaplanması itibarıyla).
 
 ---
 
@@ -101,12 +101,26 @@ App Store QR'ı artık linkten üretiliyor. Google Play QR'ı hâlâ
 `README.txt` var). Eklenene kadar Ürün Kartı arka yüzünde `[ QR ]`
 placeholder'ı görünür.
 
-### 3. Checkout fiyatları istemciden geliyor
-`/api/checkout`, kalem fiyatlarını (`priceTRY`/`priceUSD`) sepetten
-(tarayıcıdan) olduğu gibi alıyor; sunucuda Sanity fiyatıyla
-karşılaştırılmıyor. Kötü niyetli biri isteği değiştirip düşük fiyatla
-ödeme başlatabilir. Sunucuda ürün fiyatını Sanity'den yeniden okuyup
-hesaplamak gerekiyor (custom tasarımlar için de parça fiyatlarından).
+### 3. ✅ ÇÖZÜLDÜ (2026-12-19) — Checkout fiyatları artık sunucuda
+`/api/checkout` istemciden yalnızca kalem `id`/`type`/`quantity` alır;
+fiyat, ad, registry no ve para birimi yok sayılır. Hesap
+`src/lib/checkout/pricing.ts`'te: hazır ürün → Sanity fiyatı
+(`getCartPricing`, indirim dahil; pasif/hizmet dışı/sahipli/bilinmeyen →
+409); custom tasarım → Supabase `custom_designs.design_data` parçaları +
+güncel Sanity parça/malzeme fiyatları + sabit parçalar + Donanım Tahsisi
+(taban + `iotEnabled !== false` ise IoT; drop ücreti koleksiyonunkini ezer,
+boşsa `DEFAULT_HARDWARE_FEES`). Tasarım güncel parça siciliyle eşleşmezse
+(yabancı/silinmiş parça, eksik zorunlu slot, model eşleşmesi yok) 409.
+Para birimi dile kilitli (tr→TRY, en→USD). Kalan küçük notlar:
+- Sepet ekranı hâlâ istemcideki fiyatı gösterir; Sanity'de fiyat değiştiyse
+  müşteri PayTR ekranında yeni (sunucu) tutarı görür, ayrı bir "fiyat
+  değişti" uyarısı yok.
+- `getModelStandingCards()` kart fiyatında donanım ücretini drop ezmesi ve
+  varsayılan olmadan (`collection->hardwareBaseFee*`) okuyor; sunucu
+  konfigüratör kuralını kullanır. Ücretler Sanity'de dolu olduğu sürece
+  aynı (2026-12-19'da tüm model kartları birebir eşleşti).
+- Adet sınırı yok (1–99): Sınırlı Tahsis ürünleri/custom tasarımlar için
+  sepette adet artırılabiliyor; sunucu adet × birim fiyat tahsil eder.
 
 ### 3b. Daimi Envanter ürünleri henüz girilmedi
 Kod hazır (`saleMode: standing`, sınıflar, stok); Sanity'de henüz hiç

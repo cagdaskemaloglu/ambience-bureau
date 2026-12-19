@@ -280,6 +280,13 @@ Sunucu tarafı yazma işlemleri için `src/lib/sanity.ts` → `sanityAdminClient
 ```
 1. Müşteri sepete ürün/custom tasarım ekler (Zustand cart store, localStorage)
 2. /checkout -> CheckoutForm.tsx -> POST /api/checkout
+   - Fiyatlar SUNUCUDA hesaplanır (src/lib/checkout/pricing.ts →
+     resolveCheckoutLines): istemciden sadece id/type/quantity alınır;
+     hazır ürün Sanity fiyatı (indirim dahil), custom tasarım Supabase
+     design_data parçaları + Sanity parça/malzeme fiyatı + sabit parçalar
+     + Donanım Tahsisi (taban + IoT). Para birimi locale'e kilitli.
+     Konfigüratörün fiyat kuralı (getTotalPrice) değişirse burayı da
+     güncelleyin.
    - Custom kalemler için checkCustomDesignCapacity(): koleksiyonun bağlı
      olduğu drop'un plannedQuantity'si dolduysa sipariş "stok tükendi"
      hatasıyla REDDEDİLİR (konfigüratör açık kalır, sadece ödeme engellenir)
