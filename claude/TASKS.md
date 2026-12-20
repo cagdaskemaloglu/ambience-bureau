@@ -24,8 +24,9 @@
       (CLAUDE.md §11). Eski `public/parts/stl` kopyaları yedek olarak duruyor.
 - [ ] **Part ID'lerin düzeltilmesi (kullanıcı yapıyor).** 138 parçadan 123'ü
       kurala uymuyor (`scripts/check-part-ids.mjs`). Lambalarda kullanılanlar
-      AYNEN rapordaki ada çevrilmeli (ör. `base01.helical` → `base01helical`,
-      `taban-01` → `base01`, `govde-01` → `body02`, `head-01` → `head01`).
+      AYNEN rapordaki ada çevrilmeli: `taban-01` → `base01`, `govde-01` → `body02`,
+      `head-01` → `head01` (20 Ara 2026: yalnızca extruded akıllı üretimde; helical/orbital
+      askıda — diğer ID'ler yalnızca uyarı verir, kaydı engellemez).
       Eski sipariş/taslak kayıtlarındaki `design_data.parts[].partId` metin
       olarak eski ID'de kalır (yalnızca görüntüde).
 - [ ] **Daimi Envanter ürünlerinin envanter kodu düzeni.** `ENV-S-012`

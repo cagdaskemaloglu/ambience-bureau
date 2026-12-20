@@ -796,7 +796,7 @@ tek programatik bağı **STL dosyaları**:
   Lamp Part → `catalog/<partId>.stl`; bu adres (`catalog/[file]/route.ts`)
   Sanity CDN'deki dosyaya 302 ile yönlenir. Sanity'ye ulaşılamazsa manifest
   yalnızca eski kopyalarla döner.
-- Eski kopyalar (`public/parts/stl/extrudedCollection/`, `helicalCollection/`
+- Eski kopyalar (`public/parts/stl/extrudedCollection/`; helical 20 Ara 2026'da kaldırıldı
   + kökte birkaç dosya; listesi `src/lib/stlRepoManifest.json`,
   `scripts/generate-stl-manifest.js`) Sanity'de olmayan anahtarlar için yedek —
   **silinmemeli / yeniden adlandırılmamalı**. Yeni parça yalnızca Sanity'ye yüklenir;

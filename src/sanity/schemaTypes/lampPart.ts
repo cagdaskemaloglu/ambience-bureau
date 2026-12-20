@@ -34,12 +34,19 @@ export const lampPartSchema = defineType({
       title: 'Part ID',
       description:
         'Benzersiz ID — akıllı lambaya yazılan parça anahtarı ve uygulamanın indirdiği STL adı da budur. ' +
-        'Yalnızca harf (Türkçe karakter olmadan), rakam ve _ ; en çok 17 karakter; "_1" gibi bitemez. Örn: "body02helical". ' +
+        'Yalnızca harf (Türkçe karakter olmadan), rakam ve _ ; en çok 17 karakter; "_1" gibi bitemez. Örn: "body02". ' +
         'Kullanımdaki bir parçanın ID\'sini değiştirmek, o parçayı kullanan lambaların modelini bozar.',
       type: 'slug',
       options: { source: 'partId', maxLength: PART_ID_MAX_LEN, slugify: (input: string) => suggestPartId(input) },
-      validation: (R) =>
-        R.required().custom((value: { current?: string } | undefined) => partIdProblem(value?.current) ?? true),
+      // Kurala uymayan ID kayda engel DEĞİL (uyarı): yalnızca akıllı lambada kullanılan parçalar
+      // için zorunlu — uymayan parça uygulamanın STL kataloğuna girmez (partsCatalog.server.ts).
+      validation: (R) => [
+        R.required(),
+        R.custom((value: { current?: string } | undefined) => {
+          const p = partIdProblem(value?.current)
+          return p ? `Akıllı lambada kullanılamaz: ${p}` : true
+        }).warning(),
+      ],
     }),
 
     localizedStringField({ name: 'name', title: 'Part Name', required: true }),

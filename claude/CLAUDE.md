@@ -107,7 +107,7 @@ Bu manifest artık **Sanity'den canlı üretiliyor**
 `/parts/stl/catalog/<partId>.stl` → Sanity CDN'e 302 (`catalog/[file]/route.ts`,
 `src/lib/partsCatalog.server.ts`). Yeni parça için STL'i **yalnızca Sanity'ye**
 yüklemek yeterli — `public/parts/stl`'e kopyalamayın.
-- **Part ID kuralı** (`src/lib/partKey.ts`, Studio'da doğrulama): yalnızca
+- **Part ID kuralı** (`src/lib/partKey.ts`, Studio'da UYARI — kaydı engellemez; uymayan parça kataloğa girmez): yalnızca
   `[A-Za-z0-9_]`, ≤17 karakter, `_<rakam>` ile bitemez. Part ID akıllı lambaya
   yazılan anahtardır (firmware sınırı: anahtar ≤20 karakter, `_N` örnek soneki dahil).
   **Kullanımdaki bir parçanın Part ID'sini değiştirmek o lambaların modelini bozar.**
