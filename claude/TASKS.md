@@ -22,6 +22,11 @@
 - [x] **STL'lerin iki kopyası** — 20 Ara 2026: tek kaynak Sanity. Uygulamanın
       manifest'i Sanity'den canlı üretiliyor, STL'ler Sanity CDN'e yönleniyor
       (CLAUDE.md §11). Eski `public/parts/stl` kopyaları yedek olarak duruyor.
+- [x] **Helical + orbital kaldırıldı (20 Ara 2026).** Koleksiyonlar askıda; akıllı seri üretim
+      yalnızca extruded conduit. Sanity'den 23 belge silindi (13 helical parça, 6 Helical Nodes +
+      1 Orbital ürünü, 1 drop, `helical_nodes` + `orbital_regulation` koleksiyonları); yedek
+      yerelde `backups/sanity-helical-orbital-2026-12-20.json` (git dışı). Bu ürünlere bağlı test
+      siparişleri (TAB-2026-032FC, 5DC64 …) ürün görselini/özelliklerini artık göstermez.
 - [ ] **Part ID'lerin düzeltilmesi (kullanıcı yapıyor).** 138 parçadan 123'ü
       kurala uymuyor (`scripts/check-part-ids.mjs`). Lambalarda kullanılanlar
       AYNEN rapordaki ada çevrilmeli: `taban-01` → `base01`, `govde-01` → `body02`,

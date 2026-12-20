@@ -38,3 +38,6 @@ next-env.d.ts
 
 # sanity
 /studio/node_modules
+
+# Sanity silme öncesi yedekleri (yerel; içinde içerik var)
+/backups/
