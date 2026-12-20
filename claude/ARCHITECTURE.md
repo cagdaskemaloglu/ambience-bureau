@@ -790,13 +790,20 @@ tek programatik bağı **STL dosyaları**:
 
 - Uygulama (`services/stlCache.ts`) parça modellerini şu sırayla arar:
   uygulama paketi → cihaz diski cache'i → **`https://www.ambiencebureau.com/parts/stl`**.
-- Sitedeki `public/parts/stl/manifest.json` (`{ folders, files: {key →
-  klasör/dosya} }`) anahtar → dosya eşlemesini verir; `scripts/generate-stl-manifest.js`
-  ile üretilir. Klasörler: `extrudedCollection/`, `helicalCollection/` +
-  kökte birkaç eski dosya.
-- Bu yüzden **`public/parts/stl/` silinmemeli / yeniden adlandırılmamalı**;
-  yeni bir parça eklendiğinde STL'i buraya koyup manifest'i yeniden
-  üretmek gerekir. Konfigüratör ise bu klasörü kullanmıyor, Sanity
-  CDN'den okuyor — aynı parçanın iki kopyası var.
+- `/parts/stl/manifest.json` (`{ folders, files: {key → klasör/dosya} }`)
+  **Sanity'den canlı üretilir** (`src/app/parts/stl/manifest.json/route.ts`,
+  `revalidate = 300`): kurala uyan Part ID'li ve STL dosyalı her yayınlanmış
+  Lamp Part → `catalog/<partId>.stl`; bu adres (`catalog/[file]/route.ts`)
+  Sanity CDN'deki dosyaya 302 ile yönlenir. Sanity'ye ulaşılamazsa manifest
+  yalnızca eski kopyalarla döner.
+- Eski kopyalar (`public/parts/stl/extrudedCollection/`, `helicalCollection/`
+  + kökte birkaç dosya; listesi `src/lib/stlRepoManifest.json`,
+  `scripts/generate-stl-manifest.js`) Sanity'de olmayan anahtarlar için yedek —
+  **silinmemeli / yeniden adlandırılmamalı**. Yeni parça yalnızca Sanity'ye yüklenir;
+  konfigüratör ve uygulama artık aynı dosyayı kullanır.
+- Part ID = lambaya yazılan parça anahtarı (`src/lib/partKey.ts`):
+  `[A-Za-z0-9_]`, ≤17 karakter, `_<rakam>` ile bitemez. Uyumsuz ID'ler kataloğa
+  girmez; `scripts/check-part-ids.mjs` düzeltilecekleri ve lambaların bugün
+  kullandığı adları (dosya sha1 eşleşmesiyle) listeler.
 - Uygulamanın "müşterinin satın aldığı tasarımı otomatik öğrenmesi"
   için bir API hâlâ yok (bkz. `TASKS.md`).

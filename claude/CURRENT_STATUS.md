@@ -131,14 +131,15 @@ olmadıklarını da kontrol edin — `GITHUB_*` yoksa spin-frame'ler sessizce
 üretilmez.
 
 ### 6. Mobil uygulama <-> web sitesi arasında programatik bağlantı (kısmi)
-- **Var olan:** uygulama STL dosyalarını sitenin `public/parts/stl/`
-  klasöründen (`manifest.json` ile) indiriyor. Bu klasör silinmemeli.
+- **Var olan:** uygulama STL dosyalarını `/parts/stl/manifest.json` ile
+  indiriyor; manifest Sanity'den canlı üretiliyor, STL'ler Sanity CDN'e
+  yönleniyor (20 Ara 2026). Eski `public/parts/stl/` kopyaları yedek; silinmemeli.
 - **Olmayan:** "bu müşterinin satın aldığı tam tasarım hangi parça+malzeme
   kombinasyonu" sorusuna cevap veren bir API. `custom_designs.design_data`
   ve artık Sanity'deki `owned` ürünlerin `configuratorParts` alanı doğru
   veri kaynakları olurdu ama dışarıya sunulmuyor.
-- STL'ler iki yerde tutuluyor (Sanity CDN = konfigüratör, `public/parts/stl`
-  = uygulama); yeni parça eklerken ikisinin de güncellenmesi gerekiyor.
+- STL'ler artık tek yerde (Sanity); yeni parça yalnızca Sanity'ye yüklenir.
+  Koşul: Part ID kurala uymalı (CLAUDE.md §11) — uymayanlar uygulamada görünmez.
 
 ### 7. Admin panel yetkilendirmesi basit
 `/api/admin/*` route'ları `x-admin-secret` header'ını `ADMIN_API_SECRET`

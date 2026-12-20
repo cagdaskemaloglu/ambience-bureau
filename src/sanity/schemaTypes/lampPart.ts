@@ -1,5 +1,6 @@
 import { defineField, defineType, defineArrayMember } from 'sanity'
 import { localizedStringField } from './localeHelper'
+import { PART_ID_MAX_LEN, partIdProblem, suggestPartId } from '../../lib/partKey'
 
 // Montajlı Model (lampModel) içinde kullanılan parçalarda Slot Type ve
 // Collections zorunlu değildir — parça modele, model koleksiyona bağlıdır.
@@ -31,10 +32,14 @@ export const lampPartSchema = defineType({
     defineField({
       name: 'partId',
       title: 'Part ID',
-      description: 'Kod içinde referans için benzersiz ID. Örn: "totem-base-concrete"',
+      description:
+        'Benzersiz ID — akıllı lambaya yazılan parça anahtarı ve uygulamanın indirdiği STL adı da budur. ' +
+        'Yalnızca harf (Türkçe karakter olmadan), rakam ve _ ; en çok 17 karakter; "_1" gibi bitemez. Örn: "body02helical". ' +
+        'Kullanımdaki bir parçanın ID\'sini değiştirmek, o parçayı kullanan lambaların modelini bozar.',
       type: 'slug',
-      options: { source: 'partId', maxLength: 96 },
-      validation: (R) => R.required(),
+      options: { source: 'partId', maxLength: PART_ID_MAX_LEN, slugify: (input: string) => suggestPartId(input) },
+      validation: (R) =>
+        R.required().custom((value: { current?: string } | undefined) => partIdProblem(value?.current) ?? true),
     }),
 
     localizedStringField({ name: 'name', title: 'Part Name', required: true }),
@@ -113,7 +118,14 @@ export const lampPartSchema = defineType({
       description: 'Sanity asset olarak yüklenen 3D model dosyası',
       type: 'file',
       options: { accept: '.stl,.glb,.gltf' },
-      validation: (R) => R.required(),
+      // Mobil uygulama yalnızca STL okur: GLB/GLTF yalnızca sitede görünür, lambanın 3D modelinde çıkmaz.
+      validation: (R) => [
+        R.required(),
+        R.custom(async (value: { asset?: { _ref?: string } } | undefined) => {
+          const ref = value?.asset?._ref ?? ''
+          return !ref || ref.endsWith('-stl') ? true : 'STL değil: mobil uygulama bu parçayı 3D modelde gösteremez.'
+        }).warning(),
+      ],
     }),
 
     defineField({

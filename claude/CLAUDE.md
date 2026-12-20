@@ -99,12 +99,25 @@ sunucusu POST eder, hash doğrulanır). `api/checkout/callback` ve
 "OK" dönülmezse PayTR tekrar dener. `orders.iyzico_*` kolonları PayTR
 verisini taşıyor (isimler tarihsel).
 
-### 11. `public/parts/stl/` mobil uygulamanın kullandığı canlı bir kaynak
-Sitenin kodu bu klasörü kullanmıyor ama mobil uygulama (`/Users/cagdas/ESPTest`,
-`services/stlCache.ts`) STL'leri `https://www.ambiencebureau.com/parts/stl/`
-+ `manifest.json` üzerinden indiriyor. **Silme, taşıma, yeniden
-adlandırma.** Yeni STL eklersen `scripts/generate-stl-manifest.js` ile
-manifest'i yeniden üret.
+### 11. Part ID = lamba parça anahtarı; uygulamanın STL kataloğu Sanity'den
+Mobil uygulama (`/Users/cagdas/ESPTest`, `services/stlCache.ts`) STL'leri
+`https://www.ambiencebureau.com/parts/stl/manifest.json` üzerinden indiriyor.
+Bu manifest artık **Sanity'den canlı üretiliyor**
+(`src/app/parts/stl/manifest.json/route.ts`, 5 dk önbellek); STL'ler
+`/parts/stl/catalog/<partId>.stl` → Sanity CDN'e 302 (`catalog/[file]/route.ts`,
+`src/lib/partsCatalog.server.ts`). Yeni parça için STL'i **yalnızca Sanity'ye**
+yüklemek yeterli — `public/parts/stl`'e kopyalamayın.
+- **Part ID kuralı** (`src/lib/partKey.ts`, Studio'da doğrulama): yalnızca
+  `[A-Za-z0-9_]`, ≤17 karakter, `_<rakam>` ile bitemez. Part ID akıllı lambaya
+  yazılan anahtardır (firmware sınırı: anahtar ≤20 karakter, `_N` örnek soneki dahil).
+  **Kullanımdaki bir parçanın Part ID'sini değiştirmek o lambaların modelini bozar.**
+  Rapor: `node --env-file=.env.local scripts/check-part-ids.mjs` (yalnızca okur).
+- `public/parts/stl/` altındaki eski kopyalar Sanity'de olmayan anahtarlar için
+  yedek kalır (`src/lib/stlRepoManifest.json`, `scripts/generate-stl-manifest.js`
+  ile üretilir). **Silme, taşıma, yeniden adlandırma.** Aynı anahtar Sanity'de
+  varsa Sanity kazanır. Uygulama indirdiği STL'i telefonda önbellekler; mevcut bir
+  parçanın STL'ini değiştirmek telefonlara ancak uygulamadaki önbellek klasörü
+  (`models_vN`) artırılınca ulaşır.
 
 ### 12. Header'daki görünmez Büro/Arşiv yer tutucularını silme
 `HeaderStickman.tsx` animasyonu bu iki öğenin konumunu
