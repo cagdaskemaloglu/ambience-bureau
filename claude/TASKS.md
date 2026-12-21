@@ -27,7 +27,10 @@
       1 Orbital ürünü, 1 drop, `helical_nodes` + `orbital_regulation` koleksiyonları); yedek
       yerelde `backups/sanity-helical-orbital-2026-12-20.json` (git dışı). Bu ürünlere bağlı test
       siparişleri (TAB-2026-032FC, 5DC64 …) ürün görselini/özelliklerini artık göstermez.
-- [ ] **Part ID'lerin düzeltilmesi (kullanıcı yapıyor).** 138 parçadan 123'ü
+- [x] **Atölye yazıcısı (21 Ara 2026)** — CLAUDE.md §11a. Kalan: `lamp_units`
+      migration'ı Supabase'de çalıştırılmalı; LED/ses/düğme seçimi siparişe/ürüne
+      eklenecek (müşteri seçimi kararı bekliyor), o zamana kadar yazıcıya elle.
+- [x] **Part ID'lerin düzeltilmesi (20 Ara 2026, extruded üçü yapıldı).** 138 parçadan 123'ü
       kurala uymuyor (`scripts/check-part-ids.mjs`). Lambalarda kullanılanlar
       AYNEN rapordaki ada çevrilmeli: `taban-01` → `base01`, `govde-01` → `body02`,
       `head-01` → `head01` (20 Ara 2026: yalnızca extruded akıllı üretimde; helical/orbital

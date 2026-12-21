@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { canonicalPartId } from '@/lib/partKey'
 import { createSupabaseAdminClient } from '@/lib/supabase/server'
 import { sanityClient } from '@/lib/sanity'
 import { STAGES, STAGE_HOURS, autoStage, stageFromOrder, stageStart, stagesFor, type Stage } from '@/lib/orderStages'
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
       collectionKey: d.collection_key,
       parts: (d.design_data.parts as any[])
         .filter((p) => p?.partId && p?.materialId)
-        .map((p) => ({ slotType: p.slotType, partId: p.partId, materialId: p.materialId })),
+        .map((p) => ({ slotType: p.slotType, partId: canonicalPartId(p.partId), materialId: p.materialId })),
       lightColor: d.design_data.lightColor ?? null,
     }
   } else {

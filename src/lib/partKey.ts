@@ -41,3 +41,19 @@ export function suggestPartId(id: string): string {
   s = s.replace(/_(\d+)$/, '$1') // "_1" ile bitmesin: "kanat_1" → "kanat1"
   return s.slice(0, PART_ID_MAX_LEN).replace(/_+$/, '')
 }
+
+/**
+ * Yeniden adlandırılmış Part ID'ler (eski → yeni). Kayıtlı tasarımlar
+ * (custom_designs.design_data.parts[].partId) ve sepetler eski ID'yi metin
+ * olarak tutar; okurken canonicalPartId() ile yeni ada çevrilir.
+ * 20 Ara 2026: extruded conduit parçaları lamba anahtarına göre adlandırıldı.
+ */
+export const LEGACY_PART_IDS: Record<string, string> = {
+  'taban-01': 'base01',
+  'govde-01': 'body02',
+  'head-01': 'head01',
+}
+
+export function canonicalPartId(id: string): string {
+  return LEGACY_PART_IDS[id] ?? id
+}

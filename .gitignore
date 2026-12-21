@@ -41,3 +41,6 @@ next-env.d.ts
 
 # Sanity silme öncesi yedekleri (yerel; içinde içerik var)
 /backups/
+
+# Atölye yazıcısının yerel kayıtları (seri no + reçete)
+/provisioned/

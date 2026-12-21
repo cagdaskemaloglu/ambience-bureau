@@ -119,6 +119,23 @@ yüklemek yeterli — `public/parts/stl`'e kopyalamayın.
   parçanın STL'ini değiştirmek telefonlara ancak uygulamadaki önbellek klasörü
   (`models_vN`) artırılınca ulaşır.
 
+### 11a. Atölye yazıcısı — siparişi akıllı lambaya yazma
+`npm run provision -- TAB-2026-XXXXX --ip 192.168.1.50` (`scripts/provision.mjs`,
+`ADMIN_API_SECRET` ile; `--site http://localhost:3000` yerelde). Reçete
+`GET /api/admin/provision?order=…` (`src/lib/provision/recipe.ts`): siparişin her
+akıllı lambası (adet kadar) için parça anahtarları (taban → gövdeler → başlık;
+aynı parça tekrarında `_1`, `_2`…) ve Sanity malzemesinden renk/roughness/
+metalness/opaklık (yarı saydam değilse 1). Yazıcı lambanın `/whoami.limits`'ini
+denetler, `/parts/update` + `/parts/materials` yazar, `/whoami` ile doğrular,
+`POST /api/admin/provision` → `lamp_units` (seri no ↔ sipariş, tam reçete; tablo:
+`supabase/migrations/20261220_lamp_units.sql`) ve `provisioned/` yerel kopya;
+`--finish` fabrika sıfırlar (Wi-Fi silinir, parça kaydı kalır). Seçenekler:
+`--item n`, `--design <uuid>` (deneme), `--pin`, `--leds/--mic/--button`
+(siparişte henüz yok), `--dry-run`, `--allow-unpaid`.
+- Kayıtlı tasarımlar parçayı eski Part ID metniyle tutar: yeniden adlandırınca
+  eski→yeni eşlemeyi `LEGACY_PART_IDS`'e (`src/lib/partKey.ts`) ekleyin
+  (reçete + sipariş takibi `canonicalPartId()` ile okur).
+
 ### 12. Header'daki görünmez Büro/Arşiv yer tutucularını silme
 `HeaderStickman.tsx` animasyonu bu iki öğenin konumunu
 (`data-stickman-anchor`) referans alıyor. Linkler Footer'a taşındı ama

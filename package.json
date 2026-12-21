@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "spin-frames": "tsx scripts/generate-spin-frames.ts"
+    "spin-frames": "tsx scripts/generate-spin-frames.ts",
+    "provision": "node --env-file=.env.local scripts/provision.mjs"
   },
   "dependencies": {
     "@portabletext/react": "^3.2.0",
