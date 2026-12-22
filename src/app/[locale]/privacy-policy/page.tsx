@@ -52,10 +52,6 @@ const SECTIONS_EN: LegalSection[] = [
         text: 'Required to discover your ESP32 devices on your network and communicate with them.',
       },
       {
-        label: 'Location permission (Android only):',
-        text: "Android requires location permission to perform Wi-Fi network scans. The App does not record or use your location for any other purpose; this permission is solely a technical requirement imposed by Android.",
-      },
-      {
         label: 'Notifications:',
         text: 'Used to remind you of your scheduled timer/automation rules. All notifications are planned locally on your device.',
       },
@@ -142,10 +138,6 @@ const SECTIONS_TR: LegalSection[] = [
       {
         label: 'Yerel ağ erişimi:',
         text: 'ESP32 cihazlarınızı ağınızda bulabilmek ve onlarla iletişim kurabilmek için gereklidir.',
-      },
-      {
-        label: 'Konum izni (yalnızca Android):',
-        text: "Android işletim sistemi, Wi-Fi ağ taraması yapabilmek için konum izni zorunlu kılar. Uygulama, konumunuzu kaydetmez veya başka bir amaçla kullanmaz; bu izin yalnızca Android'in teknik bir gereksinimidir.",
       },
       {
         label: 'Bildirimler:',
