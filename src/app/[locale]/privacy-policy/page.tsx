@@ -62,6 +62,13 @@ const SECTIONS_EN: LegalSection[] = [
     ],
   },
   {
+    heading: 'Sound Sensor (sound-enabled lamps only)',
+    paragraphs: [
+      "Some lamps include an optional microphone that lets the light react to music and ambient sound. Sound is processed only inside the lamp, in real time; it is never recorded, stored, or sent out of the lamp.",
+      "While the sound meter is open in the App, the lamp sends only numeric values such as sound level and beat timing to your phone over your local network; speech or audio cannot be reconstructed from these values. The App does not use your phone's microphone or request microphone permission. You can turn sound mode off in the App at any time.",
+    ],
+  },
+  {
     heading: 'Sharing Data with Third Parties',
     paragraphs: [
       'The App does not share, sell, or use any user data for advertising purposes with any third party. There are no ads in the App.',
@@ -147,6 +154,13 @@ const SECTIONS_TR: LegalSection[] = [
     ],
   },
   {
+    heading: 'Ses Sensörü (yalnızca ses özellikli lambalar)',
+    paragraphs: [
+      "Bazı lambalarda, ışığın müziğe ve ortam sesine tepki vermesini sağlayan isteğe bağlı bir mikrofon bulunur. Ses yalnızca lambanın içinde, anlık olarak işlenir; kaydedilmez, saklanmaz ve lambanın dışına gönderilmez.",
+      "Uygulamanın ses göstergesi açıkken lamba, yerel ağınız üzerinden telefonunuza yalnızca ses seviyesi ve ritim gibi sayısal değerler iletir; bu değerlerden konuşma veya ses yeniden oluşturulamaz. Uygulama telefonunuzun mikrofonunu kullanmaz ve mikrofon izni istemez. Ses modunu Uygulamadan istediğiniz an kapatabilirsiniz.",
+    ],
+  },
+  {
     heading: 'Üçüncü Taraflarla Veri Paylaşımı',
     paragraphs: [
       'Uygulama, hiçbir kullanıcı verisini üçüncü taraflarla paylaşmaz, satmaz veya reklam amacıyla kullanmaz. Uygulama içinde reklam bulunmaz.',
@@ -199,7 +213,7 @@ export default async function PrivacyPolicyPage({ params }: PageProps) {
       documentRef="DOCUMENT REF: TAB-2026-LGL-01 // CLASSIFICATION: PRIVACY"
       sectionLabel="SECTION 05"
       title={tr ? 'Gizlilik Politikası' : 'Privacy Policy'}
-      lastUpdated={tr ? 'Son güncelleme: Haziran 2026' : 'Last updated: June 2026'}
+      lastUpdated={tr ? 'Son güncelleme: Aralık 2026' : 'Last updated: December 2026'}
       intro={
         tr
           ? 'Ambience Bureau ("Uygulama"), ESP32 tabanlı akıllı LED cihazlarınızı yerel Wi-Fi ağınız üzerinden kontrol etmenizi sağlayan bir mobil uygulamadır. Bu belge, Uygulamanın hangi verileri nasıl işlediğini açıklar.'
