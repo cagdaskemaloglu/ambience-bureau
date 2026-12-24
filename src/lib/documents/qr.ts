@@ -1,12 +1,5 @@
-import fs from 'fs/promises'
-import path from 'path'
 import QRCode from 'qrcode'
-
-// Uygulama App Store'da yayında — artık statik bir görsel beklemek yerine
-// QR kodu doğrudan bu gerçek linkten üretiliyor (dossier QR'ı ile aynı
-// yöntem). Google Play linki henüz yok, o yüzden Google Play QR'ı hâlâ
-// public/documents/google-play-qr.png'den (varsa) okunuyor.
-export const APP_STORE_URL = 'https://apps.apple.com/tr/app/ambience-bureau/id6794577754'
+import { APP_STORE_URL, GOOGLE_PLAY_URL } from '@/lib/storeLinks'
 
 export async function buildDossierQrImgTag(dossierUrl: string): Promise<string> {
   try {
@@ -28,23 +21,12 @@ export async function buildAppStoreQrImgTag(): Promise<string> {
   }
 }
 
-// Google Play linki henüz yok — statik dosya varsa onu kullan, yoksa
-// placeholder'a düş (üretimi bloklamaz).
-const STATIC_ASSETS_DIR = path.join(process.cwd(), 'public', 'documents')
-
-async function readStaticImageAsImgTag(fileName: string, alt: string): Promise<string> {
+export async function buildGooglePlayQrImgTag(): Promise<string> {
   try {
-    const filePath = path.join(STATIC_ASSETS_DIR, fileName)
-    const buffer = await fs.readFile(filePath)
-    const ext = path.extname(fileName).slice(1) || 'png'
-    const base64 = buffer.toString('base64')
-    return `<img src="data:image/${ext};base64,${base64}" alt="${alt}" style="width:82px;height:82px;" />`
-  } catch {
-    // Görsel henüz eklenmedi — placeholder ile devam et.
+    const dataUrl = await QRCode.toDataURL(GOOGLE_PLAY_URL, { margin: 0, width: 164 })
+    return `<img src="${dataUrl}" alt="Google Play QR" style="width:82px;height:82px;" />`
+  } catch (err) {
+    console.error('[documents/qr] Google Play QR üretilemedi:', err)
     return '[ QR ]'
   }
-}
-
-export async function buildGooglePlayQrImgTag(): Promise<string> {
-  return readStaticImageAsImgTag('google-play-qr.png', 'Google Play QR')
 }

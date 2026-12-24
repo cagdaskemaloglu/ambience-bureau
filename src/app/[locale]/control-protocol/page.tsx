@@ -1,3 +1,4 @@
+import { APP_STORE_URL, GOOGLE_PLAY_URL } from '@/lib/storeLinks'
 import { AppShowcase } from '@/components/control-protocol/AppShowcase'
 
 type PageProps = {
@@ -11,7 +12,6 @@ const content = {
     description:
       'Kayıtlı her nesne, tek bir kontrol arayüzüne rapor eder. Aşağıdaki adımları izleyerek nesnenizi sisteme bağlayın.',
     download: 'Uygulamayı İndirin',
-    footnote: 'Uygulama bağlantıları yakında aktif olacaktır.',
     steps: [
       {
         title: 'Uygulamayı İndirin',
@@ -33,7 +33,6 @@ const content = {
     description:
       'Every registered object reports to a single control interface. Follow the steps below to connect your object to the system.',
     download: 'Download the App',
-    footnote: 'App store links will be active soon.',
     steps: [
       {
         title: 'Download the App',
@@ -76,7 +75,7 @@ export default async function ControlProtocolPage({
 
             <div className="flex flex-row items-center justify-center gap-3">
               <a
-                href="https://apps.apple.com/tr/app/ambience-bureau/id6794577754"
+                href={APP_STORE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Download on the App Store"
@@ -86,21 +85,17 @@ export default async function ControlProtocolPage({
                 <img src="/badges/app-store.svg" alt="Download on the App Store" className="h-11 w-auto" />
               </a>
 
-              {/* Play Store henüz yayınlanmadı — footer'daki gibi tıklanınca
-                  yönlendirmeyen görsel yer tutucu. */}
-              <button
-                type="button"
-                aria-label="Google Play"
-                className="block cursor-default p-0 transition-opacity hover:opacity-80"
+              <a
+                href={GOOGLE_PLAY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Get it on Google Play"
+                className="block transition-opacity hover:opacity-80"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/badges/google-play.svg" alt="Get it on Google Play" className="h-11 w-auto" />
-              </button>
+              </a>
             </div>
-
-            <p className="mt-4 text-[10.5px] text-bureau-subtle">
-              {t.footnote}
-            </p>
           </div>
 
           {/* Uygulama içi paneller — sayfanın en üstünde */}

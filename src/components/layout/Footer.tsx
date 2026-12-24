@@ -2,8 +2,7 @@
 
 import { useLocale } from 'next-intl'
 import { Link } from '@/i18n/navigation'
-
-const APP_STORE_URL = 'https://apps.apple.com/tr/app/ambience-bureau/id6794577754'
+import { APP_STORE_URL, GOOGLE_PLAY_URL } from '@/lib/storeLinks'
 
 export function Footer({ className }: { className?: string }) {
   const locale = useLocale()
@@ -33,11 +32,10 @@ export function Footer({ className }: { className?: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/badges/app-store.svg" alt="Download on the App Store" width={96} height={32} className="h-8 w-auto" />
           </a>
-          {/* Play Store — henüz yayınlanmadı: tıklanınca bir yere gitmez (yer tutucu). */}
-          <button type="button" aria-label="Google Play" className="block cursor-default p-0 transition-opacity hover:opacity-80">
+          <a href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer" aria-label="Google Play" className="block transition-opacity hover:opacity-80">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/badges/google-play.svg" alt="Get it on Google Play" width={108} height={32} className="h-8 w-auto" />
-          </button>
+          </a>
         </div>
 
         <nav aria-label={tr ? 'Alt menü' : 'Footer'} className="flex flex-wrap items-center gap-x-6 gap-y-2 max-sm:w-full">

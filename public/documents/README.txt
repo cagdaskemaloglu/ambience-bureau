@@ -1,8 +1,4 @@
-Buraya iki dosya ekle:
-  app-store-qr.png
-  google-play-qr.png
+Buraya dosya eklemek gerekmez.
 
-Kare (ör. 300x300px), şeffaf veya beyaz arkaplan tercih edilir.
-Sistem bu dosyaları otomatik okuyup Ürün Kartı'nın arka yüzüne gömer.
-Dosyalar burada yoksa PDF'te '[ QR ]' placeholder'ı görünmeye devam eder,
-üretim sürecini bozmaz.
+Ürün Kartı'nın arka yüzündeki App Store ve Google Play QR kodları,
+src/lib/storeLinks.ts dosyasındaki mağaza bağlantılarından otomatik üretilir.

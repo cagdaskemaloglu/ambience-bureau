@@ -17,8 +17,8 @@ export interface DocumentTemplateData {
   netWeight: string          // ör. "4.82 KG"
   productImageBlock: string  // <img> tag'i ya da boş bırakma metni (HTML parçası)
   dossierQrImg: string       // <img> tag'i (QR kod, data URL) — dijital ürün kimliği
-  appStoreQrImg: string      // <img> tag'i — statik App Store QR (public/documents/)
-  googlePlayQrImg: string    // <img> tag'i — statik Google Play QR (public/documents/)
+  appStoreQrImg: string      // <img> tag'i — App Store QR (lib/storeLinks)
+  googlePlayQrImg: string    // <img> tag'i — Google Play QR (lib/storeLinks)
 }
 
 export interface OrderDocumentRecord {
