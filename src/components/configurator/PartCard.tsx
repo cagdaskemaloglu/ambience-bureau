@@ -313,6 +313,7 @@ export function PartCard({ inset }: { inset?: { left: number; right: number } })
 /**
  * "Parçaya tıklayın" ipucu: sahnenin altında küçük bir not; ziyaretçi bir
  * parçaya ilk kez tıklayınca kalıcı olarak kaybolur.
+ * Telefonda üst köşeler ad ve düğmelerle dolu: alttaki düğmelerin üstünde durur.
  */
 export function PartHint() {
   const tr = useLocale() === 'tr'
@@ -333,7 +334,7 @@ export function PartHint() {
   }, [focus, seen])
   if (seen) return null
   return (
-    <div className={`pointer-events-none absolute left-1/2 top-3 z-10 ${raised ? 'lg:bottom-[128px]' : 'lg:bottom-[84px]'} lg:top-auto -translate-x-1/2 whitespace-nowrap rounded-full border border-bureau-rule bg-bureau-white/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-bureau-muted backdrop-blur`}>
+    <div className={`pointer-events-none absolute bottom-[56px] left-1/2 z-10 ${raised ? 'lg:bottom-[128px]' : 'lg:bottom-[84px]'} -translate-x-1/2 whitespace-nowrap rounded-full border border-bureau-rule bg-bureau-white/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-bureau-muted backdrop-blur`}>
       <span className="mr-1.5 text-bureau-amber">●</span>
       {touch
         ? tr ? 'Renk ve bilgi için parçaya dokunun' : 'Tap a part for colours and details'
