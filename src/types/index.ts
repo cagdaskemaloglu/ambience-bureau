@@ -232,6 +232,8 @@ export interface LampPart {
   rotationDeg?: { x?: number; y?: number; z?: number } | null
   /** Montajlı modelde: ışık açıkken bu parça parlar. */
   emitsLight?: boolean | null
+  /** Modüler tabanda: boru boyuyla uzar (ör. borunun arkasından inen kablo). */
+  stretchWithPipe?: boolean | null
   /** Varsayılan renk (Sanity "Varsayılan renk"): model seçilince hazır gelir. */
   defaultMaterialId?: string | null
   /** Montajlı modelde tahsis formundaki grup (Taban / Gövde / Başlık). */
@@ -251,10 +253,46 @@ export interface LampModelDef {
   /** Model Görselleri (ilki kartta). */
   images?: string[] | null
   parts: LampPart[]
+  /** Sadece 'modular' koleksiyonda: bu hazır modelin taban/boru/rakor/başlık seçimi. */
+  preset?: ModularPreset | null
 }
 
-/** Koleksiyonun 3D yerleşimi: üst üste istif ya da Blender'daki konum (ortak orijin). */
-export type CollectionLayoutMode = 'stack' | 'assembled' | 'model'
+/** Modül kimlikleri (LampModuleDef.moduleId). */
+export interface ModularPreset {
+  base?: string | null
+  pipe?: string | null
+  fitting?: string | null
+  head?: string | null
+}
+
+export type ModuleKind = 'base' | 'pipe' | 'fitting' | 'head'
+
+/**
+ * Modül (Sanity lampModule): 'modular' koleksiyonda müşterinin seçtiği bir
+ * taban, boru boyu, rakor ya da başlık; bir veya daha çok parçadan oluşur.
+ */
+export interface LampModuleDef {
+  _id: string
+  moduleId: string
+  kind: ModuleKind
+  name: LocalizedString[]
+  images?: string[] | null
+  /** Boru ekseninin modüle değdiği nokta, modülün kendi dosyasında (mm). */
+  joint?: { x?: number; y?: number; z?: number } | null
+  /** Boru ekseni etrafında dönüş (derece): ters yönde çizilmiş modüller için. */
+  yawDeg?: number | null
+  /** Sadece boru: boy (mm). */
+  lengthMm?: number | null
+  /** Sadece başlık: uyan rakorların moduleId'leri (ilki varsayılan). */
+  fittings?: string[] | null
+  parts: LampPart[]
+}
+
+/**
+ * Koleksiyonun 3D yerleşimi: üst üste istif, Blender'daki konum (ortak
+ * orijin), hazır montajlı model ya da modüler (taban + boru + rakor + başlık).
+ */
+export type CollectionLayoutMode = 'stack' | 'assembled' | 'model' | 'modular'
 
 // ── SEO ───────────────────────────────────────────────────
 

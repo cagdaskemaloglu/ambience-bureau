@@ -1,7 +1,16 @@
 import { resolveDropState } from '@/lib/dropSchedule'
 import { getLightClass } from '@/lib/lightClasses'
+import { FIXED_MATERIAL_ID } from '@/lib/modular'
 import { sanityClient } from './sanity'
-import type { LampModelDef, LocalizedString, ProductCard, ProductConfiguratorPart } from '@/types'
+import type {
+  CollectionLayoutMode,
+  LampModelDef,
+  LampModuleDef,
+  LampPart,
+  LocalizedString,
+  ProductCard,
+  ProductConfiguratorPart,
+} from '@/types'
 
 // ── Fragment'lar (tekrar kullanılan GROQ parçaları) ───────
 
@@ -373,6 +382,15 @@ export async function getStandingInventory() {
  * Fiyat = parça taban fiyatları + koleksiyonun donanım taban ücreti
  * ("…'den başlayan"; renk farkları ve IoT hariç).
  */
+// Kartın parçaları: montajlı modelde modelin kendi listesi; modüler
+// koleksiyonda hazır kombinasyonun modülleri (rakor boşsa başlığın ilki).
+const CARD_PARTS = `select(
+  collection->layoutMode == "modular" && defined(preset.head) =>
+    coalesce(preset.base->parts, []) + coalesce(preset.pipe->parts, [])
+    + coalesce(preset.fitting->parts, preset.head->fittings[0]->parts, []) + coalesce(preset.head->parts, []),
+  parts
+)`
+
 export async function getModelStandingCards(): Promise<ProductCard[]> {
   type Raw = ProductCard & {
     defaultParts?: Array<{
@@ -381,6 +399,7 @@ export async function getModelStandingCards(): Promise<ProductCard[]> {
       basePriceUSD?: number | null
       m?: { materialId?: string; priceModifierTRY?: number | null; priceModifierUSD?: number | null } | null
     }> | null
+    pipeParts?: Array<{ partId: string; basePriceTRY?: number | null; basePriceUSD?: number | null }> | null
     fixedTRY?: number | null
     fixedUSD?: number | null
     hwTRY?: number | null
@@ -389,7 +408,7 @@ export async function getModelStandingCards(): Promise<ProductCard[]> {
   }
   const rows: Raw[] = await sanityClient.fetch(
     `*[_type == "lampModel" && active != false && defined(key.current)
-        && collection->layoutMode == "model" && collection->active != false
+        && collection->layoutMode in ["model", "modular"] && collection->active != false
         && count(*[_type == "product" && active != false && linkedModel._ref == ^._id]) == 0
       ] | order(collection->sortOrder asc, sortOrder asc) {
       "_id": "model-" + _id,
@@ -410,7 +429,7 @@ export async function getModelStandingCards(): Promise<ProductCard[]> {
       "modelLink": { "collectionKey": collection->key.current, "modelId": key.current },
       // Varsayılan tasarım: konfigüratörle AYNI kural — her renkli parçanın
       // ilk rengi (tüm renkler modunda sortOrder'a göre ilk malzeme).
-      "defaultParts": parts[@->isFixed != true]->{
+      "defaultParts": ${CARD_PARTS}[@->isFixed != true]->{
         "partId": partId.current,
         basePriceTRY,
         basePriceUSD,
@@ -419,8 +438,11 @@ export async function getModelStandingCards(): Promise<ProductCard[]> {
           materials[0]->
         ){ "materialId": materialId.current, priceModifierTRY, priceModifierUSD }
       },
-      "fixedTRY": math::sum(parts[@->isFixed == true]->basePriceTRY),
-      "fixedUSD": math::sum(parts[@->isFixed == true]->basePriceUSD),
+      // Seçilen boru boyu siparişte yazmalı (rengi sabit olsa da); fiyatı fixed* içinde.
+      "pipeParts": select(collection->layoutMode == "modular" && defined(preset.head) =>
+        preset.pipe->parts[@->isFixed == true]->{ "partId": partId.current, basePriceTRY, basePriceUSD }),
+      "fixedTRY": math::sum(${CARD_PARTS}[@->isFixed == true]->basePriceTRY),
+      "fixedUSD": math::sum(${CARD_PARTS}[@->isFixed == true]->basePriceUSD),
       "hwTRY": collection->hardwareBaseFeeTRY,
       "hwUSD": collection->hardwareBaseFeeUSD
     }`,
@@ -429,7 +451,7 @@ export async function getModelStandingCards(): Promise<ProductCard[]> {
   )
   // Kart fiyatı = varsayılan tasarımın fiyatı (renk farkları dahil, IoT
   // hariç) — "Nesne Talep Et" ile sepete giden tutarla birebir aynı.
-  return rows.map(({ defaultParts, fixedTRY, fixedUSD, hwTRY, hwUSD, imageUrl, ...card }) => {
+  return rows.map(({ defaultParts, pipeParts, fixedTRY, fixedUSD, hwTRY, hwUSD, imageUrl, ...card }) => {
     const parts = (defaultParts ?? [])
       .filter((p) => p.partId && p.m?.materialId)
       .map((p) => ({
@@ -439,6 +461,12 @@ export async function getModelStandingCards(): Promise<ProductCard[]> {
         priceUSD: (p.basePriceUSD ?? 0) + (p.m?.priceModifierUSD ?? 0),
       }))
     const sum = (k: 'priceTRY' | 'priceUSD') => parts.reduce((a, p) => a + p[k], 0)
+    const pipe = (pipeParts ?? []).map((p) => ({
+      partId: p.partId,
+      materialId: FIXED_MATERIAL_ID,
+      priceTRY: p.basePriceTRY ?? 0,
+      priceUSD: p.basePriceUSD ?? 0,
+    }))
     return {
       ...card,
       priceTRY: sum('priceTRY') + (fixedTRY ?? 0) + (hwTRY ?? 0),
@@ -446,7 +474,7 @@ export async function getModelStandingCards(): Promise<ProductCard[]> {
       modelDefault:
         parts.length > 0 && parts.length === (defaultParts ?? []).length
           ? {
-              parts,
+              parts: [...parts, ...pipe],
               fixedTRY: fixedTRY ?? 0,
               fixedUSD: fixedUSD ?? 0,
               hardwareTRY: hwTRY ?? 0,
@@ -522,6 +550,7 @@ const LAMP_PART_PROJECTION = `
   offsetMm,
   rotationDeg,
   emitsLight,
+  stretchWithPipe,
   "defaultMaterialId": defaultMaterial->materialId.current,
   "materials": select(
     ${MATERIALS_ALL_COND} => *[_type == "material" && !(_id in coalesce(^.excludedMaterials[]._ref, []))] | order(sortOrder asc) {${MATERIAL_PROJECTION}},
@@ -549,7 +578,7 @@ export async function getProductPresetDesign(
   const row = await sanityClient.fetch<{ collectionKey: string | null; parts: ProductConfiguratorPart[] | null } | null>(
     `*[_type == "product" && active != false && slug.current == $slug][0]{
       "collectionKey": configuratorCollection->key.current,
-      "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": material->materialId.current }
+      "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": coalesce(material->materialId.current, select(part->isFixed == true => "sabit")) }
     }`,
     { slug },
     { next: { tags: [`product-${slug}`] } }
@@ -567,11 +596,57 @@ export async function getLampModelsByCollection(collectionKey: string): Promise<
         ${LOCALIZED_FIELD('name')},
         "images": images[defined(asset)].asset->url,
         "thumbnail": coalesce(images[defined(asset)][0].asset->url, thumbnail.asset->url),
+        "parts": parts[]->{${LAMP_PART_PROJECTION}},
+        "preset": preset{
+          "base": base->key.current,
+          "pipe": pipe->key.current,
+          "fitting": fitting->key.current,
+          "head": head->key.current
+        }
+      }`,
+    { collectionKey },
+    { next: { tags: [`configurator-${collectionKey}`] } }
+  )
+}
+
+/** "Modüler" koleksiyonun modülleri: taban, boru boyu, rakor, başlık (bkz. lib/modular.ts). */
+export async function getLampModulesByCollection(collectionKey: string): Promise<LampModuleDef[]> {
+  return sanityClient.fetch(
+    `*[_type == "lampModule" && active != false && collection->key.current == $collectionKey]
+      | order(sortOrder asc) {
+        _id,
+        "moduleId": key.current,
+        kind,
+        ${LOCALIZED_FIELD('name')},
+        "images": images[defined(asset)].asset->url,
+        joint,
+        yawDeg,
+        lengthMm,
+        "fittings": fittings[]->key.current,
         "parts": parts[]->{${LAMP_PART_PROJECTION}}
       }`,
     { collectionKey },
     { next: { tags: [`configurator-${collectionKey}`] } }
   )
+}
+
+/**
+ * Konfigüratörün bir koleksiyon için ihtiyaç duyduğu her şey, yerleşimine
+ * göre: slot parçaları, montajlı modeller ya da (modüler) modeller + modüller.
+ */
+export async function getConfiguratorData(
+  collectionKey: string,
+  mode?: CollectionLayoutMode | null
+): Promise<{ parts: LampPart[]; models: LampModelDef[] | null; modules: LampModuleDef[] | null }> {
+  if (mode === 'model') return { parts: [], models: await getLampModelsByCollection(collectionKey), modules: null }
+  if (mode === 'modular') {
+    const [models, modules] = await Promise.all([
+      getLampModelsByCollection(collectionKey),
+      getLampModulesByCollection(collectionKey),
+    ])
+    return { parts: [], models, modules }
+  }
+  return { parts: await getLampPartsByCollection(collectionKey), models: null, modules: null }
 }
 
 export async function getAllLampCollections() {

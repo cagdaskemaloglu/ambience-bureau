@@ -8,6 +8,7 @@ import { MobileSlotPicker } from './MobileSlotPicker'
 import { MaterialPicker } from './MaterialPicker'
 import { ConfigSummary } from './ConfigSummary'
 import { ModelPanel } from './ModelPanel'
+import { ModularPanel } from './ModularPanel'
 import { getLocalizedValue } from '@/lib/sanity'
 
 type Tab = 'base' | 'body' | 'head'
@@ -70,6 +71,7 @@ export function MobileControlPanel({
   // Gövde sayısı sınırları koleksiyona göre Sanity'den gelir (min/max).
   const bodyLimits = useConfiguratorStore((s) => s.bodyLimits)
   const modelMode = useConfiguratorStore((s) => s.layoutMode === 'model')
+  const modular = useConfiguratorStore((s) => !!s.modular)
   const hasBodySlot = bodyLimits.max > 0 && availableParts.some((p) => p.slotType === 'body') // max 0 ya da gövde parçası yok → sekme gizlenir
   const bodyAtMax = body.length >= bodyLimits.max
   const bodyBelowMin = body.length < bodyLimits.min
@@ -108,7 +110,7 @@ export function MobileControlPanel({
       {modelMode ? (
         // Montajlı model (sarkıt/aplik/masa): sekmeler yerine model + parça renkleri.
         <div className="border-b border-bureau-rule px-3 py-2.5">
-          <ModelPanel mobile />
+          {modular ? <ModularPanel compact /> : <ModelPanel mobile />}
         </div>
       ) : (
         <>

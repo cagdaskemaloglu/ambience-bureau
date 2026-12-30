@@ -391,7 +391,7 @@ export const productSchema = defineType({
             const mode = await context
               .getClient({ apiVersion: '2024-01-01' })
               .fetch('*[_id == $id || _id == "drafts." + $id][0].layoutMode', { id: collectionId })
-            if (mode === 'model') return true
+            if (mode === 'model' || mode === 'modular') return true
           }
           if (!entries.some((e) => e.slotType === 'base')) return 'Bir "Base" satırı eklenmeli'
           if (!entries.some((e) => e.slotType === 'head')) return 'Bir "Head" satırı eklenmeli'
@@ -429,7 +429,7 @@ export const productSchema = defineType({
                   // Koleksiyonun slot parçaları + koleksiyondaki Montajlı Modellerin parçaları
                   return {
                     filter:
-                      '$collectionId in collections[]._ref || _id in *[_type == "lampModel" && collection._ref == $collectionId].parts[]._ref',
+                      '$collectionId in collections[]._ref || _id in *[_type in ["lampModel", "lampModule"] && collection._ref == $collectionId].parts[]._ref',
                     params: { collectionId },
                   }
                 },

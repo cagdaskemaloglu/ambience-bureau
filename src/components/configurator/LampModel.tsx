@@ -10,6 +10,7 @@ import { HANG_TOP } from '@/lib/three/hang'
 import { ModelMesh } from './ModelMesh'
 import type { PartDimensions } from './ModelMesh'
 import { useConfiguratorStore, type PartFocus } from '@/lib/store/configurator'
+import type { PartPlacement } from '@/lib/modular'
 import type { LampPart } from '@/types'
 
 interface ResolvedSlot {
@@ -18,6 +19,10 @@ interface ResolvedSlot {
   material: Pick<LampPart['materials'][number], 'color' | 'roughness' | 'metalness' | 'isTranslucent' | 'opacity'>
   /** Sabit parça (ör. kablo): müşteri seçmez, sabit renkli, parlamaz. */
   fixed?: boolean
+  /** Store'daki body dizini (montajlı/modüler modelde renk seçimi buna yazılır). */
+  bodyIndex?: number
+  /** Modüler yerleşimde parçanın sahnedeki yeri. */
+  placement?: PartPlacement
 }
 
 /** Sabit parçalar için malzeme — Sanity'deki sabit renk, mat yüzey. */
@@ -34,13 +39,18 @@ function useResolvedSlots(): ResolvedSlot[] {
   // Montajlı modelde anahtar parçaya özgü: model değişince önceki modelin
   // ölçüleri yeni parçaya karışmasın.
   const modelMode = useConfiguratorStore((s) => s.layoutMode === 'model')
+  // Modülerde anahtar SADECE parçaya bağlı: taban değişince dizinler kaysa da
+  // başlığın parçaları yerinde kalır (yeniden yüklenmez, titremez).
+  const modular = useConfiguratorStore((s) => !!s.modular)
+  const placements = useConfiguratorStore((s) => s.placements)
 
   return useMemo(() => {
     const slots: ResolvedSlot[] = []
 
     function resolve(
       key: string,
-      selection: { partId: string | null; materialId: string | null }
+      selection: { partId: string | null; materialId: string | null },
+      bodyIndex?: number
     ) {
       if (!selection.partId) return
       const part = availableParts.find((p) => p.partId === selection.partId)
@@ -48,7 +58,7 @@ function useResolvedSlots(): ResolvedSlot[] {
       const material =
         part.materials.find((m) => m.materialId === selection.materialId) ?? part.materials[0]
       if (!material) return
-      slots.push({ key, part, material })
+      slots.push({ key, part, material, bodyIndex, placement: placements[part.partId] })
     }
 
     // Sabit parçalar kendi slot türlerinin önüne eklenir (üst üste
@@ -57,18 +67,20 @@ function useResolvedSlots(): ResolvedSlot[] {
     const addFixed = (slotType: LampPart['slotType']) => {
       fixedParts
         .filter((p) => p.slotType === slotType)
-        .forEach((part) => slots.push({ key: `fixed-${part.partId}`, part, material: fixedMaterial(part), fixed: true }))
+        .forEach((part) => slots.push({ key: `fixed-${part.partId}`, part, material: fixedMaterial(part), fixed: true, placement: placements[part.partId] }))
     }
 
     addFixed('base')
     resolve('base', base)
     addFixed('body')
-    body.forEach((slot, idx) => resolve(modelMode ? `body-${idx}-${slot.partId}` : `body-${idx}`, slot))
+    body.forEach((slot, idx) =>
+      resolve(modular ? `part-${slot.partId}` : modelMode ? `body-${idx}-${slot.partId}` : `body-${idx}`, slot, idx)
+    )
     addFixed('head')
     resolve('head', head)
 
     return slots
-  }, [availableParts, fixedParts, base, body, head, modelMode])
+  }, [availableParts, fixedParts, base, body, head, modelMode, modular, placements])
 }
 
 /**
@@ -159,6 +171,40 @@ function getDisplayDimensions(
 }
 
 /**
+ * Modüler yerleşimde parçanın dönüşümü (mm, borunun alt ucu orijinde).
+ * rigid: modülün boru noktası eksene oturtulur, gerekirse eksen etrafında
+ * döner; parçanın Sanity'deki ofset/rotasyonu kendi dosyasında uygulanır.
+ * run: alt ucu tabanda sabit kalıp üst ucu borunun tepesine uzar.
+ * pipe: ölçülen boru, ekseni orijine alınıp istenen boya getirilir.
+ */
+function placementMatrix(part: LampPart, pl: PartPlacement, d: PartDimensions | undefined): THREE.Matrix4 {
+  if (pl.kind === 'pipe') {
+    if (!d || d.height <= 0) return new THREE.Matrix4()
+    return new THREE.Matrix4()
+      .makeScale(1, pl.lengthMm / d.height, 1)
+      .multiply(new THREE.Matrix4().makeTranslation(-(d.minX + d.maxX) / 2, -d.minY, -(d.minZ + d.maxZ) / 2))
+  }
+  const deg = (v?: number) => ((v ?? 0) * Math.PI) / 180
+  if (pl.kind === 'run') {
+    if (!d || d.height <= 0) return new THREE.Matrix4()
+    const from = d.minY - pl.joint[1]
+    return new THREE.Matrix4()
+      .makeRotationY(deg(pl.yawDeg))
+      .multiply(new THREE.Matrix4().makeTranslation(-pl.joint[0], from, -pl.joint[2]))
+      .multiply(new THREE.Matrix4().makeScale(1, Math.max(0.01, (pl.lengthMm - from) / d.height), 1))
+      .multiply(new THREE.Matrix4().makeTranslation(0, -d.minY, 0))
+  }
+  const o = part.offsetMm
+  const r = part.rotationDeg
+  return new THREE.Matrix4()
+    .makeTranslation(0, pl.y, 0)
+    .multiply(new THREE.Matrix4().makeRotationY(deg(pl.yawDeg)))
+    .multiply(new THREE.Matrix4().makeTranslation(-pl.joint[0], -pl.joint[1], -pl.joint[2]))
+    .multiply(new THREE.Matrix4().makeTranslation(o?.x ?? 0, o?.y ?? 0, o?.z ?? 0))
+    .multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(deg(r?.x), deg(r?.y), deg(r?.z))))
+}
+
+/**
  * Seçili parçanın sağ kenarındaki görünmez nokta: her karede ekrana
  * izdüşürülür, bilgi kartı bu noktanın yanında durur (bkz. PartCard).
  */
@@ -245,6 +291,18 @@ export function LampModel() {
     const deg = (v?: number) => ((v ?? 0) * Math.PI) / 180
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity
     const items = slots.map((slot) => {
+      if (slot.placement) {
+        const d = dims[slot.key]
+        const matrix = placementMatrix(slot.part, slot.placement, d)
+        const box = d ? new THREE.Box3(new THREE.Vector3(d.minX, d.minY, d.minZ), new THREE.Vector3(d.maxX, d.maxY, d.maxZ)).applyMatrix4(matrix) : null
+        if (box) {
+          minX = Math.min(minX, box.min.x); maxX = Math.max(maxX, box.max.x)
+          minY = Math.min(minY, box.min.y); maxY = Math.max(maxY, box.max.y)
+          minZ = Math.min(minZ, box.min.z); maxZ = Math.max(maxZ, box.max.z)
+        }
+        const position: [number, number, number] = [0, 0, 0]
+        return { ...slot, position, rotation: undefined, centered: false, matrix, box }
+      }
       const o = slot.part.offsetMm
       const r = slot.part.rotationDeg
       const position: [number, number, number] = [o?.x ?? 0, o?.y ?? 0, o?.z ?? 0]
@@ -364,11 +422,6 @@ export function LampModel() {
     if (!still || still.part.partId !== focus.partId) setFocus(null)
   }, [focus, layout.items, setFocus])
 
-  const bodyIndexOf = (key: string) => {
-    const m = /^body-(\d+)/.exec(key)
-    return m ? Number(m[1]) : null
-  }
-
   if (layout.items.length === 0) return null
 
   return (
@@ -377,13 +430,13 @@ export function LampModel() {
         // Işık mekanizması başlıkta: seçilen başlık parlar; sabit parçalar parlamaz.
         // Montajlı modelde ise Studio'da "Işık yayar" işaretli parça parlar.
         const isHead = modelMode ? !!item.part.emitsLight && !item.fixed : item.key === 'head'
-        const bi = modelMode && !item.fixed ? bodyIndexOf(item.key) : null
+        const bi = modelMode && !item.fixed ? (item.bodyIndex ?? null) : null
         // Düzenlenen parça: kenarları tel kafes çizgisiyle belirip söner.
         const lit = bi !== null && (highlightAll || bi === activePart)
         const slotOf = (): PartFocus['slot'] => (item.key === 'base' ? 'base' : item.key === 'head' ? 'head' : item.part.slotType)
-        const bodyIdx = item.fixed ? undefined : bodyIndexOf(item.key) ?? undefined
+        const bodyIdx = item.fixed ? undefined : item.bodyIndex
         const focused = focus?.key === item.key
-        return (
+        const mesh = (
           <SlotMesh
             key={item.key}
             item={item}
@@ -411,11 +464,23 @@ export function LampModel() {
             }
           />
         )
+        // Ölçülene kadar gizli: boru yanlış boyda bir an görünmesin.
+        return 'matrix' in item ? (
+          <group key={item.key} matrixAutoUpdate={false} matrix={item.matrix} visible={!!item.box}>
+            {mesh}
+          </group>
+        ) : (
+          mesh
+        )
       })}
       {pickable && focus && (() => {
         const it = layout.items.find((i) => i.key === focus.key)
         if (!it) return null
         const d = dims[it.key]
+        if ('box' in it && it.box) {
+          const c = it.box.getCenter(new THREE.Vector3())
+          return <FocusAnchor key={it.key} right={[it.box.max.x, c.y, c.z]} left={[it.box.min.x, c.y, c.z]} />
+        }
         const hw = d ? (d.maxX - d.minX) / 2 : FALLBACK_HALF_WIDTH
         const cx = it.centered ? it.position[0] : it.position[0] + (d ? (d.minX + d.maxX) / 2 : 0)
         const cy = it.centered ? it.position[1] : it.position[1] + (d ? (d.minY + d.maxY) / 2 : 0)

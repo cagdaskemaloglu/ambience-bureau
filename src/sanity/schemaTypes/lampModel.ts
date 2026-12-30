@@ -53,6 +53,26 @@ export const lampModelSchema = defineType({
       validation: (R) => R.required().min(1),
     }),
 
+    // Modüler koleksiyonda (ör. Lysa Form) model, hazır bir BAŞLANGIÇTIR:
+    // parçalar yukarıdaki listeden değil bu modüllerden kurulur.
+    defineField({
+      name: 'preset',
+      title: 'Hazır kombinasyon (sadece Modüler koleksiyon)',
+      description:
+        'Koleksiyonun 3D Yerleşimi "Modüler lambader" ise doldurun: müşteri bu modeli seçince hangi taban, boru boyu ve başlıkla başlasın. Rakor boşsa başlığın ilk rakoru gelir.',
+      type: 'object',
+      options: { collapsible: true, collapsed: true },
+      fields: (['base', 'pipe', 'fitting', 'head'] as const).map((kind) =>
+        defineField({
+          name: kind,
+          title: { base: 'Taban', pipe: 'Boru boyu', fitting: 'Rakor', head: 'Başlık' }[kind],
+          type: 'reference',
+          to: [{ type: 'lampModule' }],
+          options: { filter: 'kind == $kind', filterParams: { kind } },
+        })
+      ),
+    }),
+
     defineField({
       name: 'images',
       title: 'Model Görselleri',

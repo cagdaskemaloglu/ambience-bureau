@@ -1,5 +1,15 @@
 import { create } from 'zustand'
-import type { SlotType, LampPart, CollectionLayoutMode, LampModelDef } from '@/types'
+import type { SlotType, LampPart, CollectionLayoutMode, LampModelDef, LampModuleDef, ModuleKind } from '@/types'
+import {
+  composeModules,
+  composePresets,
+  matchPreset,
+  normalizeModules,
+  resolveSelection,
+  selectionFromParts,
+  type ModularSelection,
+  type PartPlacement,
+} from '@/lib/modular'
 
 /** Koleksiyonun 3D yerleşim ayarları (Sanity collection.layoutMode / hangFromCeiling). */
 export interface CollectionLayout {
@@ -7,10 +17,37 @@ export interface CollectionLayout {
   hangFromCeiling?: boolean | null
   /** Sadece 'model' yerleşiminde: koleksiyonun Montajlı Modelleri. */
   models?: LampModelDef[] | null
+  /** Sadece 'modular' yerleşiminde: taban, boru, rakor ve başlık modülleri. */
+  modules?: LampModuleDef[] | null
 }
 
-function resolveLayoutMode(layout?: CollectionLayout): CollectionLayoutMode {
+/**
+ * Store'daki yerleşim. 'modular' burada 'model' olur: seçilen modüllerin
+ * parçaları tek bir montajlı model gibi davranır; fark `modular` alanındadır.
+ */
+type StoreLayoutMode = Exclude<CollectionLayoutMode, 'modular'>
+function resolveLayoutMode(layout?: CollectionLayout): StoreLayoutMode {
+  if (layout?.mode === 'modular') return 'model'
   return layout?.mode === 'assembled' || layout?.mode === 'model' ? layout.mode : 'stack'
+}
+
+/** Modüler koleksiyonun modülleri ve o anki seçim. */
+export interface ModularState {
+  modules: LampModuleDef[]
+  sel: ModularSelection
+}
+
+/** Modül seçimini store alanlarına çevirir: parçalar, renkler, sahnedeki yerler. */
+function modularSelection(
+  models: LampModelDef[],
+  modules: LampModuleDef[],
+  want: Partial<ModularSelection>,
+  materialFor?: (partId: string) => string | null | undefined
+) {
+  const sel = resolveSelection(modules, want)
+  const { parts, placements } = composeModules(modules, sel)
+  const modelId = matchPreset(models, modules, sel)
+  return { ...modelSelection({ _id: modelId, modelId, name: [], parts }, materialFor), modular: { modules, sel }, placements }
 }
 
 /**
@@ -40,7 +77,7 @@ function normalizeModels(models: LampModelDef[] | null | undefined): LampModelDe
     .filter((m) => m.parts.length > 0)
 }
 
-function modelSelectableParts(models: LampModelDef[]): LampPart[] {
+function modelSelectableParts(models: Array<{ parts: LampPart[] }>): LampPart[] {
   const seen = new Set<string>()
   const out: LampPart[] = []
   for (const m of models) {
@@ -131,6 +168,8 @@ const DEFAULT_HARDWARE_FEES: HardwareFees = {
   iotUSD: 30,
 }
 
+export type ViewZone = 'all' | 'base' | 'head'
+
 interface ConfiguratorStore {
   // ── State ────────────────────────────────────────────────
   collectionKey: string | null
@@ -138,7 +177,11 @@ interface ConfiguratorStore {
   /** Müşteriye gösterilmeyen, her tasarımda otomatik çizilen parçalar (ör. kablo). */
   fixedParts: LampPart[]
   /** 'stack' = üst üste istif, 'assembled' = Blender'daki konum (ortak orijin). */
-  layoutMode: CollectionLayoutMode
+  layoutMode: StoreLayoutMode
+  /** Modüler koleksiyonda (taban + boru + rakor + başlık) dolu; diğerlerinde null. */
+  modular: ModularState | null
+  /** Modüler koleksiyonda parçaların sahnedeki yeri (partId → yer). */
+  placements: Record<string, PartPlacement>
   /** Sadece 'assembled': model tavandan asılı gösterilir. */
   hangFromCeiling: boolean
   hardwareFees: HardwareFees // Aktif koleksiyonun Donanım Tahsisi/IoT ücretleri (Sanity'den)
@@ -184,6 +227,10 @@ interface ConfiguratorStore {
   cameraFitRequestId: number
   requestCameraFit: () => void
 
+  /** Telefon stüdyosu: kameranın kadrajladığı bölge (modüler adıma göre). */
+  viewZone: ViewZone
+  setViewZone: (zone: ViewZone) => void
+
   // ── Actions ──────────────────────────────────────────────
   setCollection: (
     key: string,
@@ -211,6 +258,9 @@ interface ConfiguratorStore {
 
   /** 'model' yerleşiminde bir model seçer (renkler varsayılana döner). */
   selectModel: (modelId: string) => void
+
+  /** Modüler koleksiyonda bir taban, boru boyu, rakor ya da başlık seçer; kalan parçaların renkleri korunur. */
+  selectModule: (kind: ModuleKind, moduleId: string) => void
 
   /** Base/Head için: aynı parçaya tekrar tıklanırsa seçim kalkar (toggle). */
   toggleSinglePart: (slot: 'base' | 'head', partId: string) => void
@@ -279,6 +329,8 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
   availableParts: [],
   fixedParts: [],
   layoutMode: 'stack',
+  modular: null,
+  placements: {},
   hangFromCeiling: false,
   hardwareFees: DEFAULT_HARDWARE_FEES,
   bodyLimits: DEFAULT_BODY_LIMITS,
@@ -334,14 +386,27 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
     }),
 
   cameraFitRequestId: 0,
-  requestCameraFit: () => set((state) => ({ cameraFitRequestId: state.cameraFitRequestId + 1 })),
+  requestCameraFit: () => set((state) => ({ cameraFitRequestId: state.cameraFitRequestId + 1, viewZone: 'all' })),
+  viewZone: 'all',
+  setViewZone: (viewZone) => set({ viewZone }),
 
   setCollection: (key, parts, hardwareFees, bodyLimits, layout) => {
     const mode = resolveLayoutMode(layout)
-    const models = mode === 'model' ? normalizeModels(layout?.models) : []
-    const { selectable, fixed } = mode === 'model' ? { selectable: modelSelectableParts(models), fixed: [] as LampPart[] } : splitParts(parts)
+    const modules = layout?.mode === 'modular' ? normalizeModules(layout.modules) : []
+    const models =
+      layout?.mode === 'modular'
+        ? composePresets(layout.models, modules)
+        : mode === 'model'
+          ? normalizeModels(layout?.models)
+          : []
+    const { selectable, fixed } =
+      mode === 'model'
+        ? { selectable: modelSelectableParts(modules.length > 0 ? modules : models), fixed: [] as LampPart[] }
+        : splitParts(parts)
     // Tek model varsa doğrudan seçili gelir (model seçim adımı atlanır).
-    const auto = models.length === 1 ? modelSelection(models[0]) : null
+    // Modülerde her zaman dolu bir lambayla başlanır (ilk hazır model).
+    const mix = modules.length > 0 ? modularSelection(models, modules, models[0]?.preset ?? {}) : null
+    const auto = mix ?? (models.length === 1 ? modelSelection(models[0]) : null)
     // Object.assign yerine tek tek kontrol: Sanity'den bir alan boş/undefined
     // gelirse (henüz doldurulmadıysa) varsayılanın üzerine yazılmasın.
     const merged: HardwareFees = { ...DEFAULT_HARDWARE_FEES }
@@ -360,6 +425,8 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
       bodyLimits: auto?.bodyLimits ?? (mode === 'model' ? { min: 0, max: 0 } : resolveBodyLimits(bodyLimits)),
       models,
       modelId: auto?.modelId ?? null,
+      modular: mix?.modular ?? null,
+      placements: mix?.placements ?? {},
       // Koleksiyon değişince seçimleri sıfırla
       base: { ...initialSlotState },
       body: auto?.body ?? [],
@@ -380,6 +447,8 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
       availableParts: [],
       fixedParts: [],
       layoutMode: 'stack',
+      modular: null,
+      placements: {},
       hangFromCeiling: false,
       hardwareFees: DEFAULT_HARDWARE_FEES,
       bodyLimits: DEFAULT_BODY_LIMITS,
@@ -404,7 +473,15 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
       // Preset'teki parça kimliklerini en çok kapsayan modeli bul; renkleri
       // preset'ten al (bulunamazsa parçanın ilk malzemesi).
       get().setCollection(key, parts, hardwareFees, bodyLimits, layout)
-      const models = get().models
+      const { models, modular } = get()
+      if (modular) {
+        set(
+          modularSelection(models, modular.modules, selectionFromParts(modular.modules, preset.map((p) => p.partId)), (partId) =>
+            preset.find((p) => p.partId === partId)?.materialId
+          )
+        )
+        return
+      }
       const ids = new Set(preset.map((p) => p.partId))
       const score = (m: LampModelDef) => m.parts.filter((p) => ids.has(p.partId)).length
       const best = [...models].sort((a, b) => score(b) - score(a))[0]
@@ -436,6 +513,8 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
       bodyLimits: limits,
       models: [],
       modelId: null,
+      modular: null,
+      placements: {},
       base: baseEntry ? { partId: baseEntry.partId, materialId: baseEntry.materialId } : { ...initialSlotState },
       body: bodyEntries.map((b) => ({ partId: b.partId, materialId: b.materialId })),
       head: headEntry ? { partId: headEntry.partId, materialId: headEntry.materialId } : { ...initialSlotState },
@@ -452,10 +531,11 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
   selectModel: (modelId) => {
     const model = get().models.find((m) => m.modelId === modelId)
     if (!model) return
+    const { models, modular } = get()
     set({
       activePart: 0,
       focus: null,
-      ...modelSelection(model),
+      ...(modular ? modularSelection(models, modular.modules, model.preset ?? {}) : modelSelection(model)),
       stackTotalHeight: 0,
       stackPartCount: 0,
       stackWidth: 0,
@@ -463,6 +543,27 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
       displayWidth: 0,
       displayHeight: 0,
       displayDepth: 0,
+    })
+  },
+
+  selectModule: (kind, moduleId) => {
+    const { models, modular, body, availableParts, highlightTick } = get()
+    if (!modular || modular.sel[kind] === moduleId) return
+    const next = modularSelection(models, modular.modules, { ...modular.sel, [kind]: moduleId }, (partId) =>
+      body.find((b) => b.partId === partId)?.materialId
+    )
+    // Renk listesi yeni seçilen modülün ilk renkli parçasında açılır.
+    const own = new Set(modular.modules.find((m) => m.kind === kind && m.moduleId === moduleId)?.parts.map((p) => p.partId))
+    const first = next.body.findIndex((b) => own.has(b.partId))
+    const group = kind === 'base' || kind === 'head' ? kind : 'body'
+    const fallback = next.body.findIndex((b) => availableParts.find((p) => p.partId === b.partId)?.modelGroup === group)
+    set({
+      ...next,
+      focus: null,
+      hoverKey: null,
+      activePart: Math.max(0, first >= 0 ? first : fallback),
+      highlightAll: false,
+      highlightTick: first >= 0 ? highlightTick + 1 : highlightTick,
     })
   },
 
@@ -537,10 +638,15 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
   reset: () =>
     set((state) => {
       const model = state.layoutMode === 'model' ? state.models.find((m) => m.modelId === state.modelId) : undefined
+      const fresh = state.modular
+        ? modularSelection(state.models, state.modular.modules, model?.preset ?? state.models[0]?.preset ?? {})
+        : model
+          ? modelSelection(model)
+          : null
       return {
-      ...(model ? modelSelection(model) : {}),
+      ...(fresh ?? {}),
       base: { ...initialSlotState },
-      body: model ? modelSelection(model).body : [],
+      body: fresh?.body ?? [],
       head: { ...initialSlotState },
       lightColor: '#F5D78E',
       lightBrightness: 0.7,

@@ -143,12 +143,12 @@ function formatRegistryNo(seq: number, total: number): string {
  */
 async function resolvePartsToReferences(
   parts: Array<{ slotType: string; partId: string; materialId: string }>
-): Promise<Array<{ _type: string; _key: string; slotType: string; part: { _type: 'reference'; _ref: string }; material: { _type: 'reference'; _ref: string } }>> {
+): Promise<Array<{ _type: string; _key: string; slotType: string; part: { _type: 'reference'; _ref: string }; material?: { _type: 'reference'; _ref: string } }>> {
   const resolved = await Promise.all(
     parts.map(async (p, idx) => {
       const [partDoc, materialDoc] = await Promise.all([
-        sanityClient.fetch<{ _id: string } | null>(
-          `*[_type == "lampPart" && partId.current == $partId][0]{ _id }`,
+        sanityClient.fetch<{ _id: string; isFixed?: boolean } | null>(
+          `*[_type == "lampPart" && partId.current == $partId][0]{ _id, isFixed }`,
           { partId: p.partId }
         ),
         sanityClient.fetch<{ _id: string } | null>(
@@ -157,7 +157,8 @@ async function resolvePartsToReferences(
         ),
       ])
 
-      if (!partDoc || !materialDoc) {
+      // Sabit renkli parçanın (ör. seçilen boru boyu) malzemesi olmaz; parça yine kaydedilir.
+      if (!partDoc || (!materialDoc && !partDoc.isFixed)) {
         console.error(
           `[sanity-fulfillment] Parça/malzeme bulunamadı, atlanıyor — slotType: ${p.slotType}, partId: ${p.partId}, materialId: ${p.materialId}`
         )
@@ -169,7 +170,7 @@ async function resolvePartsToReferences(
         _key: `${p.slotType}-${idx}-${Date.now()}`,
         slotType: p.slotType.toLowerCase(),
         part: { _type: 'reference' as const, _ref: partDoc._id },
-        material: { _type: 'reference' as const, _ref: materialDoc._id },
+        ...(materialDoc ? { material: { _type: 'reference' as const, _ref: materialDoc._id } } : {}),
       }
     })
   )

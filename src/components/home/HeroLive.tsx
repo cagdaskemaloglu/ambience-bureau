@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Link } from '@/i18n/navigation'
 import { getLocalizedValue } from '@/lib/sanity'
-import { getLampModelsByCollection, getLampPartsByCollection, getProductPresetDesign, type HeroWireframeData } from '@/lib/queries'
+import { getConfiguratorData, getLampPartsByCollection, getProductPresetDesign, type HeroWireframeData } from '@/lib/queries'
 import { useConfiguratorStore } from '@/lib/store/configurator'
 import type { Collection, LampPart } from '@/types'
 import type { RevealPhase } from '@/components/configurator/WireReveal'
@@ -299,11 +299,11 @@ async function loadItem(item: HeroWireframeData, collections: Collection[], aliv
   const limits = { min: col?.minBodyLayers, max: col?.maxBodyLayers }
   const store = useConfiguratorStore.getState()
 
-  if (col?.layoutMode === 'model') {
-    const models = await getLampModelsByCollection(key)
+  if (col?.layoutMode === 'model' || col?.layoutMode === 'modular') {
+    const { models, modules } = await getConfiguratorData(key, col.layoutMode)
     if (!alive()) return
-    store.setCollection(key, [], fees, limits, { mode: 'model', hangFromCeiling: col.hangFromCeiling, models })
-    const id = item.slug.startsWith('model:') ? item.slug.slice(6) : models[0]?.modelId
+    store.setCollection(key, [], fees, limits, { mode: col.layoutMode, hangFromCeiling: col.hangFromCeiling, models, modules })
+    const id = item.slug.startsWith('model:') ? item.slug.slice(6) : models?.[0]?.modelId
     if (id) useConfiguratorStore.getState().selectModel(id)
     return
   }

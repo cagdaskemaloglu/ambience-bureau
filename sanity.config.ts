@@ -34,6 +34,9 @@ export default defineConfig({
               .title('Montajlı Modeller (Sarkıt / Aplik / Masa)')
               .child(S.documentTypeList('lampModel').title('Montajlı Modeller')),
             S.listItem()
+              .title('Modüller (Taban / Boru / Rakor / Başlık)')
+              .child(S.documentTypeList('lampModule').title('Modüller')),
+            S.listItem()
               .title('Materials (Filament Colors)')
               .child(S.documentTypeList('material').title('Materials')),
             S.listItem()

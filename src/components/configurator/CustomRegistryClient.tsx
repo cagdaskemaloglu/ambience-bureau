@@ -6,7 +6,8 @@ import { useLocale } from 'next-intl'
 import { useConfiguratorStore } from '@/lib/store/configurator'
 import { useCartStore } from '@/lib/store/cart'
 import { getOrCreateGuestSessionId } from '@/lib/supabase/auth'
-import { getLampModelsByCollection, getLampPartsByCollection } from '@/lib/queries'
+import { getConfiguratorData } from '@/lib/queries'
+import { FIXED_MATERIAL_ID } from '@/lib/modular'
 import { CollectionPicker } from './CollectionPicker'
 import { ControlPanel } from './ControlPanel'
 import { MobileControlPanel } from './MobileControlPanel'
@@ -168,18 +169,16 @@ export function CustomRegistryClient({
     const selected = collections.find((c) => c.key?.current === key) as
       | (Collection & { demoParts?: LampPart[]; demoModels?: LampModelDef[] })
       | undefined
-    if (selected?.layoutMode === 'model') {
-      const models = selected.demoModels ?? (await getLampModelsByCollection(key))
-      return { selected, parts: [] as LampPart[], models }
+    if (selected?.demoModels || selected?.demoParts) {
+      return { selected, parts: selected.demoParts ?? [], models: selected.demoModels ?? null, modules: null }
     }
-    const parts: LampPart[] = selected?.demoParts ?? (await getLampPartsByCollection(key))
-    return { selected, parts, models: null }
+    return { selected, ...(await getConfiguratorData(key, selected?.layoutMode)) }
   }
 
   async function handleSelectCollection(key: string, modelId?: string) {
     setIsLoadingParts(true)
     try {
-      const { selected: selectedCollection, parts, models } = await fetchCollectionData(key)
+      const { selected: selectedCollection, parts, models, modules } = await fetchCollectionData(key)
       setCollection(key, parts, {
         baseTRY: selectedCollection?.hardwareBaseFeeTRY,
         baseUSD: selectedCollection?.hardwareBaseFeeUSD,
@@ -192,6 +191,7 @@ export function CustomRegistryClient({
         mode: selectedCollection?.layoutMode,
         hangFromCeiling: selectedCollection?.hangFromCeiling,
         models,
+        modules,
       })
       // Anasayfaya gömülüyken model seçilmemişse ilk model açılır: tel kafes
       // sahnesinin yerinde hemen bir lamba durur, akış boş ekranla kesilmez.
@@ -208,7 +208,7 @@ export function CustomRegistryClient({
   async function handleLoadPresetDesign(design: { collectionKey: string; parts: ProductConfiguratorPart[] }) {
     setIsLoadingParts(true)
     try {
-      const { selected: selectedCollection, parts, models } = await fetchCollectionData(design.collectionKey)
+      const { selected: selectedCollection, parts, models, modules } = await fetchCollectionData(design.collectionKey)
       loadPreset(
         design.collectionKey,
         parts,
@@ -220,7 +220,7 @@ export function CustomRegistryClient({
         },
         design.parts,
         { min: selectedCollection?.minBodyLayers, max: selectedCollection?.maxBodyLayers },
-        { mode: selectedCollection?.layoutMode, hangFromCeiling: selectedCollection?.hangFromCeiling, models }
+        { mode: selectedCollection?.layoutMode, hangFromCeiling: selectedCollection?.hangFromCeiling, models, modules }
       )
     } catch (err) {
       console.error('Ürün kombinasyonu yüklenemedi:', err)
@@ -285,6 +285,16 @@ export function CustomRegistryClient({
       pushSlot('base')
       body.forEach((_, idx) => pushSlot('body', idx))
       pushSlot('head')
+
+      // Boru rengi sabittir ama BOYU müşterinin seçimidir: üretim doğru boyu
+      // kessin diye o da parça olarak kaydedilir.
+      const { modular, fixedParts } = useConfiguratorStore.getState()
+      const pipe = modular?.modules.find((m) => m.kind === 'pipe' && m.moduleId === modular.sel.pipe)
+      for (const part of fixedParts.filter((p) => pipe?.parts.some((x) => x.partId === p.partId))) {
+        const row = { slotType: 'body' as const, partId: part.partId, materialId: FIXED_MATERIAL_ID }
+        parts.push({ ...row, price: locale === 'tr' ? part.basePriceTRY : part.basePriceUSD })
+        cartParts.push({ ...row, priceTRY: part.basePriceTRY, priceUSD: part.basePriceUSD })
+      }
 
       const guestSessionId = getOrCreateGuestSessionId()
       const totalPrice = getTotalPrice(locale as 'tr' | 'en')
@@ -363,6 +373,8 @@ export function CustomRegistryClient({
   const modelId = useConfiguratorStore((s) => s.modelId)
   const [swapStage, setSwapStage] = useState<'idle' | 'loading' | 'done'>('idle')
   const [swapHidden, setSwapHidden] = useState(false)
+  // Telefon: form gizlenip sahne büyür.
+  const [expanded, setExpanded] = useState(false)
   const prevModel = useRef<string | null>(null)
   const swapAt = useRef(0)
   const swapTimers = useRef<number[]>([])
@@ -370,6 +382,9 @@ export function CustomRegistryClient({
     const prev = prevModel.current
     prevModel.current = modelId
     if (!embedded || reveal !== 'reveal' || !prev || !modelId || prev === modelId) return
+    // Modülerde yalnızca taban/boru/başlık değişir; lamba yerinde kalır,
+    // her denemede baştan açılış animasyonu oynatılmaz.
+    if (useConfiguratorStore.getState().modular) return
     swapTimers.current.forEach((t) => window.clearTimeout(t))
     swapTimers.current = []
     swapAt.current = performance.now()
@@ -575,33 +590,37 @@ export function CustomRegistryClient({
       {embedded && embeddedLayout === 'mobile' && (
         <div className="flex min-h-0 flex-1 flex-col">
           {/* Görüntüleyici kalan alanı doldurur; form altta sığar — sayfa kaymaz. */}
-          <div className="relative min-h-[170px] flex-1">
+          <div className="relative min-h-[170px] flex-1 overflow-hidden">
             <ConfiguratorCanvas
               onScreenshotReady={handleScreenshotReady}
               showHud={false}
               reveal={effectiveReveal}
               approach
-              zoomable={false}
-              framePad={{ top: 12, bottom: 56 }}
+              // Küçük sahne: pusula ve ölçü etiketleri lambayı örtmesin (ölçü
+              // köşede yazar); lamba alanı doldurur, iki parmakla yaklaşılır.
+              gizmo={false}
+              bloom={0.3}
+              annotations={false}
+              framePad={{ top: 44, bottom: 52 }}
+              frameFill={0.94}
             />
             <div aria-hidden="true" className="studio-vignette pointer-events-none absolute inset-0" />
             {swapStage !== 'idle' && (
               <StudioLoadBar stage={swapStage} tr={locale === 'tr'} className="absolute inset-x-4 top-3 z-10" />
             )}
-            <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
-              <OneColourBar />
-            </div>
+            <StudioMobileHead collection={activeCollection} locale={locale} expanded={expanded} onExpand={() => setExpanded((v) => !v)} />
           </div>
-          <div className="max-h-[62vh] flex-shrink-0 overflow-y-auto px-4 pb-2 pt-2.5" id="tutorial-scope-mobile">
-            <StudioMobileHead collection={activeCollection} locale={locale} />
+          {/* Formun boyu sabit: adım değişince sahne küçülüp büyümez. */}
+          <div
+            className={`flex-shrink-0 overflow-y-auto px-4 pb-2 pt-2.5 [scrollbar-width:none] ${expanded ? 'hidden' : 'h-[min(262px,39.5svh)]'}`}
+            id="tutorial-scope-mobile"
+          >
             {!collectionKey || isLoadingParts ? (
               <div className="flex h-24 items-center justify-center">
                 <span className="font-mono text-[11px] uppercase text-bureau-muted">{locale === 'tr' ? 'Yükleniyor...' : 'Loading...'}</span>
               </div>
             ) : (
-              <div className="mt-2.5">
-                <ControlPanel hideIot modelSlider />
-              </div>
+              <ControlPanel hideIot modelSlider />
             )}
           </div>
           <div className="flex-shrink-0 border-t border-bureau-rule px-4 pb-3">{embeddedSummary}</div>
@@ -679,6 +698,7 @@ function StudioCollectionInfo({
   const models = useConfiguratorStore((s) => s.models)
   const parts = useConfiguratorStore((s) => s.availableParts)
   const layoutMode = useConfiguratorStore((s) => s.layoutMode)
+  const modular = useConfiguratorStore((s) => s.modular)
   const bodyLimits = useConfiguratorStore((s) => s.bodyLimits)
   const modelId = useConfiguratorStore((s) => s.modelId)
   const key = collection?.key.current ?? ''
@@ -688,8 +708,15 @@ function StudioCollectionInfo({
   const title = (model && getLocalizedValue(model.name, locale, model.modelId)) || name
   const desc = collection ? getLocalizedValue(collection.description, locale, '') : ''
   const pad = (n: number) => String(n).padStart(2, '0')
-  const facts: Array<[string, string]> =
-    layoutMode === 'model'
+  const count = (kind: 'base' | 'pipe' | 'head') => pad(modular?.modules.filter((m) => m.kind === kind).length ?? 0)
+  const facts: Array<[string, string]> = modular
+    ? [
+        [tr ? 'Taban' : 'Bases', count('base')],
+        [tr ? 'Boru boyu' : 'Pipe lengths', count('pipe')],
+        [tr ? 'Başlık' : 'Heads', count('head')],
+        [tr ? 'Renk' : 'Colour', tr ? 'Her parça ayrı' : 'Per part'],
+      ]
+    : layoutMode === 'model'
       ? [
           [tr ? 'Yerleşim' : 'Layout', tr ? 'Montajlı model' : 'Assembled model'],
           [tr ? 'Model' : 'Models', pad(models.length)],
@@ -732,36 +759,90 @@ function StudioCollectionInfo({
   )
 }
 
-/** Telefonda stüdyo başlığı: tek satır — seri / model adı, sağda küçük IoT anahtarı. */
-function StudioMobileHead({ collection, locale }: { collection: Collection | null; locale: string }) {
+/**
+ * Telefon stüdyosunun sahne üstü katmanı: ad + ölçü (sol üst), kadraj ve
+ * tam ekran (sağ üst), tek renk ve akıllı cihaz (alt köşeler). Forma değil
+ * sahneye yerleşir ki form alçak, görüntüleyici büyük kalsın.
+ */
+function StudioMobileHead({
+  collection,
+  locale,
+  expanded,
+  onExpand,
+}: {
+  collection: Collection | null
+  locale: string
+  expanded: boolean
+  onExpand: () => void
+}) {
   const tr = locale === 'tr'
   const models = useConfiguratorStore((s) => s.models)
   const modelId = useConfiguratorStore((s) => s.modelId)
+  const modular = useConfiguratorStore((s) => !!s.modular)
   const iot = useConfiguratorStore((s) => s.iotEnabled)
   const toggleIot = useConfiguratorStore((s) => s.toggleIot)
+  const fit = useConfiguratorStore((s) => s.requestCameraFit)
+  const w = useConfiguratorStore((s) => s.displayWidth)
+  const d = useConfiguratorStore((s) => s.displayDepth)
+  const h = useConfiguratorStore((s) => s.displayHeight)
+  const hanging = useConfiguratorStore((s) => s.hangFromCeiling)
   const key = collection?.key.current ?? ''
   const name = (collection && getLocalizedValue(collection.name, locale, key)) || key
   const model = models.find((m) => m.modelId === modelId)
-  const title = (model && getLocalizedValue(model.name, locale, model.modelId)) || name
+  const title = (model && getLocalizedValue(model.name, locale, model.modelId)) || (modular ? (tr ? 'Kendi birleşiminiz' : 'Your own mix') : name)
+  const cm = (mm: number) => Math.round(mm / 10)
+  const iconBtn =
+    'focus-bureau pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-bureau-rule bg-bureau-white/80 text-bureau-black backdrop-blur-[6px]'
   return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="min-w-0 truncate text-[18px] font-semibold leading-tight tracking-[-0.02em] text-bureau-black">
-        {title !== name && <span className="mr-1.5 text-[12px] font-semibold text-bureau-muted">{name} /</span>}
-        {title}
-        <span className="text-bureau-amber">.</span>
-      </h2>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={iot}
-        onClick={toggleIot}
-        className="focus-bureau flex flex-shrink-0 items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-bureau-muted"
-      >
-        {tr ? 'Akıllı (IoT)' : 'Smart (IoT)'}
-        <span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition-colors ${iot ? 'bg-bureau-amber' : 'bg-bureau-rule'}`}>
-          <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${iot ? 'translate-x-4' : ''}`} />
-        </span>
-      </button>
+    <div className="pointer-events-none absolute inset-0 z-10">
+      <div className="absolute left-4 right-[108px] top-3">
+        <h2 className="truncate text-[16px] font-semibold leading-tight tracking-[-0.02em] text-bureau-black">
+          {title}
+          <span className="text-bureau-amber">.</span>
+        </h2>
+        {!hanging && h > 0 && (
+          <p className="mt-0.5 font-mono text-[10px] tabular-nums text-bureau-muted">
+            {tr ? 'Boy' : 'H'} {cm(h)} · {cm(w)} × {cm(d)} cm
+          </p>
+        )}
+      </div>
+      <div className="absolute right-3 top-2.5 flex gap-1.5">
+        <button type="button" onClick={fit} aria-label={tr ? 'Lambanın tamamını göster' : 'Show the whole lamp'} className={iconBtn}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          onClick={onExpand}
+          aria-pressed={expanded}
+          aria-label={expanded ? (tr ? 'Formu geri aç' : 'Show the form') : tr ? 'Sahneyi büyüt' : 'Enlarge the view'}
+          className={iconBtn}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={expanded ? 'M9 3v6H3M15 21v-6h6M15 3v6h6M9 21v-6H3' : 'M3 9V3h6M21 15v6h-6M21 9V3h-6M3 15v6h6'} />
+          </svg>
+        </button>
+      </div>
+      <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex">
+            <OneColourBar compact />
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={iot}
+          onClick={toggleIot}
+          className="focus-bureau pointer-events-auto flex h-9 flex-shrink-0 items-center gap-2 rounded-full border border-bureau-rule bg-bureau-white/80 pl-3 pr-1.5 font-mono text-[10px] uppercase tracking-wider text-bureau-black backdrop-blur-[6px]"
+        >
+          {tr ? 'Akıllı' : 'Smart'}
+          <span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition-colors ${iot ? 'bg-bureau-amber' : 'bg-bureau-rule'}`}>
+            <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${iot ? 'translate-x-4' : ''}`} />
+          </span>
+        </button>
+      </div>
     </div>
   )
 }

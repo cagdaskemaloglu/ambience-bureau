@@ -131,6 +131,10 @@ interface SceneProps {
   orthographic?: boolean
   /** false: tekerlekle yakınlaşma kapalı (anasayfa: tekerlek sayfayı kaydırsın). */
   zoomable?: boolean
+  /** Yön pusulası (telefonda kapalı: küçük sahnede yer kaplıyor). */
+  gizmo?: boolean
+  /** Parlama gücü (telefonda kısık: açık renkli parçalar yıkanmasın). */
+  bloom?: number
   /** true: çizim durur (üstte stüdyo açıkken GPU boşalsın). */
   paused?: boolean
   /** false: sahne döndürülemez (telefonda anasayfa: dokunuş sayfayı kaydırsın). */
@@ -139,7 +143,7 @@ interface SceneProps {
   onPointerMissed?: (e: MouseEvent) => void
 }
 
-export function Scene({ children, cameraDistance = 750, grid = true, orthographic = false, zoomable = true, paused = false, interactive = true, onPointerMissed }: SceneProps) {
+export function Scene({ children, cameraDistance = 750, grid = true, orthographic = false, zoomable = true, gizmo = true, bloom = 1.2, paused = false, interactive = true, onPointerMissed }: SceneProps) {
   // Capture modunda (bkz. SpinCaptureHook.tsx) GizmoHelper (yön pusulası)
   // gizlenir — bu bir HTML overlay değil, WebGL sahnesinin bir parçası,
   // yani product spin kareleri toDataURL() ile yakalanırken görünürdü.
@@ -200,7 +204,7 @@ export function Scene({ children, cameraDistance = 750, grid = true, orthographi
           <Bloom
             luminanceThreshold={0.25}
             luminanceSmoothing={0.9}
-            intensity={1.2}
+            intensity={bloom}
             mipmapBlur
             radius={0.6}
           />
@@ -215,12 +219,15 @@ export function Scene({ children, cameraDistance = 750, grid = true, orthographi
           maxDistance={4000}
           maxPolarAngle={Math.PI / 1.95}
           enableZoom={zoomable}
+          // Ortografik stüdyoda yakınlık sınırları (iki parmakla / tekerlekle).
+          minZoom={0.08}
+          maxZoom={6}
           enabled={interactive}
           enableDamping
           dampingFactor={0.08}
         />
 
-        {!isCaptureMode && interactive && (
+        {!isCaptureMode && interactive && gizmo && (
           // Yön pusulası sol üstte. Ayrı konfigüratörde sol üst köşede
           // kombinasyon rozeti durduğu için pusula onun altına iner.
           <GizmoHelper alignment="top-left" margin={orthographic ? [40, 40] : [40, 96]}>

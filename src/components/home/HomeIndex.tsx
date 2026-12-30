@@ -221,7 +221,7 @@ export function HomeIndex({
       let presetSlug = req.preset
       if (!presetSlug && collection && !req.model) {
         const c = collections.find((x) => x.key.current === collection)
-        if (c?.layoutMode !== 'model') {
+        if (c?.layoutMode !== 'model' && c?.layoutMode !== 'modular') {
           presetSlug = wireframes?.find((w) => w.kind === 'stack' && w.collectionKey === collection)?.slug
         }
       }
@@ -258,7 +258,7 @@ export function HomeIndex({
       prefetched.current.add(key)
       const c = collections.find((x) => x.key.current === key)
       const item =
-        (c?.layoutMode !== 'model' && wireframes?.find((w) => w.kind === 'stack' && w.collectionKey === key)) ||
+        (c?.layoutMode !== 'model' && c?.layoutMode !== 'modular' && wireframes?.find((w) => w.kind === 'stack' && w.collectionKey === key)) ||
         wireframes?.find((w) => w.collectionKey === key)
       item?.parts.forEach((p) => void fetch(p.url, { priority: 'low' } as RequestInit).catch(() => {}))
     },

@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getAllCollections, getLampModelsByCollection, getLampPartsByCollection } from '@/lib/queries'
+import { getAllCollections, getConfiguratorData } from '@/lib/queries'
 import { useConfiguratorStore } from '@/lib/store/configurator'
 import type { Stage } from '@/lib/orderStages'
-import type { Collection, LampPart } from '@/types'
+import type { Collection } from '@/types'
 
 export type OrderLamp = {
   collectionKey: string
@@ -91,14 +91,13 @@ export async function loadOrderLamp(lamp: OrderLamp, alive: () => boolean) {
   const limits = { min: col?.minBodyLayers, max: col?.maxBodyLayers }
   const store = useConfiguratorStore.getState()
 
-  if (col?.layoutMode === 'model') {
-    const models = await getLampModelsByCollection(lamp.collectionKey)
-    if (!alive()) return
-    store.loadPreset(lamp.collectionKey, [], fees, lamp.parts, limits, { mode: 'model', hangFromCeiling: col.hangFromCeiling, models })
-  } else {
-    const parts: LampPart[] = await getLampPartsByCollection(lamp.collectionKey)
-    if (!alive()) return
-    store.loadPreset(lamp.collectionKey, parts, fees, lamp.parts, limits, { mode: col?.layoutMode, hangFromCeiling: col?.hangFromCeiling })
-  }
+  const { parts, models, modules } = await getConfiguratorData(lamp.collectionKey, col?.layoutMode)
+  if (!alive()) return
+  store.loadPreset(lamp.collectionKey, parts, fees, lamp.parts, limits, {
+    mode: col?.layoutMode,
+    hangFromCeiling: col?.hangFromCeiling,
+    models,
+    modules,
+  })
   if (lamp.lightColor) useConfiguratorStore.getState().setLightColor(lamp.lightColor)
 }

@@ -192,7 +192,7 @@ export async function recipesForOrder(orderNumber: string): Promise<{ recipes: L
     } else if (item.sanity_product_id) {
       const prod = await sanityAdminClient.fetch<any>(
         `*[_type == "product" && _id == $id][0]{ smart, isConfigurable, "collectionKey": configuratorCollection->key.current,
-          "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": material->materialId.current } }`,
+          "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": coalesce(material->materialId.current, select(part->isFixed == true => "sabit")) } }`,
         { id: item.sanity_product_id },
       )
       if (!prod) {

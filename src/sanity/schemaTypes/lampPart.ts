@@ -8,7 +8,7 @@ async function isUsedInModel(context: { document?: { _id?: string } | null; getC
   const id = context.document?._id?.replace(/^drafts\./, '')
   if (!id) return false
   const n = await context.getClient({ apiVersion: '2024-01-01' }).fetch(
-    'count(*[_type == "lampModel" && references($id)])',
+    'count(*[_type in ["lampModel", "lampModule"] && references($id)])',
     { id }
   )
   return typeof n === 'number' && n > 0
@@ -103,6 +103,15 @@ export const lampPartSchema = defineType({
       type: 'boolean',
       initialValue: false,
       hidden: ({ document }) => Boolean(document?.isFixed),
+    }),
+
+    defineField({
+      name: 'stretchWithPipe',
+      title: 'Boru boyuyla uzar',
+      description: 'Sadece Modüler koleksiyonun TABAN parçalarında: alt ucu yerinde kalır, üst ucu seçilen boru boyuna uzar (örn. borunun arkasından inen kablo).',
+      type: 'boolean',
+      initialValue: false,
+      hidden: ({ document }) => !document?.isFixed,
     }),
 
     defineField({

@@ -39,6 +39,7 @@ export function PartCard({ inset }: { inset?: { left: number; right: number } })
   const body = useConfiguratorStore((s) => s.body)
   const head = useConfiguratorStore((s) => s.head)
   const layoutMode = useConfiguratorStore((s) => s.layoutMode)
+  const placements = useConfiguratorStore((s) => s.placements)
   const selectMaterial = useConfiguratorStore((s) => s.selectMaterial)
   const moveBodyLayer = useConfiguratorStore((s) => s.moveBodyLayer)
   const removeBodyLayer = useConfiguratorStore((s) => s.removeBodyLayer)
@@ -121,6 +122,7 @@ export function PartCard({ inset }: { inset?: { left: number; right: number } })
     : availableParts.find((p) => p.partId === (sel?.partId ?? focus.partId))
   if (!part) return root
 
+  const isPipe = placements[part.partId]?.kind === 'pipe'
   const name = getLocalizedValue(part.name, locale, part.partId) ?? part.partId
   const desc = part.description ? getLocalizedValue(part.description, locale, '') : ''
   const group = part.modelGroup ?? focus.slot
@@ -173,7 +175,9 @@ export function PartCard({ inset }: { inset?: { left: number; right: number } })
         {focus.fixed ? (
           <div className="flex items-center gap-2 text-[12px] text-bureau-muted">
             <span className="h-4 w-4 rounded-full border border-bureau-rule" style={{ backgroundColor: part.fixedColor ?? '#1A1A1A' }} />
-            {tr ? 'Bu parça her tasarımda aynıdır; rengi değiştirilemez.' : 'This part is the same in every design; its colour is fixed.'}
+            {isPipe
+              ? tr ? 'Rengi sabittir. Boyunu Gövde adımından seçebilirsiniz.' : 'Fixed colour. Choose its length in the Body step.'
+              : tr ? 'Bu parçanın rengi sabittir.' : 'This part has a fixed colour.'}
           </div>
         ) : (
           <div className="[&>div>div:first-child]:flex-wrap [&>div>div:first-child]:gap-y-2">
@@ -315,6 +319,8 @@ export function PartHint() {
   const focus = useConfiguratorStore((s) => s.focus)
   const [seen, setSeen] = useState(true)
   const [touch, setTouch] = useState(false)
+  // Montajlı modelde altta "tek renge boya" çubuğu var: ipucu onun üstünde durur.
+  const raised = useConfiguratorStore((s) => s.layoutMode === 'model')
   useEffect(() => {
     setSeen(localStorage.getItem('tab-part-hint') === '1')
     setTouch(window.matchMedia('(hover: none)').matches)
@@ -327,7 +333,7 @@ export function PartHint() {
   }, [focus, seen])
   if (seen) return null
   return (
-    <div className="pointer-events-none absolute left-1/2 top-3 z-10 lg:bottom-[84px] lg:top-auto -translate-x-1/2 whitespace-nowrap rounded-full border border-bureau-rule bg-bureau-white/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-bureau-muted backdrop-blur">
+    <div className={`pointer-events-none absolute left-1/2 top-3 z-10 ${raised ? 'lg:bottom-[128px]' : 'lg:bottom-[84px]'} lg:top-auto -translate-x-1/2 whitespace-nowrap rounded-full border border-bureau-rule bg-bureau-white/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-bureau-muted backdrop-blur`}>
       <span className="mr-1.5 text-bureau-amber">●</span>
       {touch
         ? tr ? 'Renk ve bilgi için parçaya dokunun' : 'Tap a part for colours and details'

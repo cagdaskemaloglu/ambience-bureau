@@ -5,6 +5,7 @@ import { collectionSchema } from './collection'
 import { materialSchema } from './material'
 import { dropSchema } from './drop'
 import { lampModelSchema } from './lampModel'
+import { lampModuleSchema } from './lampModule'
 
 export const schemaTypes = [
   productSchema,
@@ -14,4 +15,5 @@ export const schemaTypes = [
   materialSchema,
   dropSchema,
   lampModelSchema,
+  lampModuleSchema,
 ]

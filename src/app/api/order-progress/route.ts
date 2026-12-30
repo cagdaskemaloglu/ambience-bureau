@@ -34,7 +34,7 @@ export async function GET(request: Request) {
       .fetch<{ collectionKey: string; parts: LampPreset['parts'] } | null>(
         `*[_type == "product" && active != false && defined(configuratorCollection) && count(configuratorParts) > 0][0]{
           "collectionKey": configuratorCollection->key.current,
-          "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": material->materialId.current }
+          "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": coalesce(material->materialId.current, select(part->isFixed == true => "sabit")) }
         }`
       )
       .catch(() => null)
@@ -83,7 +83,7 @@ export async function GET(request: Request) {
         .fetch<{ collectionKey: string | null; parts: LampPreset['parts'] | null } | null>(
           `*[_type == "product" && _id == $id][0]{
             "collectionKey": configuratorCollection->key.current,
-            "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": material->materialId.current }
+            "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": coalesce(material->materialId.current, select(part->isFixed == true => "sabit")) }
           }`,
           { id: product.sanity_product_id }
         )

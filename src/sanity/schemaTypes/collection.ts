@@ -50,13 +50,14 @@ export const collectionSchema = defineType({
       name: 'layoutMode',
       title: '3D Yerleşim',
       description:
-        'Üst üste: parçalar dikey olarak istiflenir (lambader). Blender konumu: her parça STL dosyasındaki kendi konumunda durur, müşteri taban/gövde/başlık seçer. Montajlı model: sarkıt/aplik/masa lambası — müşteri bir MODEL seçer (Studio > Montajlı Modeller), modelin her parçasını ayrı renklendirir; parça sayısı modelden modele değişebilir. Blender konumu ve Montajlı modelde tüm parçaları ORTAK ORİJİNLE ve Y yukarı dışa aktarın.',
+        'Üst üste: parçalar dikey olarak istiflenir (lambader). Blender konumu: her parça STL dosyasındaki kendi konumunda durur, müşteri taban/gövde/başlık seçer. Montajlı model: sarkıt/aplik/masa lambası — müşteri bir MODEL seçer (Studio > Montajlı Modeller), modelin her parçasını ayrı renklendirir; parça sayısı modelden modele değişebilir. Modüler lambader: müşteri taban, boru boyu, rakor ve başlık seçer (Studio > Modüller); koleksiyonun Montajlı Modelleri hazır başlangıç olarak listelenir. Blender konumu ve Montajlı modelde tüm parçaları ORTAK ORİJİNLE ve Y yukarı dışa aktarın.',
       type: 'string',
       options: {
         list: [
           { title: 'Üst üste (taban → gövde → başlık)', value: 'stack' },
           { title: 'Blender konumu (ortak orijin)', value: 'assembled' },
           { title: 'Montajlı model (her model kendi parça seti, her parça ayrı renk)', value: 'model' },
+          { title: 'Modüler lambader (taban + boru boyu + rakor + başlık)', value: 'modular' },
         ],
         layout: 'radio',
       },
@@ -70,7 +71,7 @@ export const collectionSchema = defineType({
       type: 'string',
       options: { list: LIGHT_CLASSES.map((c) => ({ title: `${c.code} — ${c.tr}`, value: c.value })) },
       initialValue: 'pendant',
-      hidden: ({ document }) => document?.layoutMode !== 'model',
+      hidden: ({ document }) => document?.layoutMode !== 'model' && document?.layoutMode !== 'modular',
     }),
     defineField({
       name: 'hangFromCeiling',
@@ -92,7 +93,7 @@ export const collectionSchema = defineType({
       description: 'Tasarımı kaydedebilmek için eklenmesi gereken en az gövde sayısı. 0 = gövde opsiyonel. Boşsa: 0',
       type: 'number',
       initialValue: 0,
-      hidden: ({ document }) => document?.layoutMode === 'model',
+      hidden: ({ document }) => document?.layoutMode === 'model' || document?.layoutMode === 'modular',
       validation: (R) => R.integer().min(0),
     }),
     defineField({
@@ -101,7 +102,7 @@ export const collectionSchema = defineType({
       description: 'Eklenebilecek en fazla gövde sayısı. 0 = bu koleksiyonda gövde yok (Gövde sekmesi gizlenir). Boşsa: 5',
       type: 'number',
       initialValue: 5,
-      hidden: ({ document }) => document?.layoutMode === 'model',
+      hidden: ({ document }) => document?.layoutMode === 'model' || document?.layoutMode === 'modular',
       validation: (R) =>
         R.integer()
           .min(0)

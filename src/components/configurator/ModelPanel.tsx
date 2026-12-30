@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useLocale } from 'next-intl'
 import { useConfiguratorStore } from '@/lib/store/configurator'
@@ -123,7 +123,7 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
       {!onColors ? (
         /* ── 01 MODEL ───────────────────────────────────────────── */
         <section className={fitGrid ? 'flex min-h-0 flex-1 flex-col gap-3' : 'space-y-3'}>
-          <div className="flex items-center justify-between">
+          <div className={compact ? 'hidden' : 'flex items-center justify-between'}>
             <span className="font-mono text-[10.5px] uppercase tracking-wide text-bureau-muted">
               {tr ? 'Bir model seçin' : 'Choose a model'}
             </span>
@@ -133,7 +133,7 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
           </div>
           {/* Akış: önce model, sonra parçalar — devam düğmesi listenin ÜSTÜNDE,
               her zaman görünür (kaydırıcıda gezinirken de). */}
-          {modelId && (
+          {modelId && !compact && (
             <button
               type="button"
               onClick={() => setStep('colors')}
@@ -142,7 +142,9 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
               {tr ? 'Parça renklerine geç →' : 'Continue to part colours →'}
             </button>
           )}
-          {fitGrid || slider ? (
+          {compact ? (
+            <ModelRow models={models} modelId={modelId} locale={locale} onPick={selectModel} />
+          ) : fitGrid || slider ? (
             // Masaüstü stüdyo: oklu kaydırıcı — ortadaki kart seçili model;
             // oklarla gezmek modeli sahnede hemen değiştirir.
             <ModelSlider
@@ -201,7 +203,7 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
           {selectedModel && !fitGrid && (() => {
             const imgs = selectedModel.images?.length ? selectedModel.images : selectedModel.thumbnail ? [selectedModel.thumbnail] : []
             return imgs.length > 0 ? (
-              <ModelGallery images={imgs} name={getLocalizedValue(selectedModel.name, locale, selectedModel.modelId) ?? selectedModel.modelId} tr={tr} />
+              <ModelGallery images={imgs} name={getLocalizedValue(selectedModel.name, locale, selectedModel.modelId) ?? selectedModel.modelId} tr={tr} small={compact} />
             ) : null
           })()}
 
@@ -253,7 +255,7 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
             // Telefon: tek ekrana sığsın — parçalar yatay çipler, altında
             // YALNIZCA açık parçanın renk paleti.
             <div className="space-y-2.5">
-              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" role="tablist" aria-label={tr ? 'Parçalar' : 'Parts'}>
+              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="tablist" aria-label={tr ? 'Parçalar' : 'Parts'}>
                 {(current?.rows ?? []).map(({ slot, idx, part }) => {
                   const open = idx === activeRow?.idx
                   const mat = part.materials.find((x) => x.materialId === slot.materialId)
@@ -289,7 +291,7 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
                         </button>
                       )}
                     </div>
-                    <Swatches materials={part.materials} selected={slot.materialId} onSelect={(materialId) => selectMaterial('body', materialId, idx)} locale={locale} />
+                    <Swatches materials={part.materials} selected={slot.materialId} onSelect={(materialId) => selectMaterial('body', materialId, idx)} locale={locale} row />
                   </div>
                 )
               })()}
@@ -351,6 +353,55 @@ export function ModelPanel({ mobile = false, fill = false, slider = false }: { m
           )}
         </section>
       )}
+    </div>
+  )
+}
+
+/**
+ * Telefon: modeller tek sırada yana kayan dikey kartlar. Fotoğraflar 3:4
+ * olduğu için ürün kesilmeden sığar; sahneye daha çok yer kalır.
+ */
+function ModelRow({
+  models,
+  modelId,
+  locale,
+  onPick,
+}: {
+  models: LampModelDef[]
+  modelId: string | null
+  locale: string
+  onPick: (id: string) => void
+}) {
+  const active = useRef<HTMLButtonElement>(null)
+  // Seçili kart görünür kalsın (ör. üründen "Tasarla" ile gelince ortadaki model).
+  useEffect(() => {
+    const el = active.current
+    const row = el?.parentElement
+    if (el && row) row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.clientWidth) / 2, behavior: 'smooth' })
+  }, [modelId])
+  return (
+    <div className="relative -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" role="radiogroup" aria-label={locale === 'tr' ? 'Model seçimi' : 'Model selection'}>
+      {models.map((m) => {
+        const on = m.modelId === modelId
+        const name = getLocalizedValue(m.name, locale, m.modelId) ?? m.modelId
+        const img = m.images?.[0] ?? m.thumbnail
+        return (
+          <button
+            key={m.modelId}
+            ref={on ? active : undefined}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => !on && onPick(m.modelId)}
+            className={`focus-bureau flex w-[98px] flex-shrink-0 flex-col border text-left ${on ? 'border-bureau-amber bg-bureau-amber/[0.06]' : 'border-bureau-rule'}`}
+          >
+            <span className="relative block h-[98px] w-full overflow-hidden bg-bureau-surface">
+              {img && <Image src={`${img}${img.includes('?') ? '&' : '?'}w=294&h=294&fit=crop&auto=format`} alt="" fill sizes="98px" className="object-cover" />}
+            </span>
+            <span className={`w-full truncate px-2 py-1.5 text-[11.5px] font-semibold ${on ? 'text-bureau-amber' : 'text-bureau-black'}`}>{name}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -467,7 +518,7 @@ function ModelSlider({
  * Seçili modelin görselleri: küçük resim şeridi + tıklanınca tam ekran
  * görüntüleyici (ok tuşları / Esc, arka plana tıklayınca kapanır).
  */
-function ModelGallery({ images, name, tr }: { images: string[]; name: string; tr: boolean }) {
+function ModelGallery({ images, name, tr, small = false }: { images: string[]; name: string; tr: boolean; small?: boolean }) {
   const [open, setOpen] = useState<number | null>(null)
 
   useEffect(() => {
@@ -490,7 +541,7 @@ function ModelGallery({ images, name, tr }: { images: string[]; name: string; tr
             type="button"
             onClick={() => setOpen(i)}
             aria-label={`${name} — ${tr ? 'görsel' : 'image'} ${i + 1}`}
-            className="focus-bureau h-16 w-16 flex-shrink-0 overflow-hidden border border-bureau-rule bg-bureau-surface transition-colors hover:border-bureau-amber"
+            className={`focus-bureau ${small ? 'h-12 w-12' : 'h-16 w-16'} flex-shrink-0 overflow-hidden border border-bureau-rule bg-bureau-surface transition-colors hover:border-bureau-amber`}
           >
             <Image src={src} alt="" width={64} height={64} className="h-full w-full object-cover" />
           </button>
@@ -581,19 +632,22 @@ export function friendlyPartName(raw: string) {
 }
 
 /** Büyük renk daireleri; seçili olanda halka + onay işareti. */
-function Swatches({
+export function Swatches({
   materials,
   selected,
   onSelect,
   locale,
+  row = false,
 }: {
   materials: Mat[]
   selected: string | null
   onSelect: (materialId: string) => void
   locale: string
+  /** Telefon: tek sırada yana kayar, daireler parmakla basılacak boyda. */
+  row?: boolean
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5" role="radiogroup">
+    <div className={row ? '-mx-4 flex gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]' : 'flex flex-wrap gap-1.5'} role="radiogroup">
       {materials.map((m) => {
         const on = m.materialId === selected
         const label = getLocalizedValue(m.label, locale, m.materialId) ?? m.materialId
@@ -606,7 +660,7 @@ function Swatches({
             onClick={() => onSelect(m.materialId)}
             title={label}
             aria-label={label}
-            className={`focus-bureau relative flex h-6 w-6 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${
+            className={`focus-bureau relative flex flex-shrink-0 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${row ? 'h-8 w-8' : 'h-6 w-6'} ${
               on ? 'border-bureau-amber ring-2 ring-bureau-amber/30' : 'border-bureau-rule hover:border-bureau-black'
             }`}
             style={{ backgroundColor: m.color }}
@@ -628,7 +682,7 @@ function Swatches({
  * sunan TÜM parçalara tek tıkla uygular (hex'e göre) ve hepsi sahnede kısa
  * süre parlar. Varsayılan kapalı, tek bir küçük düğme; açılınca renkler.
  */
-export function OneColourBar() {
+export function OneColourBar({ compact = false }: { compact?: boolean } = {}) {
   const locale = useLocale()
   const tr = locale === 'tr'
   const body = useConfiguratorStore((s) => s.body)
@@ -657,18 +711,19 @@ export function OneColourBar() {
   }
 
   return (
-    <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-bureau-rule bg-bureau-white/80 px-2 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-[6px]">
+    <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-full border border-bureau-rule bg-bureau-white/80 px-2 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-[6px]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="focus-bureau flex items-center gap-2 rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-bureau-black hover:text-bureau-amber"
+        aria-label={tr ? 'Tümünü tek renge boya' : 'Paint it all one colour'}
+        className="focus-bureau flex flex-shrink-0 items-center gap-2 rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-bureau-black hover:text-bureau-amber"
       >
         <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full bg-[conic-gradient(#f2a35e,#e23b3b,#3b6ee2,#3bd28f,#f2e35e,#f2a35e)]" />
-        {tr ? 'Tümünü tek renge boya' : 'Paint it all one colour'}
+        {!compact ? (tr ? 'Tümünü tek renge boya' : 'Paint it all one colour') : open ? null : tr ? 'Tek renk' : 'One colour'}
       </button>
       {open && (
-        <div className="flex items-center gap-1 border-l border-bureau-rule pl-2">
+        <div className={`flex min-w-0 items-center border-l border-bureau-rule pl-2 ${compact ? 'gap-2 overflow-x-auto py-0.5 [scrollbar-width:none]' : 'gap-1'}`}>
           {colors.map(([hex, m]) => {
             const label = getLocalizedValue(m.label, locale, m.materialId) ?? hex
             return (
@@ -678,7 +733,7 @@ export function OneColourBar() {
                 title={label}
                 aria-label={`${label} — ${tr ? 'tüm parçalara uygula' : 'apply to all parts'}`}
                 onClick={() => apply(hex)}
-                className="focus-bureau h-5 w-5 rounded-full border border-bureau-black/30 transition-transform hover:scale-125"
+                className={`focus-bureau flex-shrink-0 rounded-full border border-bureau-black/30 transition-transform hover:scale-125 ${compact ? 'h-7 w-7' : 'h-5 w-5'}`}
                 style={{ backgroundColor: m.color }}
               />
             )

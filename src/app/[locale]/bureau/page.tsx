@@ -10,7 +10,7 @@ async function getSampleLamp(): Promise<OrderLamp | null> {
     .fetch<{ collectionKey: string | null; parts: OrderLamp['parts'] | null } | null>(
       `*[_type == "product" && active != false && defined(configuratorCollection) && count(configuratorParts) > 0][0]{
         "collectionKey": configuratorCollection->key.current,
-        "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": material->materialId.current }
+        "parts": configuratorParts[]{ slotType, "partId": part->partId.current, "materialId": coalesce(material->materialId.current, select(part->isFixed == true => "sabit")) }
       }`
     )
     .catch(() => null)

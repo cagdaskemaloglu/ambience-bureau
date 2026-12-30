@@ -7,6 +7,7 @@ import { useConfiguratorStore } from '@/lib/store/configurator'
 import { SlotPicker } from './SlotPicker'
 import { MaterialPicker } from './MaterialPicker'
 import { ModelPanel } from './ModelPanel'
+import { ModularPanel } from './ModularPanel'
 import { IotToggle } from './IotToggle'
 import { getLocalizedValue } from '@/lib/sanity'
 
@@ -48,6 +49,7 @@ export function ControlPanel({ hideIot = false, fill = false, modelSlider = fals
   const getSelectedPart = useConfiguratorStore((s) => s.getSelectedPart)
   const getBodyPartCount = useConfiguratorStore((s) => s.getBodyPartCount)
   const modelMode = useConfiguratorStore((s) => s.layoutMode === 'model')
+  const modular = useConfiguratorStore((s) => !!s.modular)
 
   // Gövde sayısı sınırları koleksiyona göre Sanity'den gelir (min/max).
   const hasBodySlot = bodyLimits.max > 0 && availableParts.some((p) => p.slotType === 'body') // max 0 ya da gövde parçası yok → sekme gizlenir
@@ -85,7 +87,7 @@ export function ControlPanel({ hideIot = false, fill = false, modelSlider = fals
     return (
       <div className={fill ? 'flex min-h-0 flex-1 flex-col gap-4' : 'space-y-4'}>
         {iotToggle}
-        <ModelPanel fill={fill} slider={modelSlider} />
+        {modular ? <ModularPanel compact={modelSlider && !fill} /> : <ModelPanel fill={fill} slider={modelSlider} />}
       </div>
     )
   }

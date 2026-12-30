@@ -27,7 +27,8 @@ export function ConfigSummary({
   const modelMode = useConfiguratorStore((s) => s.layoutMode === 'model')
   const modelName = useConfiguratorStore((s) => {
     const m = s.models.find((x) => x.modelId === s.modelId)
-    return m ? getLocalizedValue(m.name, locale, m.modelId) : null
+    if (m) return getLocalizedValue(m.name, locale, m.modelId)
+    return s.modular ? (locale === 'tr' ? 'Kendi birleşiminiz' : 'Your own mix') : null
   })
 
   const total = getTotalPrice(locale as 'tr' | 'en')

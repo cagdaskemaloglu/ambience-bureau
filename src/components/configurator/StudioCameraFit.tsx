@@ -13,6 +13,11 @@ const APPROACH_MS = 1800
 const APPROACH_MAX = 2.4
 /** Yaklaşınca lamba, kullanılabilir yüksekliğin bu oranını kaplar. */
 const APPROACH_FILL = 0.6
+/** Telefon (fill): adım değişince bölgeye yaklaşma daha kısa sürer. */
+const ZONE_MS = 750
+/** Telefon: taban adımında gösterilen yükseklik; başlıkta borunun görünen ucu (mm). */
+const BASE_ZONE = 420
+const HEAD_ZONE_PIPE = 110
 
 // Ortografik kameranın hedefe uzaklığı (OrbitControls en fazla 4000'e izin verir).
 const CAMERA_DISTANCE = 3500
@@ -51,19 +56,23 @@ const BOUNDS = frameBounds()
  * kalır — yalnızca lamba değişir. "Sığdır" ya da ekran boyutu değişince
  * aynı kadraja döner; arada kullanıcı serbestçe çevirir.
  */
-export function StudioCameraFit({ approach = false, pad }: { approach?: boolean; pad?: { top: number; bottom: number } }) {
+export function StudioCameraFit({ approach = false, pad, fill }: { approach?: boolean; pad?: { top: number; bottom: number }; fill?: number }) {
   const PAD_TOP = pad?.top ?? HERO_PAD_TOP
   const PAD_BOTTOM = pad?.bottom ?? HERO_PAD_BOTTOM
   const fitRequest = useConfiguratorStore((s) => s.cameraFitRequestId)
   const height = useConfiguratorStore((s) => s.stackTotalHeight)
   const modelH = useConfiguratorStore((s) => s.displayHeight)
   const hanging = useConfiguratorStore((s) => s.layoutMode === 'model' && s.hangFromCeiling)
+  const width = useConfiguratorStore((s) => s.stackWidth)
+  const depth = useConfiguratorStore((s) => s.stackDepth)
+  const zone = useConfiguratorStore((s) => s.viewZone)
+  const pipeMm = useConfiguratorStore((s) => (s.modular ? (s.modular.modules.find((m) => m.moduleId === s.modular?.sel.pipe)?.lengthMm ?? 0) : 0))
   const { camera, controls, size } = useThree()
   const base = useRef<{ zoom: number; target: THREE.Vector3 } | null>(null)
   // Standart kadraj kurulunca artar: ilk açılan model ölçülmüş olsa da
   // yaklaşma o andan sonra başlasın (önceden ilk modelde hiç çalışmıyordu).
   const [baseTick, setBaseTick] = useState(0)
-  const anim = useRef<{ t0: number; fromZoom: number; toZoom: number; from: THREE.Vector3; to: THREE.Vector3 } | null>(null)
+  const anim = useRef<{ t0: number; fromZoom: number; toZoom: number; from: THREE.Vector3; to: THREE.Vector3; ms: number } | null>(null)
 
   const place = (zoom: number, target: THREE.Vector3) => {
     camera.up.set(0, 1, 0)
@@ -98,25 +107,45 @@ export function StudioCameraFit({ approach = false, pad }: { approach?: boolean;
     if (!approach || !base.current || height <= 0) return
     const lampH = hanging ? modelH : height
     if (lampH <= 0) return
-    const centerY = hanging ? STUDIO_HANG_TOP - lampH / 2 : lampH / 2
-    const usable = Math.max(1, size.height - PAD_TOP - PAD_BOTTOM)
+    // Telefonda modüler adım: yalnızca taban ya da başlık bölgesi kadrajlanır.
+    const zoned = !!fill && pipeMm > 0 && zone !== 'all'
+    const [y0, y1] = hanging
+      ? [STUDIO_HANG_TOP - lampH, STUDIO_HANG_TOP]
+      : zoned
+        ? zone === 'head'
+          ? [Math.min(pipeMm - HEAD_ZONE_PIPE, lampH - 150), lampH]
+          : [0, Math.min(BASE_ZONE, lampH)]
+        : [0, lampH]
+    const span = y1 - y0
+    const centerY = (y0 + y1) / 2
+    // Telefonda köşelerde ad ve düğmeler durur. Boydan görünen ince lambader
+    // aralarına uzanır; yakın plan başlık ise onların altında kalır.
+    const slim = !!fill && !hanging && !zoned && lampH > width * 3
+    // Kısa ekranda (küçük telefon) yakın plan da köşedekilerin arasına uzanır.
+    const tight = slim || (zoned && size.height < 260)
+    const padTop = tight ? 18 : zoned && zone === 'head' ? PAD_TOP + 8 : PAD_TOP
+    const padBottom = tight ? 14 : PAD_BOTTOM
+    const usable = Math.max(1, size.height - padTop - padBottom)
     const b = base.current
-    const toZoom = Math.min(b.zoom * APPROACH_MAX, Math.max(b.zoom, (APPROACH_FILL * usable) / (lampH * 0.93)))
+    const toZoom = fill
+      ? // Yukarıdan bakışta derinlik de ekranda yükseklik kaplar (arkaya uzanan kablo sayılmaz).
+        Math.min((fill * usable) / (span * Math.cos(TILT[0]) + Math.min(depth, 240) * Math.abs(Math.sin(TILT[0]))), (size.width * 0.72) / Math.max(1, width))
+      : Math.min(b.zoom * APPROACH_MAX, Math.max(b.zoom, (APPROACH_FILL * usable) / (lampH * 0.93)))
     // Lamba, kullanılabilir alanın ortasında (sağa kaymış sahne merkezi) dursun.
     const P = new THREE.Vector3(0, centerY, 0)
     const sx = HERO_SHIFT_X * size.width
-    const sy = (PAD_BOTTOM - PAD_TOP) / 2
+    const sy = (padBottom - padTop) / 2
     const to = P.clone().addScaledVector(RIGHT, -sx / toZoom).addScaledVector(UP, -sy / toZoom)
     const from = (controls as unknown as { target?: THREE.Vector3 } | null)?.target?.clone() ?? b.target.clone()
     const fromZoom = camera instanceof THREE.OrthographicCamera ? camera.zoom : b.zoom
-    anim.current = { t0: performance.now(), fromZoom, toZoom, from, to }
+    anim.current = { t0: performance.now(), fromZoom, toZoom, from, to, ms: fill && baseTick > 1 ? ZONE_MS : APPROACH_MS }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [approach, height, modelH, hanging, baseTick])
+  }, [approach, height, modelH, hanging, baseTick, fill, zone, pipeMm, width, depth])
 
   useFrame(() => {
     const a = anim.current
     if (!a) return
-    const t = Math.min(1, (performance.now() - a.t0) / APPROACH_MS)
+    const t = Math.min(1, (performance.now() - a.t0) / a.ms)
     const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
     place(a.fromZoom + (a.toZoom - a.fromZoom) * e, a.from.clone().lerp(a.to, e))
     if (t >= 1) anim.current = null
@@ -143,8 +172,11 @@ export function StudioCameraFit({ approach = false, pad }: { approach?: boolean;
 
     // Standart kadraj ("Sığdır" buna döner; yaklaşma buradan başlar).
     anim.current = null
+    // Telefonda form/sahne boyu değişince (tam ekran) odaya geri sıçramaz:
+    // kamera bulunduğu yerden yeni kadraja kayar.
+    const jump = !fill || !base.current
     base.current = { zoom, target: target.clone() }
-    place(zoom, target)
+    if (jump) place(zoom, target)
     setBaseTick((t) => t + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitRequest, camera, controls, size.width, size.height, PAD_TOP, PAD_BOTTOM])
