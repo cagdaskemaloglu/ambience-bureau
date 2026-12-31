@@ -12,6 +12,8 @@ interface CartStore {
   addItem: (item: CartItem) => void
   removeItem: (id: string) => void
   updateQuantity: (id: string, quantity: number) => void
+  /** Sunucunun bildirdiği güncel fiyatları sepete yazar (ödeme 409 dönünce). */
+  updatePrices: (prices: Array<Pick<CartItem, 'id' | 'priceTRY' | 'priceUSD' | 'originalPriceTRY' | 'originalPriceUSD'>>) => void
   clearCart: () => void
   // Türetilmiş değerler
   getTotal: (locale: 'tr' | 'en') => number
@@ -51,6 +53,15 @@ export const useCartStore = create<CartStore>()(
             quantity <= 0
               ? state.items.filter((i) => i.id !== id)
               : state.items.map((i) => (i.id === id ? { ...i, quantity } : i)),
+        })),
+
+      updatePrices: (prices) =>
+        set((state) => ({
+          items: state.items.map((i) => {
+            const now = prices.find((p) => p.id === i.id)
+            // İndirim bittiyse üstü çizili eski fiyat da silinmeli.
+            return now ? { ...i, originalPriceTRY: undefined, originalPriceUSD: undefined, ...now } : i
+          }),
         })),
 
       clearCart: () => set({ items: [], creditsToUse: 0 }),

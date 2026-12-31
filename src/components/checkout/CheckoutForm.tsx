@@ -17,6 +17,7 @@ export function CheckoutForm() {
   const setCreditsToUse = useCartStore((s) => s.setCreditsToUse)
   const items = useCartStore((s) => s.items)
   const getTotal = useCartStore((s) => s.getTotal)
+  const updatePrices = useCartStore((s) => s.updatePrices)
 
   const [mode, setMode] = useState<CheckoutMode>('checking')
   const [userEmail, setUserEmail] = useState<string | null>(null)
@@ -92,6 +93,8 @@ export function CheckoutForm() {
 
       if (!res.ok) {
         const data = await res.json()
+        // Fiyat değişmiş: sepeti güncelle ki müşteri yeni toplamı görüp yeniden deneyebilsin.
+        if (Array.isArray(data.prices)) updatePrices(data.prices)
         throw new Error(data.error ?? t('errors.generic'))
       }
 

@@ -101,12 +101,19 @@ App Store QR'ı artık linkten üretiliyor. Google Play QR'ı hâlâ
 `README.txt` var). Eklenene kadar Ürün Kartı arka yüzünde `[ QR ]`
 placeholder'ı görünür.
 
-### 3. Checkout fiyatları istemciden geliyor
-`/api/checkout`, kalem fiyatlarını (`priceTRY`/`priceUSD`) sepetten
-(tarayıcıdan) olduğu gibi alıyor; sunucuda Sanity fiyatıyla
-karşılaştırılmıyor. Kötü niyetli biri isteği değiştirip düşük fiyatla
-ödeme başlatabilir. Sunucuda ürün fiyatını Sanity'den yeniden okuyup
-hesaplamak gerekiyor (custom tasarımlar için de parça fiyatlarından).
+### 3. ✅ ÇÖZÜLDÜ (2026-12-31) — Checkout fiyatları sunucuda
+`/api/checkout` istekten yalnızca kalem `id`/`type`/`quantity` alır; fiyat,
+ad, sicil no ve koleksiyon `src/lib/serverPricing.ts`'te kayıtlardan kurulur,
+para birimi dilden belirlenir (tr→TRY, en→USD). Fiyat farkında sipariş
+açılmaz (409), sepet güncel fiyata geçer. `/api/custom-design` de toplamı
+kendisi hesaplar. Adet 1–99, aynı kalem iki satırda olamaz. Kontrol:
+`npm run check:pricing`.
+- Montajlı model kartından ("Nesne Talep Et") gelen tasarım artık
+  `iotEnabled: false` kaydedilir (kart fiyatı IoT'siz); atölyede yazılım
+  istasyonu atlanır.
+- **Açık kalan:** ödenmiş siparişin tasarım kaydı dondurulmuyor. Supabase
+  kuralları (rls_policies.sql) misafir tasarımını herkese, üyeninkini
+  sahibine açık bırakıyorsa parçalar ödemeden sonra değiştirilebilir.
 
 ### 3b. Daimi Envanter ürünleri henüz girilmedi
 Kod hazır (`saleMode: standing`, sınıflar, stok); Sanity'de henüz hiç

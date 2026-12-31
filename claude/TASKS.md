@@ -53,8 +53,10 @@
       adlarıyla ("Gövde — Kırmızı") okunduğunu kontrol edin (şu an satırlar
       slotType 'body' olarak kaydediliyor).
 
-- [ ] **Güvenlik:** `/api/checkout` fiyatları istemciden alıyor; sunucuda
-      Sanity fiyatından yeniden hesaplayın (bkz. `CURRENT_STATUS.md` #3).
+- [x] **Güvenlik:** `/api/checkout` fiyatı, adı ve para birimini sunucuda
+      belirliyor (`src/lib/serverPricing.ts`, 2026-12-31).
+- [ ] **Güvenlik:** Ödenmiş siparişin tasarımını dondurun ve Supabase
+      yetkilerini daraltın (bkz. `CURRENT_STATUS.md` #3, açık kalan).
 
 - [ ] Elle uygulanan tüm Supabase değişikliklerini (order_documents,
       certificate_no, order_status.received, orders.locale/tracking_number/

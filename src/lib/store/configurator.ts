@@ -745,4 +745,4 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
   },
 }))
 
-export { DEFAULT_BODY_LIMITS }
+export { DEFAULT_BODY_LIMITS, DEFAULT_HARDWARE_FEES, resolveBodyLimits }

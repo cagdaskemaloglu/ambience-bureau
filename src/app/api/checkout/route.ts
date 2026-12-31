@@ -5,10 +5,13 @@ import { createPaymentToken, toPaytrOid } from '@/lib/paytr/client'
 import type { CartItem } from '@/types'
 import { createSupabaseAdminClient } from '@/lib/supabase/server'
 import { checkCustomDesignCapacity, checkProductAvailability } from '@/lib/sanity-fulfillment'
+import { isValidCart, priceCart } from '@/lib/serverPricing'
 
+// GÜVENLİK: kalemlerden yalnızca id / type / quantity kullanılır; fiyat, ad ve
+// sicil no sunucudaki kayıtlardan gelir (lib/serverPricing.ts). Para birimi de
+// istekten değil dilden belirlenir: tr → TRY, en → USD.
 interface CheckoutRequestBody {
   items: CartItem[]
-  currency: 'TRY' | 'USD'
   locale: 'tr' | 'en'
   guestEmail?: string
   useCredits?: string
@@ -32,10 +35,20 @@ interface CheckoutRequestBody {
 export async function POST(request: Request) {
   try {
     const body: CheckoutRequestBody = await request.json()
-    const { items, currency, locale, guestEmail, shippingInfo } = body
+    const { guestEmail, shippingInfo } = body
+    const locale = body.locale === 'en' ? 'en' : 'tr'
+    const currency = locale === 'en' ? 'USD' : 'TRY'
+    const cartItems = body.items
 
-    if (!items || items.length === 0) {
+    if (!cartItems || cartItems.length === 0) {
       return NextResponse.json({ error: 'Sepet boş.' }, { status: 400 })
+    }
+
+    if (!isValidCart(cartItems)) {
+      return NextResponse.json(
+        { error: locale === 'en' ? 'Your cart contains an invalid item or quantity.' : 'Sepette geçersiz bir kalem ya da adet var.' },
+        { status: 400 }
+      )
     }
 
     if (!shippingInfo?.name || !shippingInfo?.address1 || !shippingInfo?.city) {
@@ -45,14 +58,46 @@ export async function POST(request: Request) {
       )
     }
 
+    // Fiyat: istekteki tutara GÜVENİLMEZ, birim fiyat burada yeniden
+    // hesaplanır (bkz. serverPricing.ts). Müşterinin gördüğünden farklıysa
+    // sipariş açılmaz; güncel fiyatlar döner, ödeme formu sepeti günceller.
+    const pricing = await priceCart(cartItems, currency)
+    if (pricing.status === 'unavailable') {
+      const name = pricing.item.name?.[locale] ?? pricing.item.registryNo
+      return NextResponse.json(
+        {
+          error:
+            locale === 'en'
+              ? `"${name}" is no longer available in this form. Please remove it from your cart and add it again.`
+              : `"${name}" bu haliyle artık sunulmuyor. Lütfen sepetten çıkarıp yeniden ekleyin.`,
+        },
+        { status: 409 }
+      )
+    }
+    if (pricing.status === 'changed') {
+      return NextResponse.json(
+        {
+          error:
+            locale === 'en'
+              ? 'Prices have been updated since you added these items. Your cart now shows the current prices; please review the total and try again.'
+              : 'Sepetinizdeki fiyatlar güncellendi. Sepet artık güncel fiyatları gösteriyor; lütfen toplamı kontrol edip yeniden deneyin.',
+          prices: pricing.prices,
+        },
+        { status: 409 }
+      )
+    }
+    // Buradan sonra yalnızca sunucunun kurduğu satırlar kullanılır.
+    const items = pricing.lines
+
     // Stok kontrolü — SADECE Custom Registry (type: 'custom') kalemleri için.
     // Bağlı olduğu Drop'un "Planlanan Satış Adedi"ni doldurmuş sepet
     // kalemleri varsa, sipariş burada (ödeme adımına hiç gitmeden) reddedilir.
     // Konfigüratör ekranı kendisi kapanmaz — sadece bu checkout adımında
     // engellenir (bkz. sanity-fulfillment.ts).
+    // Koleksiyon istekten değil, tasarımın kaydından gelir.
     for (const item of items) {
-      if (item.type === 'custom' && item.customDesign?.collectionKey) {
-        const capacity = await checkCustomDesignCapacity(item.customDesign.collectionKey)
+      if (item.type === 'custom' && item.collectionKey) {
+        const capacity = await checkCustomDesignCapacity(item.collectionKey)
         if (!capacity.ok) {
           return NextResponse.json({ error: capacity.reason }, { status: 409 })
         }
@@ -62,7 +107,7 @@ export async function POST(request: Request) {
     // Hazır ürünler: hâlâ satın alınabilir mi (hizmet dışı / sahipli değil)
     // ve Daimi Envanter adetleri stoğu aşıyor mu? Bkz. sanity-fulfillment.ts.
     const availability = await checkProductAvailability(
-      items.filter((i) => i.type === 'product').map((i) => ({ id: i.id, quantity: i.quantity }))
+      items.filter((i) => i.type === 'product').map((i) => ({ id: i.refId, quantity: i.quantity }))
     )
     if (!availability.ok) {
       return NextResponse.json({ error: availability.reason }, { status: 409 })
@@ -129,12 +174,12 @@ export async function POST(request: Request) {
       shippingInfo,
       items: items.map((item) => ({
         itemType: item.type,
-        sanityProductId: item.type === 'product' ? item.id : undefined,
+        sanityProductId: item.type === 'product' ? item.refId : undefined,
         registryNo: item.registryNo,
         productName: item.name[currency === 'TRY' ? 'tr' : 'en'],
         unitPrice: toMinorUnit(currency === 'TRY' ? item.priceTRY : item.priceUSD),
         quantity: item.quantity,
-        customDesignId: item.type === 'custom' ? item.id.replace('custom-', '') : undefined,
+        customDesignId: item.type === 'custom' ? item.refId : undefined,
       })),
     })
 

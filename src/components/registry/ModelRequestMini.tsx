@@ -48,7 +48,8 @@ export function ModelRequestMini({ product, className }: { product: ProductCardT
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           collectionKey: link.collectionKey,
-          designData: { currency, parts, lightColor: DEFAULT_LIGHT_COLOR, lightBrightness: DEFAULT_LIGHT_BRIGHTNESS },
+          // Kart fiyatı IoT'siz; bunu yazmazsak kayıt akıllı sayılır ve IoT ücreti de istenir.
+          designData: { currency, parts, lightColor: DEFAULT_LIGHT_COLOR, lightBrightness: DEFAULT_LIGHT_BRIGHTNESS, iotEnabled: false },
           totalPrice: tr ? product.priceTRY : product.priceUSD,
           guestSessionId: getOrCreateGuestSessionId(),
           snapshotUrl: design.imageUrl ?? undefined,
