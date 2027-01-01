@@ -10,8 +10,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const tr = locale === 'tr'
   return {
     title: tr
-      ? 'Teslimat ve İade Şartları — The Ambience Bureau'
-      : 'Shipping & Returns — The Ambience Bureau',
+      ? 'Teslimat ve İade Şartları'
+      : 'Shipping & Returns',
     description: tr
       ? 'The Ambience Bureau sipariş teslimat süreleri, kargo koşulları ve iade/cayma hakkı prosedürü.'
       : 'Delivery times, shipping terms, and the return / right-of-withdrawal process for The Ambience Bureau orders.',

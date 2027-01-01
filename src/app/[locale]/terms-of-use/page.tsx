@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { locale } = await params
   const tr = locale === 'tr'
   return {
-    title: tr ? 'Kullanım Koşulları — The Ambience Bureau' : 'Terms of Use — The Ambience Bureau',
+    title: tr ? 'Kullanım Koşulları' : 'Terms of Use',
     description: tr
       ? 'Ambience Bureau mobil uygulamasının kullanım koşulları.'
       : 'Terms of use for the Ambience Bureau mobile app.',

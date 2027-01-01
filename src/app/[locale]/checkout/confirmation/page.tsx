@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { ConfirmationContent } from './ConfirmationContent'
 
 export const metadata = {
-  title: 'Order Confirmed — The Ambience Bureau',
+  title: 'Order Confirmed',
   robots: { index: false },
 }
 

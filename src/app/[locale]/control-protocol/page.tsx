@@ -1,5 +1,7 @@
+import type { Metadata } from 'next'
 import { APP_STORE_URL, GOOGLE_PLAY_URL } from '@/lib/storeLinks'
 import { AppShowcase } from '@/components/control-protocol/AppShowcase'
+import { pageMeta } from '@/lib/siteUrl'
 
 type PageProps = {
   params: Promise<{
@@ -49,6 +51,13 @@ const content = {
     ],
   },
 } as const
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params
+  return locale === 'tr'
+    ? pageMeta(locale, '/control-protocol', 'Kontrol Protokolü', 'Akıllı lambayı telefona bağlama adımları: uygulamayı indirin, lambayı eşleştirin, ışığı ayarlayın.')
+    : pageMeta(locale, '/control-protocol', 'Control Protocol', 'How to connect a smart lamp to your phone: download the app, pair the lamp, set the light.')
+}
 
 export default async function ControlProtocolPage({
   params,

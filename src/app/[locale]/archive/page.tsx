@@ -1,14 +1,23 @@
+import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { getAllPosts } from '@/lib/queries'
 import { getLocalizedValue, urlFor } from '@/lib/sanity'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
+import { pageMeta } from '@/lib/siteUrl'
 
 const CATEGORY_LABEL: Record<string, { tr: string; en: string }> = {
   workshop: { tr: 'Atölye', en: 'Workshop' },
   design: { tr: 'Tasarım', en: 'Design' },
   technology: { tr: 'Teknoloji', en: 'Technology' },
   project: { tr: 'Proje', en: 'Project' },
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params
+  return locale === 'tr'
+    ? pageMeta(locale, '/archive', 'Arşiv', 'Atölye kayıtları, tasarım notları ve teknik bültenler.')
+    : pageMeta(locale, '/archive', 'Archive', 'Workshop records, design notes, and technical bulletins.')
 }
 
 export default async function ArchivePage({

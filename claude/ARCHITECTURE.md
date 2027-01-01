@@ -635,7 +635,12 @@ kodu dahil), ve "processing/shipped/delivered" durumundaki siparişlerde
 `src/app/sitemap.ts` ve `src/app/robots.ts` — ikisi de sonradan eklendi,
 önceden hiç yoktu. `sitemap.ts`, statik sayfalar + Sanity'den
 `getAllProductSlugs()` ile ürün detay sayfalarını, TR/EN hreflang
-alternates ile listeler. `robots.ts`, `/admin`, `/account`, `/checkout`,
+alternates ile listeler; arşiv ve yazıları yalnızca yazı varken girer.
+Yönlendiren adres (`/custom-registry`) haritaya KONMAZ. Dışarıya verilen
+her tam adres `src/lib/siteUrl.ts` → `SITE_URL` ile kurulur (Vercel'deki
+`NEXT_PUBLIC_APP_URL` "/" ile bitiyor). Yeni sayfa kendi başlığını
+`pageMeta(locale, path, title, description)` ile verir; marka adını şablon
+ekler, başlığa YAZILMAZ. `robots.ts`, `/admin`, `/account`, `/checkout`,
 `/cart`, `/auth/`, `/dossier`, `/studio` yollarını disallow eder.
 
 ---

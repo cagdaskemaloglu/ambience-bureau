@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
-import { getAllProductSlugs } from '@/lib/queries'
+import { getAllPostSlugs, getAllProductSlugs } from '@/lib/queries'
+import { SITE_URL } from '@/lib/siteUrl'
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ambiencebureau.com'
 const LOCALES = ['tr', 'en'] as const
 
 function entriesFor(
@@ -9,9 +9,9 @@ function entriesFor(
   lastModified?: Date,
   priority = 0.7
 ): MetadataRoute.Sitemap {
-  const languages = Object.fromEntries(LOCALES.map((l) => [l, `${BASE_URL}/${l}${path}`]))
+  const languages = Object.fromEntries(LOCALES.map((l) => [l, `${SITE_URL}/${l}${path}`]))
   return LOCALES.map((locale) => ({
-    url: `${BASE_URL}/${locale}${path}`,
+    url: `${SITE_URL}/${locale}${path}`,
     lastModified,
     changeFrequency: priority >= 0.9 ? 'daily' : priority >= 0.6 ? 'weekly' : 'monthly',
     priority,
@@ -20,14 +20,17 @@ function entriesFor(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Yalnızca gerçek sayfalar: /custom-registry anasayfaya yönlendirdiği için yok.
   const staticPaths: Array<{ path: string; priority: number }> = [
     { path: '', priority: 1 },
     { path: '/registry', priority: 0.9 },
-    { path: '/custom-registry', priority: 0.9 },
     { path: '/bureau', priority: 0.5 },
-    { path: '/archive', priority: 0.5 },
     { path: '/control-protocol', priority: 0.3 },
+    { path: '/become-bureau-hub', priority: 0.3 },
+    { path: '/become-bureau-creator', priority: 0.3 },
     { path: '/legal', priority: 0.3 },
+    { path: '/shipping-returns', priority: 0.3 },
+    { path: '/distance-sales-agreement', priority: 0.3 },
     { path: '/privacy-policy', priority: 0.3 },
     { path: '/terms-of-use', priority: 0.3 },
   ]
@@ -53,6 +56,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   } catch (err) {
     console.error('[sitemap] Ürün slug\'ları alınamadı:', err)
+  }
+
+  // Arşiv, içinde yazı varken listelenir; boş sayfa Google'a gönderilmez.
+  try {
+    const posts = (await getAllPostSlugs())?.filter((p) => p.slug?.current) ?? []
+    if (posts.length) entries.push(...entriesFor('/archive', undefined, 0.5))
+    for (const p of posts) {
+      entries.push(...entriesFor(`/archive/${p.slug.current}`, new Date(p._updatedAt), 0.5))
+    }
+  } catch (err) {
+    console.error('[sitemap] Arşiv yazıları alınamadı:', err)
   }
 
   return entries

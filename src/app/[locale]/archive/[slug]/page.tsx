@@ -1,7 +1,9 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PortableText } from '@portabletext/react'
 import { getPostBySlug } from '@/lib/queries'
 import { getLocalizedValue, urlFor } from '@/lib/sanity'
+import { pageMeta } from '@/lib/siteUrl'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import type { PortableTextBlock } from '@/types'
@@ -11,6 +13,22 @@ const CATEGORY_LABEL: Record<string, { tr: string; en: string }> = {
   design: { tr: 'Tasarım', en: 'Design' },
   technology: { tr: 'Teknoloji', en: 'Technology' },
   project: { tr: 'Proje', en: 'Project' },
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>
+}): Promise<Metadata> {
+  const { locale, slug } = await params
+  const post = await getPostBySlug(slug)
+  if (!post) return {}
+  return pageMeta(
+    locale,
+    `/archive/${slug}`,
+    getLocalizedValue(post.title, locale, '—') ?? '—',
+    getLocalizedValue(post.excerpt, locale, '') || undefined
+  )
 }
 
 export default async function ArchiveDetailPage({

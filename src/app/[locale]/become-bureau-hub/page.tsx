@@ -1,5 +1,14 @@
+import type { Metadata } from 'next'
 import { BureauHubExperience } from '@/components/apply/BureauHubExperience'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
+import { pageMeta } from '@/lib/siteUrl'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params
+  return locale === 'tr'
+    ? pageMeta(locale, '/become-bureau-hub', 'Bölge Bürosu Ol', 'Ülkenizde The Ambience Bureau’yu temsil etmek için başvurun.')
+    : pageMeta(locale, '/become-bureau-hub', 'Become a Bureau Hub', 'Apply to represent The Ambience Bureau in your country.')
+}
 
 export default async function BecomeBureauHubPage({
   params,

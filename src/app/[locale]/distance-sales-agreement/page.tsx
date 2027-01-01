@@ -10,8 +10,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const tr = locale === 'tr'
   return {
     title: tr
-      ? 'Mesafeli Satış Sözleşmesi — The Ambience Bureau'
-      : 'Distance Sales Agreement — The Ambience Bureau',
+      ? 'Mesafeli Satış Sözleşmesi'
+      : 'Distance Sales Agreement',
     description: tr
       ? 'The Ambience Bureau üzerinden verilen siparişlere uygulanan mesafeli satış sözleşmesi.'
       : 'The distance sales agreement that applies to orders placed through The Ambience Bureau.',

@@ -1,8 +1,10 @@
+import type { Metadata } from 'next'
 import { ContactForm } from '@/components/bureau/ContactForm'
 import { Link } from '@/i18n/navigation'
 import { sanityClient } from '@/lib/sanity'
 import { WorkshopTour } from '@/components/bureau/WorkshopTour'
 import type { OrderLamp } from '@/components/order/useOrderProgress'
+import { pageMeta } from '@/lib/siteUrl'
 
 /** Atölye turunda sahnede dönen örnek lamba: konfigüratör dizilimi olan ilk ürün. */
 async function getSampleLamp(): Promise<OrderLamp | null> {
@@ -16,6 +18,13 @@ async function getSampleLamp(): Promise<OrderLamp | null> {
     .catch(() => null)
   const parts = (row?.parts ?? []).filter((p) => p?.partId && p?.materialId)
   return row?.collectionKey && parts.length ? { collectionKey: row.collectionKey, parts } : null
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params
+  return locale === 'tr'
+    ? pageMeta(locale, '/bureau', 'Büro', 'The Ambience Bureau kimdir, lambalar atölyede nasıl üretilir ve bize nasıl ulaşılır.')
+    : pageMeta(locale, '/bureau', 'Bureau', 'Who The Ambience Bureau is, how the lamps are made in the workshop, and how to reach us.')
 }
 
 export default async function BureauPage({

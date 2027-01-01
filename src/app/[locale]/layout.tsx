@@ -26,16 +26,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'common' })
 
   return {
-    title: { template: `%s — ${t('brandName')}`, default: t('brandName') },
+    // absolute: kök layout'un şablonu marka adını ikilemesin.
+    title: { template: `%s — ${t('brandName')}`, absolute: t('brandName') },
     description: locale === 'tr'
       ? 'Mekânsal foton düzenlemesi. Modern iç mekânlar için sertifikalı akıllı aydınlatma nesneleri.'
       : 'Regulation of spatial photons. Certified smart lighting objects for the modern interior.',
-    alternates: {
-      languages: {
-        tr: '/tr',
-        en: '/en',
-      },
-    },
+    // alternates burada VERİLMEZ: başlığı olmayan her sayfa miras alır ve
+    // Google'a karşılığı anasayfaymış gibi görünür (sayfalar pageMeta kullanır).
   }
 }
 

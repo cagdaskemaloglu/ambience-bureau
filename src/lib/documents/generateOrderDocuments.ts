@@ -5,8 +5,8 @@ import { buildDocumentData } from './buildDocumentData'
 import { isSmartItem } from '@/lib/orders/smart'
 import { htmlToPdfBuffer, mergeHtmlPagesToPdf, withBrowser } from './generatePdf'
 import type { StoredDocType } from './types'
+import { SITE_URL } from '@/lib/siteUrl'
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ambiencebureau.com'
 
 async function uploadPdf(admin: any, path: string, buffer: Buffer): Promise<string> {
   const { error } = await admin.storage.from('documents').upload(path, buffer, {
@@ -66,7 +66,7 @@ export async function generateOrderDocuments(order: any, locale: 'tr' | 'en') {
         const smart = isSmartItem(customDesign?.design_data, product?.smart)
         const templateData = await buildDocumentData({
           locale,
-          baseUrl: BASE_URL,
+          baseUrl: SITE_URL,
           orderItem: {
             certificate_no: item.certificate_no,
             registry_no: item.registry_no,
