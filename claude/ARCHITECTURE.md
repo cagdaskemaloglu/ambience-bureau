@@ -519,7 +519,7 @@ anotasyonları için), `cameraFitRequestId` + action'lar (`setCollection`,
   fiyatları + koleksiyonun donanım taban ücreti ("…'den başlayan").
 - Kart ürün sayfasına değil konfigüratöre gider:
   `/custom-registry?collection=<key>&model=<modelKey>` → model seçili açılır.
-  Kartta iki eylem: "Nesne Talep Et" (`ModelRequestMini`) modeli
+  Kartta iki eylem: "Sepete Ekle" (`ModelRequestMini`) modeli
   VARSAYILAN renklerle (her parçanın ilk rengi, IoT'siz) `/api/custom-design`
   ile kaydedip özel tasarım olarak sepete ekler; "Özelleştir" konfigüratörü
   açar. Kart fiyatı = bu varsayılan tasarımın fiyatı (`modelDefault`).

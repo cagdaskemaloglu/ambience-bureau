@@ -46,7 +46,7 @@
     }
   },
   "product": {
-    "addToCart": "Nesne Talep Et",
+    "addToCart": "Sepete Ekle",
     "customize": "Özelleştir",
     "outOfStock": "Hizmet Dışı",
     "allocated": "Tahsis Edildi",
@@ -67,6 +67,7 @@
     "title": "Sipariş Kuyruğu",
     "empty": "Kuyrukta nesne yok.",
     "total": "Toplam",
+    "feesNote": "Kargo ücretsiz, KDV dahil.",
     "checkout": "Ödeme Prosedürüne Geç",
     "continueShopping": "Kayda Dön"
   },

@@ -12,7 +12,7 @@ const DEFAULT_LIGHT_COLOR = '#F5D78E'
 const DEFAULT_LIGHT_BRIGHTNESS = 0.7
 
 /**
- * Montajlı Model kartlarında "Nesne Talep Et": modeli VARSAYILAN renkleriyle
+ * Montajlı Model kartlarında "Sepete Ekle": modeli VARSAYILAN renkleriyle
  * (her parçanın ilk rengi, IoT'siz) konfigüratördeki "Tasarımı Kaydet" ile
  * AYNI yoldan kaydeder (/api/custom-design) ve sepete ekler — sipariş,
  * üretim ve ürün kaydı akışı özel tasarımla birebir aynı kalır.

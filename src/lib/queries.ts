@@ -451,7 +451,7 @@ export async function getModelStandingCards(): Promise<ProductCard[]> {
     { next: { tags: ['products', 'configurator-collections'] } }
   )
   // Kart fiyatı = varsayılan tasarımın fiyatı (renk farkları dahil, IoT
-  // hariç) — "Nesne Talep Et" ile sepete giden tutarla birebir aynı.
+  // hariç) — "Sepete Ekle" ile sepete giden tutarla birebir aynı.
   return rows.map(({ defaultParts, pipeParts, fixedTRY, fixedUSD, hwTRY, hwUSD, imageUrl, ...card }) => {
     const parts = (defaultParts ?? [])
       .filter((p) => p.partId && p.m?.materialId)

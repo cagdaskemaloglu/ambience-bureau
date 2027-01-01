@@ -169,7 +169,7 @@ Ziyaretçi TÜM ürünleri anasayfadan ayrılmadan keşfedebilmeli.
   sansürlü sahip satırı, fiyat.
 - Eylemler: fareli büyük ekranda fotoğrafın altından çekmece gibi kayar;
   dokunmatikte kartın altında hep görünür. Sepete eklenemeyen kartta
-  "Nesne Talep Et" hiç gösterilmez.
+  "Sepete Ekle" hiç gösterilmez.
 - Hover: kart 4px yükselir, köşelerde amber baskı kesim işaretleri belirir,
   fotoğraf %3 yakınlaşır.
 

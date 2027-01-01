@@ -46,7 +46,7 @@
     }
   },
   "product": {
-    "addToCart": "Request Object",
+    "addToCart": "Add to Cart",
     "customize": "Customize",
     "outOfStock": "Decommissioned",
     "allocated": "Allocated",
@@ -67,6 +67,7 @@
     "title": "Order Queue",
     "empty": "No objects in queue.",
     "total": "Total",
+    "feesNote": "Free shipping. VAT included.",
     "checkout": "Proceed to Payment Protocol",
     "continueShopping": "Return to Registry"
   },

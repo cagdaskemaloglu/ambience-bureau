@@ -12,7 +12,7 @@
  *    güncel parça/malzeme/donanım fiyatlarıyla. Konfigüratördeki
  *    getTotalPrice (lib/store/configurator.ts) ile AYNI sonucu vermeli;
  *    oradaki fiyat kuralı değişirse priceDesign da değişmeli. Montajlı model
- *    kartlarının "Nesne Talep Et" düğmesi de (ModelRequestMini) bu türdendir.
+ *    kartlarının "Sepete Ekle" düğmesi de (ModelRequestMini) bu türdendir.
  *
  * SADECE sunucuda (API route) import edilmeli.
  */

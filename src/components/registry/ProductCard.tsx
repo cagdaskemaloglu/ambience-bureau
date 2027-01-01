@@ -122,23 +122,23 @@ export function ProductCard({
   const actions = modelLink ? (
     // Montajlı Model: varsayılan renklerle doğrudan sepete + konfigüratörde özelleştir.
     <>
-      {product.modelDefault && <ModelRequestMini product={product} className="min-w-0 flex-[3] basis-0 py-2" />}
+      {product.modelDefault && <ModelRequestMini product={product} className="grow basis-[max-content] px-0.5 py-2" />}
       <CustomizeButtonMini
         slug={product.slug.current}
         href={href}
         isConfigurable
-        className="min-w-0 flex-[2] basis-0 py-2"
+        className="grow basis-[max-content] px-0.5 py-2"
       />
     </>
   ) : hasActions ? (
     <>
-      {/* basis-0 + oranlı flex: iki buton varken genişlik 3:2 bölünür, yazılar sıkışmaz */}
-      {purchasable && <AddToCartMini product={product} className="min-w-0 flex-[3] basis-0 py-2" />}
+      {/* Genişlik yazıya göre; iki düğme yan yana sığmazsa (dar telefon) alt alta iner */}
+      {purchasable && <AddToCartMini product={product} className="grow basis-[max-content] px-0.5 py-2" />}
       {configurable && (
         <CustomizeButtonMini
           slug={product.slug.current}
           isConfigurable={product.isConfigurable}
-          className="min-w-0 flex-[2] basis-0 py-2"
+          className="grow basis-[max-content] px-0.5 py-2"
         />
       )}
     </>

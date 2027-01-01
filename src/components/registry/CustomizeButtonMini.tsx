@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
 
 /**
- * Registry kartlarında (anasayfa + /registry grid) "Nesne Talep Et"in hemen
+ * Registry kartlarında (anasayfa + /registry grid) "Sepete Ekle"nin hemen
  * altında görüntülenir. `isConfigurable` false olduğunda buton görünmeye
  * devam eder ama tıklanamaz ve soluk görünür (Sanity'den aktif/deaktif
  * edilir — bkz. product.ts şemasındaki `isConfigurable` alanı).

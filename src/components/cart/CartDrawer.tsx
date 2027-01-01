@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { formatPrice } from '@/lib/sanity'
 import { useCartStore } from '@/lib/store/cart'
@@ -9,6 +9,7 @@ import { getCurrentUser, getProfile } from '@/lib/supabase/auth'
 import { CartItemRow } from './CartItemRow'
 
 export function CartDrawer() {
+  const t = useTranslations('cart')
   const locale = useLocale() as 'tr' | 'en'
   const isOpen = useCartStore((s) => s.isDrawerOpen)
   const closeDrawer = useCartStore((s) => s.closeDrawer)
@@ -28,6 +29,8 @@ export function CartDrawer() {
   const [availableCredits, setAvailableCredits] = useState(0)
   const [useCredits, setUseCredits] = useState(false)
   const [creditsLoaded, setCreditsLoaded] = useState(false)
+  // Kredi yalnızca üyeye yazılır (paytr-notify); misafire kazanç vaat edilmez.
+  const [isMember, setIsMember] = useState(false)
 
   // Hesaplamalar — availableCredits yüklendikten sonra geçerli
   const maxUsable = Math.min(availableCredits, total)
@@ -43,6 +46,7 @@ export function CartDrawer() {
     setUseCredits(storeCreditsToUse > 0)
 
     getCurrentUser().then(async (user) => {
+      setIsMember(!!user)
       if (!user) { setCreditsLoaded(true); return }
       const profile = await getProfile(user.id)
       if (profile) {
@@ -171,7 +175,7 @@ export function CartDrawer() {
             )}
 
             {/* Kazanılacak BC */}
-            {creditsLoaded && issuedCredits > 0 && (
+            {creditsLoaded && isMember && issuedCredits > 0 && (
               <div className="mb-3 flex items-center justify-between bg-bureau-amber/5 px-3 py-2">
                 <span className="font-mono text-[9.5px] uppercase tracking-wider text-bureau-amber">
                   {locale === 'tr' ? 'Bu İşlemden Kazanılacak' : 'Issued Credits'}
@@ -199,7 +203,7 @@ export function CartDrawer() {
             )}
 
             <p className="mb-3 text-[10.5px] text-bureau-subtle">
-              {locale === 'tr' ? 'Kargo ve KDV ödeme adımında hesaplanır.' : 'Shipping and VAT calculated at checkout.'}
+              {t('feesNote')}
             </p>
 
             <div className="space-y-2">

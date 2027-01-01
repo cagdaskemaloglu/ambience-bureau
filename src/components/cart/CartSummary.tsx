@@ -162,9 +162,7 @@ export function CartSummary() {
       </div>
 
       <p className="px-4 pb-2 text-[10.5px] text-bureau-subtle">
-        {locale === 'tr'
-          ? 'Kargo ve KDV ödeme adımında hesaplanır.'
-          : 'Shipping and VAT calculated at checkout.'}
+        {t('feesNote')}
       </p>
 
       <div className="space-y-2 p-4 pt-2">

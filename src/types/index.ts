@@ -96,8 +96,8 @@ export interface ProductCard {
    */
   modelLink?: { collectionKey: string; modelId: string } | null
   /**
-   * Sadece model kartlarında: varsayılan renklerle hazır tasarım ("Nesne
-   * Talep Et" bunu doğrudan sepete ekler). Parçalardan biri renk
+   * Sadece model kartlarında: varsayılan renklerle hazır tasarım ("Sepete
+   * Ekle" bunu doğrudan sepete ekler). Parçalardan biri renk
    * bulunamadıysa null (o zaman sadece "Özelleştir" gösterilir).
    */
   modelDefault?: {

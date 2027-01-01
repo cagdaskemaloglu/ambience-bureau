@@ -5,7 +5,7 @@ import { Link } from '@/i18n/navigation'
 
 /**
  * Anasayfadaki 3B görüntüleyicide (ilk ekran) bu ürünün kombinasyonuyla açılır.
- * Ürün detay sayfasında "Nesne Talep Et" butonunun hemen altında görüntülenir.
+ * Ürün detay sayfasında "Sepete Ekle" butonunun hemen altında görüntülenir.
  * `isConfigurable` false olduğunda buton görünmeye devam eder ama tıklanamaz
  * ve soluk görünür (Sanity'den aktif/deaktif edilir — bkz. product.ts
  * şemasındaki `isConfigurable` alanı).

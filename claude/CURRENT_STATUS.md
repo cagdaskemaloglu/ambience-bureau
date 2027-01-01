@@ -108,7 +108,7 @@ para birimi dilden belirlenir (tr→TRY, en→USD). Fiyat farkında sipariş
 açılmaz (409), sepet güncel fiyata geçer. `/api/custom-design` de toplamı
 kendisi hesaplar. Adet 1–99, aynı kalem iki satırda olamaz. Kontrol:
 `npm run check:pricing`.
-- Montajlı model kartından ("Nesne Talep Et") gelen tasarım artık
+- Montajlı model kartından ("Sepete Ekle") gelen tasarım artık
   `iotEnabled: false` kaydedilir (kart fiyatı IoT'siz); atölyede yazılım
   istasyonu atlanır.
 - Tasarım, sipariş ve profil (kredi) satırları tarayıcı anahtarıyla
