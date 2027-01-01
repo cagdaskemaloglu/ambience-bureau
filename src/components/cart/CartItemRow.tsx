@@ -55,7 +55,8 @@ export function CartItemRow({ item, compact = false }: { item: CartItem; compact
             </span>
             <button
               onClick={() => updateQuantity(item.id, item.quantity + 1)}
-              className="px-2.5 py-1 font-mono text-[12px] hover:bg-bureau-surface"
+              disabled={item.quantity >= (item.maxQuantity ?? Infinity)}
+              className="px-2.5 py-1 font-mono text-[12px] hover:bg-bureau-surface disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="+"
             >
               +

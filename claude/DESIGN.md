@@ -36,7 +36,8 @@ Bütün ürünler iki rejimden birindedir (`product.saleMode`):
 - Numaralı, sonlu: `REG. NO. 006/050`.
 - Anasayfada drop satırları (`DropRow`), geri sayım (`UpcomingDropRow`).
 - Custom Registry'den tasarlanıp satın alınan adetler `owned` olarak
-  drop'a işlenir.
+  drop'a işlenir. Hazır numaralı nesne de ödenince `owned` olur; her
+  numara tek adettir, sepete birden fazla eklenemez.
 - Dil: "drop", "tahsis", "kalan adet", "sicile işlendi".
 
 ### 2. Daimi Envanter (`standing`) — sürekli satış

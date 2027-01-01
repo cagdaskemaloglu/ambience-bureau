@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { useCartStore } from '@/lib/store/cart'
 import { getLocalizedValue, getCartPricing } from '@/lib/sanity'
-import { isProductPurchasable } from '@/lib/lightClasses'
+import { isProductPurchasable, maxCartQuantity } from '@/lib/lightClasses'
 import type { Product } from '@/types'
 
 
@@ -33,6 +33,7 @@ export function AddToCartButton({ product }: { product: Product }) {
       // yazılır — sepet toplamı ve checkout ayrıca indirim hesaplamaz.
       ...getCartPricing(product),
       quantity: 1,
+      maxQuantity: maxCartQuantity(product),
     })
 
     // Sepet her ekranda header'dan açılan panelde (ayrı sayfaya gidilmez).
@@ -44,7 +45,7 @@ export function AddToCartButton({ product }: { product: Product }) {
   if (isDecommissioned) {
     return (
       <button disabled className="btn-bureau-outline w-full cursor-not-allowed opacity-40">
-        {t('outOfStock')}
+        {product.status === 'owned' ? t('allocated') : t('outOfStock')}
       </button>
     )
   }

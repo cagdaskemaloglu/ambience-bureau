@@ -4,7 +4,8 @@ import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { createPaymentToken, toPaytrOid } from '@/lib/paytr/client'
 import type { CartItem } from '@/types'
 import { createSupabaseAdminClient } from '@/lib/supabase/server'
-import { checkCustomDesignCapacity, checkProductAvailability } from '@/lib/sanity-fulfillment'
+import { checkCartStock } from '@/lib/sanity-fulfillment'
+import { fetchHeldLines, heldBefore, heldByOthers } from '@/lib/orders/holds'
 import { isValidCart, priceCart } from '@/lib/serverPricing'
 
 // GÜVENLİK: kalemlerden yalnızca id / type / quantity kullanılır; fiyat, ad ve
@@ -89,30 +90,6 @@ export async function POST(request: Request) {
     // Buradan sonra yalnızca sunucunun kurduğu satırlar kullanılır.
     const items = pricing.lines
 
-    // Stok kontrolü — SADECE Custom Registry (type: 'custom') kalemleri için.
-    // Bağlı olduğu Drop'un "Planlanan Satış Adedi"ni doldurmuş sepet
-    // kalemleri varsa, sipariş burada (ödeme adımına hiç gitmeden) reddedilir.
-    // Konfigüratör ekranı kendisi kapanmaz — sadece bu checkout adımında
-    // engellenir (bkz. sanity-fulfillment.ts).
-    // Koleksiyon istekten değil, tasarımın kaydından gelir.
-    for (const item of items) {
-      if (item.type === 'custom' && item.collectionKey) {
-        const capacity = await checkCustomDesignCapacity(item.collectionKey)
-        if (!capacity.ok) {
-          return NextResponse.json({ error: capacity.reason }, { status: 409 })
-        }
-      }
-    }
-
-    // Hazır ürünler: hâlâ satın alınabilir mi (hizmet dışı / sahipli değil)
-    // ve Daimi Envanter adetleri stoğu aşıyor mu? Bkz. sanity-fulfillment.ts.
-    const availability = await checkProductAvailability(
-      items.filter((i) => i.type === 'product').map((i) => ({ id: i.refId, quantity: i.quantity }))
-    )
-    if (!availability.ok) {
-      return NextResponse.json({ error: availability.reason }, { status: 409 })
-    }
-
     // Üye kullanıcı kontrolü
     const supabase = await createSupabaseServerClient()
     const { data: userData } = await supabase.auth.getUser()
@@ -125,6 +102,15 @@ export async function POST(request: Request) {
         { error: 'Misafir siparişi için e-posta adresi zorunludur.' },
         { status: 400 }
       )
+    }
+
+    // Stok: numaralı ürün satılmış mı, Drop adedi dolmuş mu, başkası şu anda
+    // ödeme adımında mı? Bkz. sanity-fulfillment.ts ve orders/holds.ts.
+    const stockAdmin = createSupabaseAdminClient()
+    const buyer = { userId, guestEmail: userEmail }
+    const stock = await checkCartStock(items, heldByOthers(await fetchHeldLines(stockAdmin), buyer), locale)
+    if (!stock.ok) {
+      return NextResponse.json({ error: stock.reason }, { status: 409 })
     }
 
     // Fiyatları en küçük para birimine çevir (kuruş/cent) — ondalık hata riskini önler
@@ -254,6 +240,18 @@ export async function POST(request: Request) {
           { error: paytrResult.reason ?? 'Ödeme başlatılamadı.' },
           { status: 400 }
         )
+      }
+
+      // İki müşteri aynı anda gelmiş olabilir: satırı önce yazılan kazanır,
+      // diğeri ödeme ekranı AÇILMADAN iptal edilir. Kontrol bilerek PayTR
+      // isteğinden sonra: o sürede diğer siparişin satırı da görünür olur.
+      const earlier = heldByOthers(heldBefore(await fetchHeldLines(stockAdmin), order.id), buyer)
+      if (earlier.length > 0) {
+        const again = await checkCartStock(items, earlier, locale)
+        if (!again.ok) {
+          await updateOrderStatus(order.id, 'cancelled')
+          return NextResponse.json({ error: again.reason }, { status: 409 })
+        }
       }
 
       return NextResponse.json({ order, token: paytrResult.token }, { status: 201 })

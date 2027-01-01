@@ -72,7 +72,8 @@ export async function sendOrderConfirmationEmail(params: SendOrderConfirmationPa
   }
 }
 
-export async function sendAdminOrderNotification(params: SendOrderConfirmationParams) {
+/** `warnings`: yöneticinin hemen bakması gerekenler; konunun başına yazılır. */
+export async function sendAdminOrderNotification(params: SendOrderConfirmationParams, warnings: string[] = []) {
   const adminEmail = process.env.RESEND_ADMIN_EMAIL
   if (!adminEmail) return null
 
@@ -83,7 +84,7 @@ export async function sendAdminOrderNotification(params: SendOrderConfirmationPa
     return await resend.emails.send({
       from: process.env.RESEND_FROM_EMAIL ?? 'noreply@ambiencebureau.com',
       to: adminEmail,
-      subject: `[Yeni Sipariş] ${params.orderNumber} — ${fmt(params.totalMinor)}`,
+      subject: `${warnings.length ? `[DİKKAT: ${warnings.join(' · ')}] ` : ''}[Yeni Sipariş] ${params.orderNumber} — ${fmt(params.totalMinor)}`,
       react: OrderConfirmationEmail({
         locale: 'tr',
         orderNumber: params.orderNumber,

@@ -288,9 +288,12 @@ Sunucu tarafı yazma işlemleri için `src/lib/sanity.ts` → `sanityAdminClient
      güncellenir. Konfigüratörün fiyat kuralı (getTotalPrice) değişirse
      priceDesign da değişmeli; `npm run check:pricing` ikisini canlı
      katalogda karşılaştırır (yalnızca okur).
-   - Custom kalemler için checkCustomDesignCapacity(): koleksiyonun bağlı
-     olduğu drop'un plannedQuantity'si dolduysa sipariş "stok tükendi"
-     hatasıyla REDDEDİLİR (konfigüratör açık kalır, sadece ödeme engellenir)
+   - Stok: checkCartStock() (sanity-fulfillment.ts, Sanity'yi CDN'siz okur).
+     Hazır numaralı ürün satılmışsa ya da adedi 1'den fazlaysa, custom
+     tasarımda istenen adet drop'un kalanını aşıyorsa 409 (TR/EN mesaj).
+     Başka müşterinin son 35 dakikadaki ödenmemiş siparişi adedi TUTAR
+     (`src/lib/orders/holds.ts`; PayTR oturumu 30 dk). Aynı müşteri kendi
+     yarım kalan denemesine takılmaz; ödeme başarısızsa hemen serbest kalır.
    - Bureau Credits harcaması hesaplanır (üye ise)
    - 'pending' durumunda sipariş açılır (orders.locale kaydedilir)
    - PayTR token'ı alınır (createPaymentToken). Dikkat:
@@ -300,18 +303,27 @@ Sunucu tarafı yazma işlemleri için `src/lib/sanity.ts` → `sanityAdminClient
        * basket formatı [isim, birim_fiyat, adet]
        * user_ip tek bir IP olmalı (x-forwarded-for'un ilki)
    - Token hatasında sipariş iptal edilir
+   - Token alındıktan SONRA stok bir kez daha bakılır: aynı anda iki sipariş
+     açıldıysa satırı önce yazılan kazanır, diğeri iptal + 409. Bu kontrolü
+     token isteğinin önüne almayın (diğer satır henüz görünmeyebilir).
    - PayTRPaymentForm.tsx, PayTR iFrame'ini sayfada gösterir
 3. PayTR, sunucudan sunucuya POST /api/checkout/paytr-notify (PUSH modeli)
    - Hash doğrulanır (uyumsuzsa 400)
    - Sipariş bulunamazsa yine "OK" döner (PayTR panelinin test
      bildirimleri sahte oid gönderir); geçici DB hatasında 500 döner ki
      PayTR tekrar denesin
-   - Ödeme başarılıysa status: 'pending' -> 'received'
+   - Ödeme başarılıysa status: 'pending' -> 'received' (claimPaidOrder: geçişi
+     yalnızca bir çağrı yapabilir, eşzamanlı kopya bildirim "OK" alıp çıkar)
+   - Numaralı hazır ürünler -> markNumberedProductsSold(): `owned` + sansürlü
+     sahip; satıştan kalkar. Daha önce satılmışsa ya da yazılamadıysa yönetici
+     e-postasının konusu `[DİKKAT: ...]` ile başlar. İptal/iadede otomatik
+     geri AÇILMAZ: Studio'da Registry Status elle "Certified" yapılır.
    - Sipariş onay e-postası + admin bildirimi gönderilir (dil: currency'ye göre)
    - Custom kalemler -> createOwnedProductFromCustomDesign(): Sanity'de
-     status:'owned' bir product belgesi açılır (registryNo drop'tan
-     otomatik, sansürlü sahip adı/şehri; bkz. §12) ve spin-frame üretimi
-     tetiklenir (§13). Hata sadece loglanır, ödeme akışını bloklamaz.
+     HER ADET için status:'owned' bir product belgesi açılır (registryNo =
+     drop'taki en büyük numara + 1, belge kimliği `tahsis-<drop>-<sıra>`,
+     sansürlü sahip adı/şehri; bkz. §12) ve spin-frame üretimi tetiklenir
+     (§13). Hata sadece loglanır, ödeme akışını bloklamaz.
    - Bureau Credits: harcanan düşülür, ödenenin %10'u kazanılır (üye)
    - Ödeme başarısızsa sipariş 'cancelled'
    - Tarayıcının gördüğü merchant_ok_url / merchant_fail_url sayfaları
@@ -667,8 +679,9 @@ Bileşenler `src/components/home/`. Bölüm başlıkları `SectionHeading`.
   standing ürün sepete eklenemez).
 - Sorgular: `getAllProducts({ mode })` (`?mode=limited|standing`),
   `getStandingInventory()`.
-- Stok: checkout'ta `checkProductAvailability()` (ödemeye gitmeden 409),
-  ödeme onayında `decrementStandingStock()` (paytr-notify, bloklamaz).
+- Stok: checkout'ta `checkCartStock()` (ödemeye gitmeden 409), ödeme
+  onayında standing için `decrementStandingStock()`, numaralı için
+  `markNumberedProductsSold()`. Sepette üst sınır: `maxCartQuantity()`.
   İkisi de `src/lib/sanity-fulfillment.ts`.
 - `paytr-notify` artık sipariş `pending` değilse hiçbir şey yapmadan
   "OK" döner (tekrarlanan bildirimlerde e-posta/owned ürün/stok/kredi

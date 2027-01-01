@@ -1,9 +1,21 @@
 import { verifyNotificationHash, fromPaytrOid, type PayTRNotification } from '@/lib/paytr/client'
-import { updateOrderStatus, resolveOrderRecipientEmail } from '@/lib/supabase/queries'
+import { claimPaidOrder, updateOrderStatus, resolveOrderRecipientEmail } from '@/lib/supabase/queries'
 import { createSupabaseAdminClient } from '@/lib/supabase/server'
 import { sendOrderConfirmationEmail, sendAdminOrderNotification } from '@/lib/email/sendOrderConfirmation'
-import { createOwnedProductFromCustomDesign, decrementStandingStock } from '@/lib/sanity-fulfillment'
+import { createOwnedProductFromCustomDesign, decrementStandingStock, markNumberedProductsSold } from '@/lib/sanity-fulfillment'
 import { censorName, generateGuestDisplayName } from '@/lib/nameCensor'
+
+/** Sicilde görünecek sahip: üye adı sansürlü, misafire rastgele ad. Hata vermez. */
+async function resolveOwner(order: any): Promise<{ displayName: string; city?: string; userId?: string }> {
+  const city = order.shipping_city ?? undefined
+  if (!order.user_id) return { displayName: generateGuestDisplayName(), city }
+  const { data: profile } = await (createSupabaseAdminClient() as any)
+    .from('profiles')
+    .select('full_name')
+    .eq('id', order.user_id)
+    .maybeSingle()
+  return { displayName: censorName(profile?.full_name ?? 'Üye'), city, userId: order.user_id }
+}
 
 /**
  * PayTR'nin ÖDEME SONUCUNU bize bildirdiği tek yer burası — sunucudan
@@ -100,11 +112,30 @@ export async function POST(request: Request) {
       // olarak genel amaçlı yeniden kullanılıyor (PayTR'nin merchant_oid ve
       // payment_type değerlerini taşımak için) — veritabanında ayrı
       // paytr_* kolonları açmak istiyorsanız (Faz 4) burayı da güncelleriz.
-      await updateOrderStatus(order.id, 'received', {
+      const claimed = await claimPaidOrder(order.id, {
         iyzicoPaymentId: notification.merchant_oid,
         iyzicoToken: notification.payment_type ?? 'paytr',
         paidAt: new Date().toISOString(),
       })
+      // Aynı bildirimin eşzamanlı ikinci kopyası: işi ilki yapıyor.
+      if (!claimed) return new Response('OK')
+
+      // Numaralı hazır ürünleri HEMEN satıştan kaldır (e-postalardan önce).
+      // Hata ödeme akışını kesmez ama yönetici e-postasının konusuna yazılır.
+      const owner = await resolveOwner(order)
+      const warnings: string[] = []
+      const productIds: string[] = (order.order_items ?? [])
+        .map((it: { sanity_product_id?: string | null }) => it.sanity_product_id)
+        .filter(Boolean)
+      const { alreadySold, failed } = await markNumberedProductsSold(productIds, owner)
+      if (alreadySold.length) warnings.push(`${alreadySold.join(', ')} DAHA ÖNCE SATILMIŞTI`)
+      if (failed.length) {
+        const names = (order.order_items ?? [])
+          .filter((it: any) => failed.includes(it.sanity_product_id))
+          .map((it: any) => it.registry_no)
+        warnings.push(`${names.join(', ')} satıştan kaldırılamadı, Studio'dan "Owned" yapın`)
+      }
+      if (warnings.length) console.error(`[PayTR notify] DİKKAT ${orderNumber}:`, warnings.join(' · '))
 
       // E-posta gönderimi — başarısız olsa da ödeme akışını bloklamaz.
       try {
@@ -172,7 +203,7 @@ export async function POST(request: Request) {
           }
 
           await sendOrderConfirmationEmail(emailParams)
-          await sendAdminOrderNotification(emailParams)
+          await sendAdminOrderNotification(emailParams, warnings)
         } else {
           console.error('[PayTR notify] Sipariş için e-posta adresi çözümlenemedi:', orderNumber)
         }
@@ -187,22 +218,6 @@ export async function POST(request: Request) {
       // loglanır, admin panelden sonradan elle düzeltilebilir.
       try {
         const admin = createSupabaseAdminClient()
-
-        let ownerDisplayName: string
-        let ownerUserId: string | undefined
-        if (order.user_id) {
-          const { data: profile } = await (admin as any)
-            .from('profiles')
-            .select('full_name')
-            .eq('id', order.user_id)
-            .single()
-          ownerDisplayName = censorName(profile?.full_name ?? 'Üye')
-          ownerUserId = order.user_id
-        } else {
-          ownerDisplayName = generateGuestDisplayName()
-          ownerUserId = undefined
-        }
-        const ownerCity = order.shipping_city ?? undefined
 
         for (const item of order.order_items ?? []) {
           if (!item.custom_design_id) continue
@@ -224,18 +239,22 @@ export async function POST(request: Request) {
           const priceTRY = order.currency === 'TRY' ? unitPriceMajor : unitPriceMajor
           const priceUSD = order.currency === 'USD' ? unitPriceMajor : unitPriceMajor
 
-          await createOwnedProductFromCustomDesign({
+          const { registryNos, overPlanned } = await createOwnedProductFromCustomDesign({
             customDesignId: item.custom_design_id,
-            ownerDisplayName,
-            ownerCity,
-            ownerUserId,
+            ownerDisplayName: owner.displayName,
+            ownerCity: owner.city,
+            ownerUserId: owner.userId,
             collectionKey: design.collection_key,
             parts: design.design_data.parts,
             productName: item.product_name ?? 'Custom Registry Object',
             priceTRY,
             priceUSD,
             snapshotUrl: design.snapshot_url ?? undefined,
+            quantity: Number(item.quantity ?? 1),
           })
+          if (overPlanned) {
+            console.error(`[PayTR notify] DİKKAT ${orderNumber}: Drop'un planlanan adedi aşıldı (${registryNos.join(', ')})`)
+          }
         }
       } catch (sanityError) {
         console.error('[PayTR notify] Sanity "owned" ürün oluşturma hatası:', sanityError)

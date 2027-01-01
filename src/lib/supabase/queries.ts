@@ -161,6 +161,31 @@ export async function updateOrderStatus(
   return data
 }
 
+/**
+ * Ödemesi onaylanan siparişi 'pending' → 'received' yapar ve yalnızca geçişi
+ * YAPAN çağrıya true döner. PayTR aynı bildirimi aynı anda iki kez gönderirse
+ * kredi, stok ve e-posta adımları bir kez çalışır.
+ */
+export async function claimPaidOrder(
+  orderId: string,
+  payment: { iyzicoPaymentId: string; iyzicoToken: string; paidAt: string }
+): Promise<boolean> {
+  const supabase = createSupabaseAdminClient() as any
+  const { data, error } = await supabase
+    .from('orders')
+    .update({
+      status: 'received',
+      iyzico_payment_id: payment.iyzicoPaymentId,
+      iyzico_token: payment.iyzicoToken,
+      paid_at: payment.paidAt,
+    })
+    .eq('id', orderId)
+    .eq('status', 'pending')
+    .select('id')
+  if (error) throw new Error(`Sipariş güncellenemedi: ${error.message}`)
+  return (data ?? []).length > 0
+}
+
 export async function getOrderByNumber(orderNumber: string) {
   const supabase = createSupabaseAdminClient()
   const { data, error } = await supabase

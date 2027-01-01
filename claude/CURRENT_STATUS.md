@@ -124,6 +124,12 @@ pg_cron (`advance-orders`, 15 dk) yeni siparişleri süreyle ilerletir ama
 `src/lib/orderStages.ts`). Baskı, montaj, test ve paketleme adımları hâlâ
 süreye bağlıdır: üretim gecikirse admin panelinden otomatiği kapatın.
 
+### 3a-2. Numaralı lamba bir kez satılır (2027-01-01)
+Ödenen hazır lamba kendiliğinden `owned` olur ve satıştan kalkar; ödeme
+adımındaki lamba 35 dakika başkasına kapalıdır. **İptal/iade sonrası** lambayı
+yeniden satmak için Studio'da durumunu elle "Certified" yapıp sahip alanlarını
+boşaltın. Bu tarihten önceki satışlar işaretlenmedi. Ayrıntı: ARCHITECTURE.md §5.
+
 ### 3b. Daimi Envanter ürünleri henüz girilmedi
 Kod hazır (`saleMode: standing`, sınıflar, stok); Sanity'de henüz hiç
 Daimi Envanter ürünü yok, anasayfadaki sınıflar "Kayıt açılıyor"

@@ -18,12 +18,19 @@
  */
 import { sanityAdminClient, sanityClient } from './sanity'
 import { resolveDropState } from '@/lib/dropSchedule'
+import { resolveSaleMode } from '@/lib/lightClasses'
+import { HOLD_MINUTES, heldDesignCount, heldProductCount, type HeldLine } from '@/lib/orders/holds'
+
+// Stok ve numara kararları CDN kopyasından DEĞİL, canlı veriden okunur.
+const liveClient = sanityClient.withConfig({ useCdn: false })
 
 type DropCapacityInfo = {
   dropId: string
   dropNo: string
   plannedQuantity: number | null
   currentCount: number
+  /** Drop'taki en büyük sıra numarası ("003/010" → 3). */
+  lastSeq: number
 }
 
 /**
@@ -40,19 +47,20 @@ type DropCapacityInfo = {
  * teorik olarak mümkün), GROQ'nun döndürdüğü İLK eşleşme kullanılır.
  */
 export async function resolveDropForCollection(collectionKey: string): Promise<DropCapacityInfo | null> {
-  const result = await sanityClient.fetch<{
+  const result = await liveClient.fetch<{
     _id: string
     dropNo: string
     plannedQuantity: number | null
-    currentCount: number
+    registryNos: Array<string | null>
   } | null>(
     `*[_type == "drop" && collection->key.current == $collectionKey][0]{
       _id,
       dropNo,
       plannedQuantity,
-      "currentCount": count(*[_type == "product" && references(^._id)])
+      "registryNos": *[_type == "product" && references(^._id)].registryNo
     }`,
-    { collectionKey }
+    { collectionKey },
+    { cache: 'no-store' }
   )
 
   if (!result) return null
@@ -60,9 +68,17 @@ export async function resolveDropForCollection(collectionKey: string): Promise<D
     dropId: result._id,
     dropNo: result.dropNo,
     plannedQuantity: result.plannedQuantity,
-    currentCount: result.currentCount,
+    currentCount: result.registryNos.length,
+    lastSeq: Math.max(0, ...result.registryNos.map((no) => parseInt(no ?? '', 10) || 0)),
   }
 }
+
+export type StockCheck = { ok: true } | { ok: false; reason: string }
+
+const heldReason = (name: string, en: boolean) =>
+  en
+    ? `Another customer is completing payment for the last available unit of ${name}. If they do not finish, it will be released within ${HOLD_MINUTES} minutes.`
+    : `${name} için kalan son adet şu anda başka bir müşterinin ödeme adımında. Ödeme tamamlanmazsa en geç ${HOLD_MINUTES} dakika içinde yeniden satışa açılır.`
 
 /**
  * checkout/route.ts'in EN BAŞINDA çağrılır — sepetteki her "custom" tipi
@@ -73,10 +89,17 @@ export async function resolveDropForCollection(collectionKey: string): Promise<D
  * Drop'a bağlı olmayan koleksiyonlar (resolveDropForCollection() null
  * dönerse) veya Drop'ta "Planlanan Satış Adedi" hiç girilmemişse (null)
  * stok sınırı UYGULANMAZ — sınırsız kabul edilir.
+ *
+ * `quantity`: sepette bu koleksiyondan istenen toplam adet. `held`: başka
+ * müşterilerin ödeme adımında bekleyen adetleri (bkz. lib/orders/holds.ts).
  */
 export async function checkCustomDesignCapacity(
-  collectionKey: string
-): Promise<{ ok: true } | { ok: false; reason: string }> {
+  collectionKey: string,
+  quantity: number,
+  held: number,
+  locale: 'tr' | 'en'
+): Promise<StockCheck> {
+  const en = locale === 'en'
   // Koleksiyon Sanity'de "Pasif" işaretlenmişse (bkz. collection.ts şema
   // notu), bu koleksiyonla checkout tamamen reddedilir — Custom Registry
   // koleksiyon seçim ekranından zaten kaldırılmış olsa da, biri eski bir
@@ -87,7 +110,7 @@ export async function checkCustomDesignCapacity(
     { collectionKey }
   )
   if (collectionActive === false) {
-    return { ok: false, reason: 'Bu koleksiyon artık satışa açık değil.' }
+    return { ok: false, reason: en ? 'This collection is no longer on sale.' : 'Bu koleksiyon artık satışa açık değil.' }
   }
 
   // Zamanlanmış Drop henüz yayınlanmadıysa ("yakında"), doğrudan linkle
@@ -97,19 +120,34 @@ export async function checkCustomDesignCapacity(
     { collectionKey }
   )
   if (dropSchedule && resolveDropState(dropSchedule.active, dropSchedule.scheduledAt) === 'upcoming') {
-    return { ok: false, reason: 'Bu Drop henüz yayınlanmadı. Açılış zamanını bekleyin.' }
+    return {
+      ok: false,
+      reason: en ? 'This Drop has not opened yet.' : 'Bu Drop henüz yayınlanmadı. Açılış zamanını bekleyin.',
+    }
   }
 
   const drop = await resolveDropForCollection(collectionKey)
   if (!drop) return { ok: true }
   if (drop.plannedQuantity == null) return { ok: true }
 
-  if (drop.currentCount >= drop.plannedQuantity) {
+  const left = drop.plannedQuantity - drop.currentCount
+  if (left <= 0) {
     return {
       ok: false,
-      reason: `Drop-${drop.dropNo} için planlanan ${drop.plannedQuantity} adedin tamamı satıldı.`,
+      reason: en
+        ? `All ${drop.plannedQuantity} units planned for Drop-${drop.dropNo} have been allocated.`
+        : `Drop-${drop.dropNo} için planlanan ${drop.plannedQuantity} adedin tamamı satıldı.`,
     }
   }
+  if (quantity > left) {
+    return {
+      ok: false,
+      reason: en
+        ? `Only ${left} custom unit(s) are left in Drop-${drop.dropNo}. Please reduce the quantity in your cart.`
+        : `Drop-${drop.dropNo} için yalnızca ${left} özel tasarım kaldı. Lütfen sepetteki adedi azaltın.`,
+    }
+  }
+  if (quantity + held > left) return { ok: false, reason: heldReason(`Drop-${drop.dropNo}`, en) }
   return { ok: true }
 }
 
@@ -196,6 +234,8 @@ export type CreateOwnedProductInput = {
   /** order_items.unit_price karşılığı — zaten her iki para birimi de ayrı tutulmuyor, tek fiyat snapshot'ı. */
   priceTRY: number
   priceUSD: number
+  /** Satın alınan adet. Drop'a bağlı koleksiyonda her adet kendi numarasını alır. */
+  quantity?: number
   /** custom_designs.snapshot_url — varsa ilk görsel olarak KULLANILMAZ (images alanı Sanity image tipi bekler,
    *  bir URL'yi doğrudan image field'a yazamayız) — sadece referans/log amaçlı saklanmıyor, bilgi notu olarak eklenir. */
   snapshotUrl?: string
@@ -220,26 +260,10 @@ export type CreateOwnedProductInput = {
  * yaptı; Sanity tarafı aksasa bile sipariş Supabase'de kayıtlı kalır,
  * admin panelden elle düzeltilebilir).
  */
-export async function createOwnedProductFromCustomDesign(input: CreateOwnedProductInput) {
+export async function createOwnedProductFromCustomDesign(
+  input: CreateOwnedProductInput
+): Promise<{ registryNos: string[]; overPlanned: boolean }> {
   const drop = await resolveDropForCollection(input.collectionKey)
-
-  let registryNo: string
-  let dropRef: { _type: 'reference'; _ref: string } | undefined
-
-  if (drop && drop.plannedQuantity != null) {
-    const nextSeq = drop.currentCount + 1
-    registryNo = formatRegistryNo(nextSeq, drop.plannedQuantity)
-    dropRef = { _type: 'reference', _ref: drop.dropId }
-  } else if (drop) {
-    // Drop var ama plannedQuantity girilmemiş — payda olmadan seri no
-    // üretemeyiz, bu yüzden ham sıra numarasını kullanıyoruz.
-    registryNo = String(drop.currentCount + 1).padStart(3, '0') + '/???'
-    dropRef = { _type: 'reference', _ref: drop.dropId }
-  } else {
-    // Bu koleksiyon hiçbir Drop'a bağlı değil — Drop'suz, genel bir
-    // seri numarası (zaman damgası tabanlı, çakışma riski yok).
-    registryNo = `C-${Date.now().toString(36).toUpperCase()}`
-  }
 
   // Koleksiyonun kendi Sanity _id'sini de bulalım (product.collection alanı için).
   const collectionDoc = await sanityClient.fetch<{ _id: string } | null>(
@@ -249,12 +273,13 @@ export async function createOwnedProductFromCustomDesign(input: CreateOwnedProdu
 
   const configuratorParts = await resolvePartsToReferences(input.parts)
 
-  const slugBase = registryNo.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()
-
-  const doc = await sanityAdminClient.create({
+  const fields = (registryNo: string) => ({
     _type: 'product',
     registryNo,
-    slug: { _type: 'slug', current: `owned-${slugBase}-${Date.now().toString(36)}` },
+    slug: {
+      _type: 'slug',
+      current: `owned-${registryNo.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}-${Date.now().toString(36)}`,
+    },
     status: 'owned',
     ownerDisplayName: input.ownerDisplayName,
     ownerCity: input.ownerCity,
@@ -266,7 +291,7 @@ export async function createOwnedProductFromCustomDesign(input: CreateOwnedProdu
     images: [],
     category: 'pendant', // Varsayılan — admin gerekirse Studio'dan düzeltebilir (configuratorParts'tan otomatik çıkarım güvenilir değil).
     collection: collectionDoc ? { _type: 'reference', _ref: collectionDoc._id } : undefined,
-    drop: dropRef,
+    drop: drop ? { _type: 'reference', _ref: drop.dropId } : undefined,
     priceTRY: input.priceTRY,
     priceUSD: input.priceUSD,
     vatIncluded: true,
@@ -275,15 +300,44 @@ export async function createOwnedProductFromCustomDesign(input: CreateOwnedProdu
     publishedAt: new Date().toISOString(),
   })
 
-  // Spin-frame üretimini tetikle — hata verirse (ör. GitHub Actions
-  // ayarlanmamışsa) ürün oluşturmayı BOZMAZ, sadece loglar.
-  try {
-    await triggerSpinFrameGeneration(doc.slug!.current)
-  } catch (err) {
-    console.error('[sanity-fulfillment] Spin-frame tetikleme hatası (ürün yine de oluşturuldu):', err)
+  const docs: Array<{ registryNo: string; slug: string }> = []
+  if (!drop) {
+    // Bu koleksiyon hiçbir Drop'a bağlı değil — zaman damgalı genel numara.
+    const doc = await sanityAdminClient.create(fields(`C-${Date.now().toString(36).toUpperCase()}`))
+    docs.push({ registryNo: doc.registryNo, slug: doc.slug.current })
+  } else {
+    // Belge kimliği sıra numarasından türetilir: aynı anda iki ödeme gelirse
+    // ikinci `create` 409 alır ve bir sonraki numaraya geçer.
+    let seq = drop.lastSeq
+    const copies = Math.max(1, input.quantity ?? 1)
+    for (let tries = 0; docs.length < copies && tries < copies + 50; tries++) {
+      seq += 1
+      // plannedQuantity girilmemişse payda olmadan yalnızca sıra yazılır.
+      const registryNo =
+        drop.plannedQuantity != null ? formatRegistryNo(seq, drop.plannedQuantity) : `${String(seq).padStart(3, '0')}/???`
+      try {
+        const doc = await sanityAdminClient.create({ _id: `tahsis-${drop.dropId}-${seq}`, ...fields(registryNo) })
+        docs.push({ registryNo: doc.registryNo, slug: doc.slug.current })
+      } catch (err) {
+        if ((err as { statusCode?: number }).statusCode !== 409) throw err
+      }
+    }
   }
 
-  return doc
+  // Spin-frame üretimini tetikle — hata verirse (ör. GitHub Actions
+  // ayarlanmamışsa) ürün oluşturmayı BOZMAZ, sadece loglar.
+  for (const doc of docs) {
+    try {
+      await triggerSpinFrameGeneration(doc.slug)
+    } catch (err) {
+      console.error('[sanity-fulfillment] Spin-frame tetikleme hatası (ürün yine de oluşturuldu):', err)
+    }
+  }
+
+  return {
+    registryNos: docs.map((d) => d.registryNo),
+    overPlanned: drop?.plannedQuantity != null && drop.currentCount + docs.length > drop.plannedQuantity,
+  }
 }
 
 /**
@@ -335,10 +389,10 @@ export async function triggerSpinFrameGeneration(slug: string): Promise<void> {
   }
 }
 
-// ── Daimi Envanter stok yönetimi ─────────────────────────────
-// Sınırlı Tahsis ürünleri tek adet/drop mantığıyla çalışır; Daimi Envanter
-// ürünlerinde `stockQuantity` (boş = siparişe üretim) tutulur. Bkz.
-// claude/DESIGN.md → "İki tahsis rejimi".
+// ── Hazır ürün stoğu ─────────────────────────────────────────
+// Sınırlı Tahsis: her belge TEK bir numaralı lambadır (001/010); ödenince
+// "owned" olur ve satıştan kalkar. Daimi Envanter: `stockQuantity` tutulur
+// (boş = siparişe üretim). Bkz. claude/DESIGN.md → "İki tahsis rejimi".
 
 type StockRow = {
   _id: string
@@ -350,43 +404,137 @@ type StockRow = {
 
 /**
  * Checkout'ta (ödemeye GİTMEDEN) sepetteki hazır ürünlerin hâlâ satın
- * alınabilir olduğunu ve Daimi Envanter adetlerinin stoğu aşmadığını
- * doğrular. Sepet istemcide eski kalmış olabilir (ör. ürün bu arada
- * satıldı/tükendi) — son söz sunucuda.
+ * alınabilir olduğunu doğrular: satılmış mı, numaralı üründen birden fazla
+ * istenmiş mi, stok yetiyor mu, başkası ödeme adımında mı (`held`, bkz.
+ * lib/orders/holds.ts). Sepet istemcide eski kalmış olabilir — son söz sunucuda.
  */
 export async function checkProductAvailability(
-  items: Array<{ id: string; quantity: number }>
-): Promise<{ ok: true } | { ok: false; reason: string }> {
+  items: Array<{ id: string; quantity: number }>,
+  held: HeldLine[],
+  locale: 'tr' | 'en'
+): Promise<StockCheck> {
   if (items.length === 0) return { ok: true }
-  const ids = items.map((i) => i.id)
-  const rows = await sanityClient.fetch<StockRow[]>(
+  const en = locale === 'en'
+  const no = (reason: string): StockCheck => ({ ok: false, reason })
+  const rows = await liveClient.fetch<StockRow[]>(
     `*[_type == "product" && _id in $ids]{ _id, status, saleMode, stockQuantity, registryNo }`,
-    { ids },
+    { ids: items.map((i) => i.id) },
     { cache: 'no-store' }
   )
-  for (const item of items) {
-    const row = rows.find((r) => r._id === item.id)
-    if (!row) return { ok: false, reason: 'Sepetteki bir ürün artık sicilde bulunmuyor.' }
+  for (const id of new Set(items.map((i) => i.id))) {
+    const quantity = items.filter((i) => i.id === id).reduce((n, i) => n + i.quantity, 0)
+    const row = rows.find((r) => r._id === id)
+    if (!row) return no(en ? 'An item in your cart is no longer in the registry.' : 'Sepetteki bir ürün artık sicilde bulunmuyor.')
+    const name = row.registryNo ?? (en ? 'This item' : 'Ürün')
     if (row.status === 'decommissioned' || row.status === 'owned') {
-      return { ok: false, reason: `${row.registryNo ?? 'Ürün'} artık tahsis edilemiyor (stok tükendi).` }
+      return no(
+        en ? `${name} has already been allocated. Please remove it from your cart.` : `${name} artık tahsis edilemiyor (satıldı). Lütfen sepetten çıkarın.`
+      )
     }
-    if (row.saleMode === 'standing' && typeof row.stockQuantity === 'number' && item.quantity > row.stockQuantity) {
-      return {
-        ok: false,
-        reason:
-          row.stockQuantity <= 0
-            ? `${row.registryNo ?? 'Ürün'} stokta kalmadı.`
-            : `${row.registryNo ?? 'Ürün'} için stokta yalnızca ${row.stockQuantity} adet var.`,
+    if (resolveSaleMode(row.saleMode) === 'limited') {
+      if (quantity > 1) {
+        return no(
+          en ? `${name} is a numbered object; there is only one. Please set its quantity to 1.` : `${name} numaralı bir nesnedir, yalnızca bir adet vardır. Lütfen adedi 1 yapın.`
+        )
       }
+      if (heldProductCount(held, id, false) > 0) return no(heldReason(name, en))
+    } else if (typeof row.stockQuantity === 'number') {
+      if (quantity > row.stockQuantity) {
+        return no(
+          row.stockQuantity <= 0
+            ? en ? `${name} is out of stock.` : `${name} stokta kalmadı.`
+            : en ? `Only ${row.stockQuantity} of ${name} left in stock.` : `${name} için stokta yalnızca ${row.stockQuantity} adet var.`
+        )
+      }
+      if (quantity + heldProductCount(held, id, true) > row.stockQuantity) return no(heldReason(name, en))
     }
   }
   return { ok: true }
 }
 
+/** Sepetin tamamı için stok kararı. Koleksiyon istekten değil, tasarımın kaydından gelir. */
+export async function checkCartStock(
+  items: Array<{ type: 'product' | 'custom'; refId: string; quantity: number; collectionKey?: string }>,
+  held: HeldLine[],
+  locale: 'tr' | 'en'
+): Promise<StockCheck> {
+  const wanted = new Map<string, number>()
+  for (const i of items) {
+    if (i.type === 'custom' && i.collectionKey) wanted.set(i.collectionKey, (wanted.get(i.collectionKey) ?? 0) + i.quantity)
+  }
+  for (const [key, quantity] of wanted) {
+    const check = await checkCustomDesignCapacity(key, quantity, heldDesignCount(held, key), locale)
+    if (!check.ok) return check
+  }
+  return checkProductAvailability(
+    items.filter((i) => i.type === 'product').map((i) => ({ id: i.refId, quantity: i.quantity })),
+    held,
+    locale
+  )
+}
+
+/**
+ * Ödeme onaylandığında (paytr-notify) numaralı hazır ürünleri "owned" yapar:
+ * satıştan kalkar, sicilde sahibinin sansürlü adıyla görünür. Ürün bu arada
+ * satılmışsa numarası `alreadySold` içinde döner — para alınmıştır, yöneticinin
+ * müşteriyle ilgilenmesi gerekir. İptal/iadede otomatik geri AÇILMAZ; Studio'da
+ * Registry Status elle "Certified" yapılır.
+ */
+export async function markNumberedProductsSold(
+  productIds: string[],
+  owner: { displayName: string; city?: string; userId?: string }
+): Promise<{ alreadySold: string[]; failed: string[] }> {
+  const alreadySold: string[] = []
+  const failed: string[] = []
+
+  const markOne = async (id: string) => {
+    // Revizyon kilidi: iki bildirim aynı anda gelirse yalnızca biri yazar.
+    for (let attempt = 0; ; attempt++) {
+      const row = await sanityAdminClient.fetch<(StockRow & { _rev: string }) | null>(
+        `*[_type == "product" && _id == $id][0]{ _id, _rev, status, saleMode, registryNo }`,
+        { id },
+        { cache: 'no-store' }
+      )
+      if (!row || resolveSaleMode(row.saleMode) !== 'limited') break
+      const name = row.registryNo ?? id
+      if (row.status === 'owned' || row.status === 'decommissioned') {
+        alreadySold.push(name)
+        break
+      }
+      try {
+        await sanityAdminClient
+          .patch(id)
+          .ifRevisionId(row._rev)
+          .set({
+            status: 'owned',
+            ownerDisplayName: owner.displayName,
+            ...(owner.city && { ownerCity: owner.city }),
+            ...(owner.userId && { ownerUserId: owner.userId }),
+          })
+          .commit()
+        break
+      } catch (err) {
+        if (attempt >= 2) throw err
+      }
+    }
+  }
+
+  for (const id of productIds) {
+    try {
+      await markOne(id)
+    } catch (err) {
+      // Bir ürünün hatası diğerlerinin satıştan kalkmasını engellemesin.
+      console.error('[sanity-fulfillment] Ürün "owned" yapılamadı:', id, err)
+      failed.push(id)
+    }
+  }
+  return { alreadySold, failed }
+}
+
 /**
  * Ödeme onaylandığında (paytr-notify) Daimi Envanter ürünlerinin stoğunu
  * satılan adet kadar düşürür. `stockQuantity` boşsa (siparişe üretim)
- * dokunulmaz; Sınırlı Tahsis ürünleri bu fonksiyondan etkilenmez.
+ * dokunulmaz; Sınırlı Tahsis ürünleri için bkz. markNumberedProductsSold.
  * Çağıran taraf hatayı LOGLAMALI ama ödeme akışını kesmemeli.
  */
 export async function decrementStandingStock(items: Array<{ id: string; quantity: number }>): Promise<void> {

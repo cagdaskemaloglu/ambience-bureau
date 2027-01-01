@@ -20,6 +20,12 @@ interface CartStore {
   getCount: () => number
 }
 
+/** Adedi ürünün üst sınırına indirir (numaralı ürün tek adettir). */
+const capped = ({ maxQuantity }: Pick<CartItem, 'maxQuantity'>, quantity: number) => ({
+  quantity: Math.min(quantity, maxQuantity ?? Infinity),
+  maxQuantity,
+})
+
 export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
@@ -37,7 +43,7 @@ export const useCartStore = create<CartStore>()(
             // Aynı ürün zaten sepette — adedi artır
             return {
               items: state.items.map((i) =>
-                i.id === item.id ? { ...i, quantity: i.quantity + item.quantity } : i
+                i.id === item.id ? { ...i, ...capped(item, i.quantity + item.quantity) } : i
               ),
             }
           }
@@ -52,7 +58,7 @@ export const useCartStore = create<CartStore>()(
           items:
             quantity <= 0
               ? state.items.filter((i) => i.id !== id)
-              : state.items.map((i) => (i.id === id ? { ...i, quantity } : i)),
+              : state.items.map((i) => (i.id === id ? { ...i, ...capped(i, quantity) } : i)),
         })),
 
       updatePrices: (prices) =>

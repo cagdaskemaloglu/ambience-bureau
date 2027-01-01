@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { useCartStore } from '@/lib/store/cart'
 import { getLocalizedValue, getCartPricing } from '@/lib/sanity'
-import { isProductPurchasable } from '@/lib/lightClasses'
+import { isProductPurchasable, maxCartQuantity } from '@/lib/lightClasses'
 import type { ProductCard as ProductCardType } from '@/types'
 
 
@@ -47,6 +47,7 @@ export function AddToCartMini({
       // yazılır — sepet toplamı ve checkout ayrıca indirim hesaplamaz.
       ...getCartPricing(product),
       quantity: 1,
+      maxQuantity: maxCartQuantity(product),
     })
 
     // Sepet her ekranda header'dan açılan panelde (ayrı sayfaya gidilmez).

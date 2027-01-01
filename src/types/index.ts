@@ -320,6 +320,8 @@ export interface CartItem {
   originalPriceTRY?: number
   originalPriceUSD?: number
   quantity: number
+  /** Sepette en çok kaç adet olabilir (numaralı ürün: 1). Boş = sınırsız. Son söz sunucuda. */
+  maxQuantity?: number
   // Custom tasarım için ek alanlar
   customDesign?: {
     collectionKey: string

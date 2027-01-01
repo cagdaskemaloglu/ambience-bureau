@@ -102,6 +102,12 @@ export function resolveStockState(stockQuantity: number | null | undefined): Sto
   return stockQuantity > 0 ? 'in-stock' : 'out-of-stock'
 }
 
+/** Sepette en çok kaç adet: numaralı ürün 1, stoklu ürün stok kadar, siparişe üretim sınırsız. */
+export function maxCartQuantity(p: { saleMode?: string | null; stockQuantity?: number | null }): number | undefined {
+  if (resolveSaleMode(p.saleMode) === 'limited') return 1
+  return p.stockQuantity ?? undefined
+}
+
 /**
  * Bir ürün sepete eklenebilir mi? Hizmet dışı (decommissioned) ve
  * Custom Registry'den satılmış (owned — artık birine ait tek adet)
