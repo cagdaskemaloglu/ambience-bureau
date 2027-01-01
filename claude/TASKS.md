@@ -124,11 +124,10 @@
       sayfa yok).
 - [ ] E-posta gönderiminin (Resend) gerçek hacme göre ücretsiz plan
       limitlerini aşıp aşmadığını periyodik kontrol edin.
-- [ ] `[locale]/layout.tsx`'teki `alternates.languages` varsayılanının,
-      kendi `generateMetadata`'sını tanımlamayan sayfalarda her zaman
-      anasayfaya işaret edip etmediğini kontrol edin.
-- [ ] Google Search Console'a domain doğrulaması ve sitemap gönderimi
-      yapılıp yapılmadığını teyit edin.
+- [x] Dil karşılığı varsayılanı layout'tan kaldırıldı; sayfalar `pageMeta`
+      kullanır (2027-01-01).
+- [ ] Google Search Console'da site haritasını gönderin (alan adı DNS'te
+      doğrulanmış: `google-site-verification` kaydı var).
 
 ## ✅ Bu listeye YENİ görev eklerken
 
