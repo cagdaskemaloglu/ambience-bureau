@@ -62,6 +62,7 @@ export async function createOrder(params: {
   totalAmount: number
   bureauCreditsUsed?: number
   locale?: 'tr' | 'en'
+  notes?: string
   shippingInfo: {
     name: string
     phone: string
@@ -104,6 +105,7 @@ export async function createOrder(params: {
       shipping_city: params.shippingInfo.city,
       shipping_postal: params.shippingInfo.postal,
       shipping_country: params.shippingInfo.country ?? 'TR',
+      notes: params.notes ?? null,
     })
     .select()
     .single()

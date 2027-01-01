@@ -183,6 +183,8 @@ export default async function ProductDetailPage({ params }: Props) {
           <div className="mb-6">
             <AddToCartButton product={product} />
             <CustomizeButton slug={product.slug.current} isConfigurable={product.isConfigurable} />
+            {/* İngilizce sayfadaki müşteri çoğunlukla yurt dışında: sepetten önce bilsin. */}
+            {locale === 'en' && <p className="mt-3 text-[12px] text-bureau-muted">We currently ship within Türkiye only.</p>}
           </div>
 
           <SpecTable

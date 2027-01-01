@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from '@/lib/supabase/server'
 import { checkCartStock } from '@/lib/sanity-fulfillment'
 import { fetchHeldLines, heldBefore, heldByOthers } from '@/lib/orders/holds'
 import { isValidCart, priceCart } from '@/lib/serverPricing'
+import { DELIVERY_COUNTRY, SALES_TERMS_UPDATED, TR_PROVINCES } from '@/lib/delivery'
 
 // GÜVENLİK: kalemlerden yalnızca id / type / quantity kullanılır; fiyat, ad ve
 // sicil no sunucudaki kayıtlardan gelir (lib/serverPricing.ts). Para birimi de
@@ -23,8 +24,8 @@ interface CheckoutRequestBody {
     address2?: string
     city: string
     postal: string
-    country?: string
   }
+  termsAccepted?: boolean
 }
 
 // NOT: Sanity'de girilen ürün fiyatları (priceTRY/priceUSD) ZATEN KDV DAHİLDİR.
@@ -55,6 +56,32 @@ export async function POST(request: Request) {
     if (!shippingInfo?.name || !shippingInfo?.address1 || !shippingInfo?.city) {
       return NextResponse.json(
         { error: 'Teslimat bilgileri eksik.' },
+        { status: 400 }
+      )
+    }
+
+    // Yalnızca Türkiye'ye teslimat (bkz. lib/delivery.ts). Formu eski sürümde
+    // açık kalan müşteri de buraya düşer; yenileyince il listesini görür.
+    if (!TR_PROVINCES.includes(shippingInfo.city)) {
+      return NextResponse.json(
+        {
+          error:
+            locale === 'en'
+              ? 'We only ship to addresses in Türkiye for now. Please reload the page and select your province from the list.'
+              : 'Şimdilik yalnızca Türkiye’deki adreslere gönderiyoruz. Lütfen sayfayı yenileyip ilinizi listeden seçin.',
+        },
+        { status: 400 }
+      )
+    }
+
+    if (body.termsAccepted !== true) {
+      return NextResponse.json(
+        {
+          error:
+            locale === 'en'
+              ? 'Please reload the page and accept the sales agreement and the shipping and returns terms.'
+              : 'Lütfen sayfayı yenileyip satış sözleşmesi ile teslimat ve iade şartlarını onaylayın.',
+        },
         { status: 400 }
       )
     }
@@ -157,7 +184,9 @@ export async function POST(request: Request) {
       totalAmount: totalMinor,
       bureauCreditsUsed: creditsUsedMinor / 100,
       locale,
-      shippingInfo,
+      shippingInfo: { ...shippingInfo, country: DELIVERY_COUNTRY },
+      // Müşterinin onayı siparişle birlikte saklanır (kanıt).
+      notes: `Onay ${new Date().toISOString()}: mesafeli satış sözleşmesi, teslimat ve iade şartları (${SALES_TERMS_UPDATED.tr}, ${locale})`,
       items: items.map((item) => ({
         itemType: item.type,
         sanityProductId: item.type === 'product' ? item.refId : undefined,

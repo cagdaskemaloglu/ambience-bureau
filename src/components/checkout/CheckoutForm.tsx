@@ -6,6 +6,7 @@ import { Link } from '@/i18n/navigation'
 import { formatPrice } from '@/lib/sanity'
 import { useCartStore } from '@/lib/store/cart'
 import { getCurrentUser } from '@/lib/supabase/auth'
+import { TR_PROVINCES } from '@/lib/delivery'
 import { PayTRPaymentForm } from './PayTRPaymentForm'
 
 type CheckoutMode = 'guest' | 'member' | 'checking'
@@ -31,8 +32,9 @@ export function CheckoutForm() {
     address2: '',
     city: '',
     postal: '',
-    country: locale === 'tr' ? 'TR' : 'US',
   })
+  // Onay kutusu İŞARETSİZ gelir; işaretlenmeden ödeme adımına geçilmez.
+  const [termsAccepted, setTermsAccepted] = useState(false)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -75,6 +77,11 @@ export function CheckoutForm() {
       return
     }
 
+    if (!termsAccepted) {
+      setError(t('errors.termsRequired'))
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -88,6 +95,7 @@ export function CheckoutForm() {
           guestEmail: mode === 'guest' ? guestEmail : undefined,
           useCredits: creditsToUse.toFixed(2),
           shippingInfo: form,
+          termsAccepted,
         }),
       })
 
@@ -187,7 +195,7 @@ export function CheckoutForm() {
                 type="tel"
                 autoComplete="tel"
                 inputMode="tel"
-                placeholder={tr ? '05xx xxx xx xx' : '+1 555 000 0000'}
+                placeholder={tr ? '05xx xxx xx xx' : '+90 5xx xxx xx xx'}
                 value={form.phone}
                 onChange={(e) => updateField('phone', e.target.value)}
                 className={INPUT}
@@ -198,7 +206,7 @@ export function CheckoutForm() {
                 id="co-addr1"
                 required
                 autoComplete="address-line1"
-                placeholder={tr ? 'Mahalle, cadde/sokak, bina no' : 'Street address'}
+                placeholder={tr ? 'Mahalle, cadde/sokak, bina no, ilçe' : 'Neighbourhood, street, building no., district'}
                 value={form.address1}
                 onChange={(e) => updateField('address1', e.target.value)}
                 className={INPUT}
@@ -208,7 +216,24 @@ export function CheckoutForm() {
               <input id="co-addr2" autoComplete="address-line2" value={form.address2} onChange={(e) => updateField('address2', e.target.value)} className={INPUT} />
             </Field>
             <Field id="co-city" label={t('shipping.city')} required>
-              <input id="co-city" required autoComplete="address-level2" value={form.city} onChange={(e) => updateField('city', e.target.value)} className={INPUT} />
+              <div className="relative">
+                <select
+                  id="co-city"
+                  required
+                  autoComplete="address-level1"
+                  value={form.city}
+                  onChange={(e) => updateField('city', e.target.value)}
+                  className={`${INPUT} appearance-none pr-10`}
+                >
+                  <option value="" className="bg-bureau-white text-bureau-black">{t('shipping.cityPlaceholder')}</option>
+                  {TR_PROVINCES.map((p) => (
+                    <option key={p} value={p} className="bg-bureau-white text-bureau-black">{p}</option>
+                  ))}
+                </select>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-bureau-muted">
+                  <path d="M2 4.25 6 8l4-3.75" stroke="currentColor" strokeWidth="1.4" />
+                </svg>
+              </div>
             </Field>
             <Field id="co-postal" label={t('shipping.postal')} required>
               <input
@@ -222,7 +247,28 @@ export function CheckoutForm() {
               />
             </Field>
           </div>
+          <p className="mt-5 text-[12.5px] leading-relaxed text-bureau-muted">
+            <span className="text-bureau-black">{t('shipping.country')}: Türkiye.</span> {t('shipping.countryNote')}{' '}
+            <a href="mailto:contact@ambiencebureau.com" className="text-bureau-amber hover:underline">contact@ambiencebureau.com</a>
+          </p>
         </Section>
+
+        <label className="flex cursor-pointer items-start gap-3 text-[13px] leading-relaxed text-bureau-muted">
+          <input
+            type="checkbox"
+            required
+            checked={termsAccepted}
+            onChange={(e) => setTermsAccepted(e.target.checked)}
+            className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 cursor-pointer accent-bureau-amber focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bureau-amber"
+          />
+          <span>
+            {/* Yeni sekmede açılır: doldurulan form kaybolmasın. */}
+            {t.rich('terms', {
+              sale: (c) => <Link href="/distance-sales-agreement" target="_blank" className="text-bureau-amber underline underline-offset-2">{c}</Link>,
+              returns: (c) => <Link href="/shipping-returns" target="_blank" className="text-bureau-amber underline underline-offset-2">{c}</Link>,
+            })}
+          </span>
+        </label>
 
         {error && (
           <p role="alert" className="rounded-sm border border-red-500/40 bg-red-500/10 px-4 py-3 text-[13px] text-red-300">

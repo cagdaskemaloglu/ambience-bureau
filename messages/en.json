@@ -67,7 +67,7 @@
     "title": "Order Queue",
     "empty": "No objects in queue.",
     "total": "Total",
-    "feesNote": "Free shipping. VAT included.",
+    "feesNote": "Ships within Türkiye only. Free shipping, VAT included.",
     "checkout": "Proceed to Payment Protocol",
     "continueShopping": "Return to Registry"
   },
@@ -92,9 +92,11 @@
       "phone": "Phone",
       "address1": "Address Line 1",
       "address2": "Address Line 2 (Optional)",
-      "city": "City",
+      "city": "Province",
+      "cityPlaceholder": "Select your province",
       "postal": "Postal Code",
-      "country": "Country"
+      "country": "Country",
+      "countryNote": "For now we only ship to addresses in Türkiye. For other countries, write to us:"
     },
     "summary": {
       "heading": "FORM 220-C: ORDER SUMMARY",
@@ -106,11 +108,13 @@
       "vatIncluded": "VAT Included",
       "included": "included"
     },
+    "terms": "I have read and accept the <sale>distance sales agreement</sale> and the <returns>shipping and returns terms</returns>.",
     "submit": "Confirm Order and Proceed",
     "submitting": "Processing...",
     "errors": {
       "guestEmailRequired": "Email address is required for guest checkout.",
       "fieldsRequired": "Please fill in all required fields.",
+      "termsRequired": "To continue, please accept the sales agreement and the shipping and returns terms.",
       "generic": "Order could not be created. Please try again."
     }
   },

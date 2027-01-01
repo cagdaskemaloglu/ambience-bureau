@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LegalDocument, type LegalSection } from '@/components/legal/LegalDocument'
+import { SALES_TERMS_UPDATED } from '@/lib/delivery'
 
 type PageProps = {
   params: Promise<{ locale: string }>
@@ -31,9 +32,10 @@ const SECTIONS_TR: LegalSection[] = [
     ],
   },
   {
-    heading: 'Kargo Ücreti',
+    heading: 'Teslimat Bölgesi ve Kargo Ücreti',
     paragraphs: [
-      'The Ambience Bureau üzerinden verilen tüm siparişlerde kargo ücreti tarafımızca karşılanır; ürün fiyatına ayrıca bir teslimat bedeli eklenmez.',
+      'Şu an yalnızca Türkiye’deki adreslere teslimat yapıyoruz. Bu siparişlerde kargo ücreti tarafımızca karşılanır; ürün fiyatına ayrıca bir teslimat bedeli eklenmez.',
+      'Yurt dışından sipariş vermek isterseniz contact@ambiencebureau.com adresine yazın; gönderim mümkünse kargo bedelini siparişten önce bildiririz.',
     ],
   },
   {
@@ -102,9 +104,10 @@ const SECTIONS_EN: LegalSection[] = [
     ],
   },
   {
-    heading: 'Shipping Fee',
+    heading: 'Delivery Area and Shipping Fee',
     paragraphs: [
-      'All orders placed through The Ambience Bureau are shipped free of charge; no delivery fee is added on top of the product price.',
+      'We currently deliver only to addresses in Türkiye. These orders are shipped free of charge; no delivery fee is added on top of the product price.',
+      'If you would like to order from another country, write to contact@ambiencebureau.com; if we can ship to you, we will tell you the shipping cost before you order.',
     ],
   },
   {
@@ -173,7 +176,7 @@ export default async function ShippingReturnsPage({ params }: PageProps) {
       documentRef="DOCUMENT REF: TAB-2026-LGL-03 // CLASSIFICATION: SHIPPING"
       sectionLabel="SECTION 07"
       title={tr ? 'Teslimat ve İade Şartları' : 'Shipping & Returns'}
-      lastUpdated={tr ? 'Son güncelleme: Ekim 2026' : 'Last updated: October 2026'}
+      lastUpdated={tr ? `Son güncelleme: ${SALES_TERMS_UPDATED.tr}` : `Last updated: ${SALES_TERMS_UPDATED.en}`}
       intro={
         tr
           ? 'Bu belge, The Ambience Bureau üzerinden verdiğiniz siparişlerin teslimat süreçlerini ve cayma hakkı/iade prosedürünü açıklar.'

@@ -67,7 +67,7 @@
     "title": "Sipariş Kuyruğu",
     "empty": "Kuyrukta nesne yok.",
     "total": "Toplam",
-    "feesNote": "Kargo ücretsiz, KDV dahil.",
+    "feesNote": "Türkiye içi kargo ücretsiz, KDV dahil.",
     "checkout": "Ödeme Prosedürüne Geç",
     "continueShopping": "Kayda Dön"
   },
@@ -92,9 +92,11 @@
       "phone": "Telefon",
       "address1": "Adres Satırı 1",
       "address2": "Adres Satırı 2 (Opsiyonel)",
-      "city": "Şehir",
+      "city": "İl",
+      "cityPlaceholder": "İlinizi seçin",
       "postal": "Posta Kodu",
-      "country": "Ülke"
+      "country": "Ülke",
+      "countryNote": "Şimdilik yalnızca Türkiye’deki adreslere gönderiyoruz. Yurt dışı için bize yazın:"
     },
     "summary": {
       "heading": "FORM 220-C: SİPARİŞ ÖZETİ",
@@ -106,11 +108,13 @@
       "vatIncluded": "KDV Dahil",
       "included": "dahil"
     },
+    "terms": "<sale>Mesafeli satış sözleşmesi</sale> ile <returns>teslimat ve iade şartlarını</returns> okudum, kabul ediyorum.",
     "submit": "Siparişi Onayla ve Devam Et",
     "submitting": "İşleniyor...",
     "errors": {
       "guestEmailRequired": "Misafir siparişi için e-posta adresi gereklidir.",
       "fieldsRequired": "Lütfen zorunlu alanları doldurun.",
+      "termsRequired": "Devam etmek için satış sözleşmesi ile teslimat ve iade şartlarını onaylayın.",
       "generic": "Sipariş oluşturulamadı. Lütfen tekrar deneyin."
     }
   },

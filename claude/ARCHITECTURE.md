@@ -294,6 +294,13 @@ Sunucu tarafı yazma işlemleri için `src/lib/sanity.ts` → `sanityAdminClient
      Başka müşterinin son 35 dakikadaki ödenmemiş siparişi adedi TUTAR
      (`src/lib/orders/holds.ts`; PayTR oturumu 30 dk). Aynı müşteri kendi
      yarım kalan denemesine takılmaz; ödeme başarısızsa hemen serbest kalır.
+   - Teslimat yalnızca Türkiye (kurucu kararı, 2027-01-01; src/lib/delivery.ts):
+     form ili 81 illik listeden seçtirir, sunucu aynı listeyle doğrular (400),
+     shipping_country her zaman 'TR' yazılır. Yurt dışı açılırsa kargo bedeli,
+     ülke alanı, `cart.feesNote` ve sözleşme metinleri birlikte değişmeli.
+   - Sözleşme onayı: kutu işaretsiz gelir, `termsAccepted !== true` ise 400.
+     Onay zamanı + metin sürümü (`SALES_TERMS_UPDATED`) + dil `orders.notes`'a
+     yazılır. Sözleşme ya da iade metni değişince bu tarihi de güncelleyin.
    - Bureau Credits harcaması hesaplanır (üye ise)
    - 'pending' durumunda sipariş açılır (orders.locale kaydedilir)
    - PayTR token'ı alınır (createPaymentToken). Dikkat:

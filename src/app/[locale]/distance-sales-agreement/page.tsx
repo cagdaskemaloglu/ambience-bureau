@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LegalDocument, type LegalSection } from '@/components/legal/LegalDocument'
+import { SALES_TERMS_UPDATED } from '@/lib/delivery'
 
 type PageProps = {
   params: Promise<{ locale: string }>
@@ -51,7 +52,7 @@ const SECTIONS_TR: LegalSection[] = [
   {
     heading: 'Madde 2 — Sözleşmenin Konusu',
     paragraphs: [
-      'Bu sözleşmenin konusu, Alıcının Satıcıya ait thebureau.com (The Ambience Bureau) internet sitesi üzerinden elektronik ortamda siparişini verdiği, sözleşmede belirtilen nitelikleri taşıyan ürünün satışı ve teslimi ile ilgili olarak 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri gereğince tarafların hak ve yükümlülüklerinin belirlenmesidir.',
+      'Bu sözleşmenin konusu, Alıcının Satıcıya ait ambiencebureau.com (The Ambience Bureau) internet sitesi üzerinden elektronik ortamda siparişini verdiği, sözleşmede belirtilen nitelikleri taşıyan ürünün satışı ve teslimi ile ilgili olarak 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri gereğince tarafların hak ve yükümlülüklerinin belirlenmesidir.',
     ],
   },
   {
@@ -64,7 +65,7 @@ const SECTIONS_TR: LegalSection[] = [
   {
     heading: 'Madde 4 — Teslimat',
     paragraphs: [
-      'Ürün, siparişin onaylanmasından itibaren 1–5 iş günü içinde, Alıcının sipariş sırasında belirttiği adrese kargo ile teslim edilir. Teslimat ücreti Satıcı tarafından karşılanır. Detaylı bilgi için "Teslimat ve İade Şartları" sayfasına bakınız.',
+      'Ürün, siparişin onaylanmasından itibaren 1–5 iş günü içinde, Alıcının sipariş sırasında belirttiği, Türkiye’deki adrese kargo ile teslim edilir. Teslimat ücreti Satıcı tarafından karşılanır. Detaylı bilgi için "Teslimat ve İade Şartları" sayfasına bakınız.',
     ],
   },
   {
@@ -129,7 +130,7 @@ const SECTIONS_EN: LegalSection[] = [
   {
     heading: 'Article 4 — Delivery',
     paragraphs: [
-      'The product is delivered by courier to the address specified by the Buyer at checkout within 1–5 business days of order confirmation. Delivery is free of charge. See the "Shipping & Returns" page for further detail.',
+      'The product is delivered by courier to the address in Türkiye specified by the Buyer at checkout within 1–5 business days of order confirmation. Delivery is free of charge. See the "Shipping & Returns" page for further detail.',
     ],
   },
   {
@@ -174,7 +175,7 @@ export default async function DistanceSalesAgreementPage({ params }: PageProps) 
       documentRef="DOCUMENT REF: TAB-2026-LGL-04 // CLASSIFICATION: AGREEMENT"
       sectionLabel="SECTION 08"
       title={tr ? 'Mesafeli Satış Sözleşmesi' : 'Distance Sales Agreement'}
-      lastUpdated={tr ? 'Son güncelleme: Ekim 2026' : 'Last updated: October 2026'}
+      lastUpdated={tr ? `Son güncelleme: ${SALES_TERMS_UPDATED.tr}` : `Last updated: ${SALES_TERMS_UPDATED.en}`}
       intro={
         tr
           ? 'Bu sözleşme, The Ambience Bureau internet sitesi üzerinden verdiğiniz siparişlere 6502 sayılı Kanun ve Mesafeli Sözleşmeler Yönetmeliği uyarınca uygulanır. Sipariş onayı ile bu sözleşmeyi elektronik ortamda kabul etmiş olursunuz.'
