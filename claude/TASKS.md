@@ -55,8 +55,10 @@
 
 - [x] **Güvenlik:** `/api/checkout` fiyatı, adı ve para birimini sunucuda
       belirliyor (`src/lib/serverPricing.ts`, 2026-12-31).
-- [ ] **Güvenlik:** Ödenmiş siparişin tasarımını dondurun ve Supabase
-      yetkilerini daraltın (bkz. `CURRENT_STATUS.md` #3, açık kalan).
+- [x] **Güvenlik:** Supabase'de dışarıdan yazma kapatıldı (2026-12-31,
+      `supabase/migrations/20261231_guard_writes.sql`).
+- [x] Sipariş kendiliğinden "Kargoda" olmuyor; paketlemede bekliyor
+      (2026-12-31, bkz. `CURRENT_STATUS.md` #3a).
 
 - [ ] Elle uygulanan tüm Supabase değişikliklerini (order_documents,
       certificate_no, order_status.received, orders.locale/tracking_number/

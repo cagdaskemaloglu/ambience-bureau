@@ -479,8 +479,9 @@ function OrderRow({ order, locale, onUpdateStatus }: {
             ))}
           </div>
 
-          {/* Otomatik ilerleme: süre dolunca bir sonraki istasyon (bkz. STAGE_HOURS). */}
-          {['received', 'processing', 'shipped'].includes(order.status) && (() => {
+          {/* Otomatik ilerleme: süre dolunca bir sonraki istasyon, paketlemede
+              durur; kargo ve teslim elle verilir (bkz. STAGE_HOURS). */}
+          {['received', 'processing'].includes(order.status) && (() => {
             const stage = stageFromOrder(order.status, order.production_step)
             const start = stageStart(order)
             const smart = order.smart !== false
@@ -495,6 +496,13 @@ function OrderRow({ order, locale, onUpdateStatus }: {
                 >
                   {tr ? `Otomatik ilerleme: ${auto ? 'açık' : 'kapalı'}` : `Auto-advance: ${auto ? 'on' : 'off'}`}
                 </button>
+                {auto && due?.stage === 'packing' && (
+                  <span className="text-bureau-amber normal-case tracking-normal">
+                    {tr
+                      ? 'Paketlemede bekliyor: kargoya verince takip no girip “Kargoda” yapın.'
+                      : 'Waiting at packing: enter the tracking number and mark as shipped once handed over.'}
+                  </span>
+                )}
                 {auto && due?.nextAt && next && (
                   <span className="text-bureau-subtle normal-case tracking-normal">
                     {tr ? 'Sıradaki' : 'Next'}: {STAGE_LABELS[next][locale]} · {due.nextAt.toLocaleString(intlLocale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}

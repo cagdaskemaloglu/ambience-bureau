@@ -4,8 +4,9 @@
  *
  * Sipariş durumu (orders.status) kaba adımı verir; 'processing' sırasında
  * bir ALT ADIM izlenir (orders.production_step): baskı → yazılım (ESP32) →
- * montaj → test → paketleme. Adımlar süre dolunca kendiliğinden ilerler
- * (bkz. STAGE_HOURS); admin istediği an elle değiştirebilir.
+ * montaj → test → paketleme. Adımlar süre dolunca paketlemeye kadar
+ * kendiliğinden ilerler (bkz. STAGE_HOURS); kargo ve teslim elle verilir.
+ * Admin istediği an elle değiştirebilir.
  */
 
 export const PRODUCTION_STEPS = ['printing', 'firmware', 'assembly', 'testing', 'packing'] as const
@@ -88,17 +89,19 @@ export function nextStage(stage: Stage, smart = true): Stage | null {
 /**
  * Her istasyonun süresi (saat). Süre dolunca sipariş bir sonraki istasyona
  * kendiliğinden geçer (bkz. /api/cron/advance-orders). Baskı 28 saat
- * (yazılım ayrı istasyon olduğu için 32 − 4), kargo → teslim 2 gün.
- * Teslim son istasyondur. Akıllı olmayan siparişte yazılım atlanır.
+ * (yazılım ayrı istasyon olduğu için 32 − 4). Akıllı olmayan siparişte
+ * yazılım atlanır.
+ *
+ * Süresi olmayan istasyondan otomatik ÇIKILMAZ: paketlenen sipariş, paket
+ * gerçekten kargoya verilip admin "Kargoda" yapana kadar bekler (müşteriye
+ * "kargoya verildi" e-postası gider); teslimi müşteri ya da admin onaylar.
  */
-export const STAGE_HOURS: Record<Exclude<Stage, 'delivered'>, number> = {
+export const STAGE_HOURS: Partial<Record<Stage, number>> = {
   received: 4,
   printing: 28,
   firmware: 4,
   assembly: 4,
   testing: 4,
-  packing: 4,
-  shipped: 48,
 }
 
 const HOUR = 3600 * 1000
@@ -122,10 +125,12 @@ export function autoStage(
 ): { stage: Stage; startedAt: Date; nextAt: Date | null } {
   let s = stage
   let t = startedAt.getTime()
-  while (s !== 'delivered') {
-    const end = t + STAGE_HOURS[s] * HOUR
+  for (let hours = STAGE_HOURS[s]; hours !== undefined; hours = STAGE_HOURS[s]) {
+    const end = t + hours * HOUR
     if (end > now.getTime()) return { stage: s, startedAt: new Date(t), nextAt: new Date(end) }
-    s = nextStage(s, smart) ?? 'delivered'
+    const next = nextStage(s, smart)
+    if (!next) break
+    s = next
     t = end
   }
   return { stage: s, startedAt: new Date(t), nextAt: null }

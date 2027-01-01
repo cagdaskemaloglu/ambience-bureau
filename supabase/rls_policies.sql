@@ -1,6 +1,7 @@
 -- ============================================================
 -- THE AMBIENCE BUREAU — Row Level Security Policies
 -- schema.sql çalıştırıldıktan SONRA bu dosyayı çalıştır
+-- ARDINDAN migrations/20261231_guard_writes.sql: buradaki yazma kurallarını kaldırır
 -- ============================================================
 
 -- ── RLS'i Aktifleştir ────────────────────────────────────

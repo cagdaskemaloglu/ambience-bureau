@@ -111,9 +111,18 @@ kendisi hesaplar. Adet 1–99, aynı kalem iki satırda olamaz. Kontrol:
 - Montajlı model kartından ("Nesne Talep Et") gelen tasarım artık
   `iotEnabled: false` kaydedilir (kart fiyatı IoT'siz); atölyede yazılım
   istasyonu atlanır.
-- **Açık kalan:** ödenmiş siparişin tasarım kaydı dondurulmuyor. Supabase
-  kuralları (rls_policies.sql) misafir tasarımını herkese, üyeninkini
-  sahibine açık bırakıyorsa parçalar ödemeden sonra değiştirilebilir.
+- Tasarım, sipariş ve profil (kredi) satırları tarayıcı anahtarıyla
+  değiştirilemez; misafir tasarımları dışarıdan okunamaz
+  (`supabase/migrations/20261231_guard_writes.sql`, canlıda çalıştırıldı).
+  Bu tablolara yeni yazma yalnızca sunucudan (admin client) yapılmalı.
+  `applications` ve `service_requests` üyenin kendi oturumuyla yazılır:
+  onların ekleme iznini kaldırmayın.
+
+### 3a. Otomatik ilerleme paketlemede durur (2026-12-31)
+pg_cron (`advance-orders`, 15 dk) yeni siparişleri süreyle ilerletir ama
+"Kargoda" ve "Teslim Edildi" yalnızca elle verilir (`STAGE_HOURS`,
+`src/lib/orderStages.ts`). Baskı, montaj, test ve paketleme adımları hâlâ
+süreye bağlıdır: üretim gecikirse admin panelinden otomatiği kapatın.
 
 ### 3b. Daimi Envanter ürünleri henüz girilmedi
 Kod hazır (`saleMode: standing`, sınıflar, stok); Sanity'de henüz hiç

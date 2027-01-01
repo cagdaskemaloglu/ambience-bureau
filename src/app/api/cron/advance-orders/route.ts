@@ -11,9 +11,9 @@ export const maxDuration = 60
 /**
  * Süresi dolan siparişleri bir sonraki atölye istasyonuna geçirir
  * (Kayıt 4 sa → Baskı 28 sa → Yazılım 4 sa → Montaj 4 sa → Test 4 sa →
- * Paketleme 4 sa → Kargo 2 gün → Teslim; akıllı olmayan siparişte yazılım
- * atlanır). Yalnızca auto_advance açık
- * siparişler; admin elle değiştirince süre o andan yeniden başlar.
+ * Paketleme; akıllı olmayan siparişte yazılım atlanır). Paketlemede durur:
+ * "Kargoda" ve "Teslim Edildi" yalnızca elle verilir. Yalnızca auto_advance
+ * açık siparişler; admin elle değiştirince süre o andan yeniden başlar.
  *
  * Supabase pg_cron her 15 dakikada bir çağırır (bkz.
  * supabase/migrations/20261206_order_workshop.sql). Yetki: x-cron-secret
@@ -29,7 +29,7 @@ async function handle(request: Request) {
     .from('orders')
     .select(`*, ${SMART_ITEMS_SELECT}`)
     .eq('auto_advance', true)
-    .in('status', ['received', 'processing', 'shipped'])
+    .in('status', ['received', 'processing'])
     .limit(200)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 

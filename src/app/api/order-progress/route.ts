@@ -30,6 +30,7 @@ export async function GET(request: Request) {
   if (demo && process.env.NODE_ENV !== 'production' && !orderNumber) {
     const smart = params.get('smart') !== '0'
     const stage = isStage(demo) && (smart || demo !== 'firmware') ? demo : 'received'
+    const hours = STAGE_HOURS[stage]
     const row = await sanityClient
       .fetch<{ collectionKey: string; parts: LampPreset['parts'] } | null>(
         `*[_type == "product" && active != false && defined(configuratorCollection) && count(configuratorParts) > 0][0]{
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
       status: stage === 'received' ? 'received' : stage === 'shipped' || stage === 'delivered' ? stage : 'processing',
       productionStep: null,
       stage,
-      nextAt: stage === 'delivered' ? null : new Date(Date.now() + STAGE_HOURS[stage] * 3600 * 1000).toISOString(),
+      nextAt: hours === undefined ? null : new Date(Date.now() + hours * 3600 * 1000).toISOString(),
       smart,
       stages: stagesFor(smart),
       itemCount: 1,
