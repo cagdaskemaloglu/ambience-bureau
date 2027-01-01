@@ -389,6 +389,10 @@ karesini doğrudan `toDataURL()` ile yakalıyor.
 Kartı ve Garanti kraft/saman rengi (`#f4ebd9`) zeminde, Sertifika de aynı;
 Ürün Kartı beyaz zeminde (kullanıcı tercihiyle değiştirildi).
 
+Şablonlar akıllı ve standart lamba için ortaktır: `<!--akilli-->…<!--/akilli-->`
+yalnızca ESP32'li, `<!--standart-->…<!--/standart-->` yalnızca ampullü lambada
+basılır (`fillTemplate.ts`). Satırlar A5'e sığmalı: kart 79, garanti 75 karakter.
+
 QR kodları (`src/lib/documents/qr.ts`): dossier QR'ı ve **App Store QR'ı**
 artık doğrudan linkten üretiliyor (`APP_STORE_URL` —
 `https://apps.apple.com/tr/app/ambience-bureau/id6794577754`, aynı sabit

@@ -12,6 +12,8 @@
         }
         * { box-sizing: border-box; }
         body {
+            /* Cutive Mono'nun Türkçe "i" biçimi büyük İ gibi çiziliyor */
+            font-feature-settings: 'locl' 0;
             font-family: 'Cutive Mono', 'Courier New', Courier, monospace;
             color: #1a1a1a;
             margin: 0;
@@ -103,7 +105,9 @@
     <div class="info-row"><div class="k">Sicil No</div><div class="v"><span class="handwritten">#{{registryNo}}</span></div></div>
     <div class="info-row"><div class="k">Cihaz</div><div class="v">{{productName}}</div></div>
     <div class="info-row"><div class="k">Sınıflandırma</div><div class="v">{{classification}} {{assetSubtype}}</div></div>
+<!--akilli-->
     <div class="info-row"><div class="k">Yazılım Sürümü</div><div class="v">{{firmwareVersion}}</div></div>
+<!--/akilli-->
     <div class="info-row"><div class="k">Net Ağırlık</div><div class="v">{{netWeight}}</div></div>
     <div class="info-row"><div class="k">Üretici</div><div class="v">BÜRO LABORATUVARLARI</div></div>
     <div class="info-row"><div class="k">Mühür Alanı</div><div class="v">[ ISLAK KAŞE ]</div></div>

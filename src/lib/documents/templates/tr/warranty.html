@@ -11,11 +11,13 @@
             background-color: #f4ebd9;
         }
         body {
+            /* Cutive Mono'nun Türkçe "i" biçimi büyük İ gibi çiziliyor */
+            font-feature-settings: 'locl' 0;
             font-family: 'Cutive Mono', 'Courier New', Courier, monospace;
             color: #1a1a1a;
             margin: 0;
             padding: 0;
-            font-size: 8.5pt;
+            font-size: 8pt;
             line-height: 1.25;
         }
         pre {
@@ -39,10 +41,17 @@ YASAL SORUMLULUK & DONANIM GÜVENCE PROTOKOLÜ            GÜVENLİK: SINIF II
 // GARANTİ BAŞLANGICI: {{registryDate}}
 
 1. DÜZENLEME SÜRESİ (GARANTİ SÜRESİ)
+<!--akilli-->
 Ambience Bureau, entegre Mikro-Foton İşlemci Çekirdeğinin ve cihaz
 hattı boyunca yer alan bağımsız Adreslenebilir Hücresel Matris eleman-
 larının operasyonel kararlılığını, yukarıdaki resmi sicil tarihinden
 itibaren 24 AY boyunca resmi olarak garanti eder.
+<!--/akilli-->
+<!--standart-->
+Ambience Bureau, cihaz gövdesinin ve elektrik donanımının (duy, kablo
+ve anahtar) operasyonel kararlılığını, yukarıdaki resmi sicil tarihinden
+itibaren 24 AY boyunca resmi olarak garanti eder.
+<!--/standart-->
 
 2. SİSTEM İHLAL KODLARI (GARANTİ DIŞI DURUMLAR)
 Aşağıdaki durumlardan herhangi birinin tespiti halinde, bu resmi
@@ -50,11 +59,19 @@ güvence protokolü HÜKÜMSÜZ ve DEVRE DIŞI ilan edilecektir:
 
   [a] Yapısal 3D yazıcı ardışık katman bütünlüğünün 60°C üzerindeki
       aşırı termal strese veya doğrudan ısı kaynağına maruz bırakılması.
+<!--akilli-->
   [b] Sistem çekirdeğindeki resmi mikro-kod yazılımının, yetkisiz yerel
       bağlantılar veya üçüncü parti arayüz enjeksiyonları ile manipüle
       edilmesi/değiştirilmesi.
   [c] Ağırlaştırılmış alt taban terminalinin veya hücresel ışık hattının
       fiziksel darbe alması, düşürülmesi veya sıvıya maruz kalması.
+<!--/akilli-->
+<!--standart-->
+  [b] Elektrik donanımının (duy, kablo, anahtar) yetkisiz kişilerce
+      sökülmesi veya değiştirilmesi.
+  [c] Cihazın fiziksel darbe alması, düşürülmesi veya sıvıya maruz
+      kalması.
+<!--/standart-->
 
 3. ONARIM VE RE-KALİBRASYON PROSEDÜRÜ
 Onaylanmış bir donanım arızası durumunda, sicile kayıtlı varlık güvenli

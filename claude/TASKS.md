@@ -60,9 +60,12 @@
 - [x] Üründe olmayan vaatler kaldırıldı (2027-01-01): sesli komut, QR ile
       eşleştirme, uzaktan kontrol; sertifika ve ürün kartı da düzeltildi.
       Lamba yalnızca aynı Wi-Fi ağında, uygulamadan yönetilir.
-- [ ] Standart (akıllı olmayan) lambanın belgeleri akıllı lambanınkiyle aynı:
-      uygulama hakları, ESP32 kurulumu ve işlemci garantisi yazıyor. Standart
-      lambanın donanımı netleşince ayrı metin hazırlayın.
+- [x] Standart lambanın (ampul + anahtar) belgeleri ayrıldı (2027-01-01):
+      şablonlarda `<!--akilli-->` / `<!--standart-->` bölümleri, seçim
+      `isSmartItem` (`src/lib/orders/smart.ts`). İngilizce garanti belgesi
+      geri getirildi (86bf87b üzerine auth kodu yazmıştı).
+- [ ] Standart lambanın ürün kartına duy tipini ve en yüksek ampul gücünü
+      (W) yazın.
 - [x] Sipariş kendiliğinden "Kargoda" olmuyor; paketlemede bekliyor
       (2026-12-31, bkz. `CURRENT_STATUS.md` #3a).
 

@@ -68,5 +68,8 @@ export const config = {
   // /api, /auth (Supabase OAuth callback — locale-agnostic olmalı), /studio
   // (Sanity Studio — kendi yönlendirmesini yapar), Next.js dahili yolları
   // (_next, _vercel) ve statik dosyaları (uzantılı olanlar) hariç tutar.
-  matcher: ['/((?!api|auth|studio|_next|_vercel|.*\\..*).*)'],
+  // İkinci kalıp: dil önekli sayfalar NOKTA içerse de kapsanır — ürün adresleri
+  // (/en/registry/extruded-conduit-1.0) dosya sanılıp atlanınca İngilizce
+  // sayfa Türkçe çıkıyordu.
+  matcher: ['/((?!api|auth|studio|_next|_vercel|.*\\..*).*)', '/(tr|en)/:path*'],
 }

@@ -1,5 +1,10 @@
 import { sanityClient } from '@/lib/sanity'
 
+/** Tek kalem: özel tasarımda design_data, hazır üründe Sanity'deki alan. Bilgi yoksa akıllı. */
+export function isSmartItem(designData?: { iotEnabled?: boolean } | null, productSmart?: boolean | null): boolean {
+  return designData ? designData.iotEnabled !== false : productSmart !== false
+}
+
 /**
  * Siparişler akıllı (ESP32) mı? — atölyenin "Yazılım" istasyonu yalnızca
  * akıllı siparişlerde vardır. Bir kalem akıllıysa sipariş akıllıdır.
@@ -28,10 +33,7 @@ export async function smartByOrder(orders: any[]): Promise<Map<string, boolean>>
       continue
     }
     const smart = items.some((i) => {
-      const d = i.custom_designs?.design_data
-      if (d) return d.iotEnabled !== false
-      if (i.sanity_product_id) return productSmart.get(i.sanity_product_id) ?? true
-      return true
+      return isSmartItem(i.custom_designs?.design_data, productSmart.get(i.sanity_product_id))
     })
     out.set(o.id, smart)
   }

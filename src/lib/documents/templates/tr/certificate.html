@@ -11,6 +11,8 @@
             background-color: #f4ebd9;
         }
         body {
+            /* Cutive Mono'nun Türkçe "i" biçimi büyük İ gibi çiziliyor */
+            font-feature-settings: 'locl' 0;
             font-family: 'Cutive Mono', 'Courier New', Courier, monospace;
             color: #1a1a1a;
             margin: 0;
@@ -52,8 +54,11 @@ Bureau standartlarına uygun, özgün bir üretim olduğunu tescil eder.
 RESMİ ADI:            {{productName}}
 KOLEKSİYON SERİSİ:    {{collectionSeries}}
 SERİ ATAMASI:         No. <span class="handwritten">{{registryNo}}</span>
+<!--akilli-->
 MİKRO-KOD DERLEMESİ:  {{firmwareVersion}}
+<!--/akilli-->
 ---------------------------------------------------------------------
+<!--akilli-->
 [ YETKİLENDİRİLMİŞ KULLANICI MÜDAHALE HAKLARI ]
 Bu sertifika, kayıtlı operatöre resmi Bureau mobil yazılımı üzerinden
 şu haklara kalıcı erişim tanır:
@@ -64,6 +69,12 @@ Bu sertifika, kayıtlı operatöre resmi Bureau mobil yazılımı üzerinden
 - REGÜLASYON SÖNÜMLENMESİ: lineer parlaklık azalmasıyla kapanma.
 - KOLEKTİF GRUPLAMA: birden fazla cihazı senkronize kurala bağlamak.
 - OTA GÜNCELLEME: yazılımı uygulamadan, kablosuz güncellemek.
+<!--/akilli-->
+<!--standart-->
+[ NESNE SINIFI: STANDART ]
+Bu varlık ampulle çalışır, anahtarından açılıp kapatılır. Uygulama,
+Wi-Fi bağlantısı ve yazılım içermez.
+<!--/standart-->
 ---------------------------------------------------------------------
 [ RESMİ ONAY VE TESCİL ]
 Bu varlığın katman imzaları, seri numaraları ve donanım karmaları

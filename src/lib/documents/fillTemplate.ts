@@ -27,8 +27,20 @@ export async function loadTemplate(locale: 'tr' | 'en', name: TemplateName): Pro
   return fs.readFile(filePath, 'utf-8')
 }
 
-export function fillTemplate(templateHtml: string, data: DocumentTemplateData): string {
-  let html = templateHtml
+/**
+ * Şablondaki <!--akilli-->…<!--/akilli--> bölümü yalnızca akıllı (ESP32),
+ * <!--standart-->…<!--/standart--> yalnızca standart (ampul + anahtar)
+ * lambanın belgesinde kalır; işaretler çıktıya yazılmaz.
+ */
+function selectVariant(html: string, smart: boolean): string {
+  const drop = smart ? 'standart' : 'akilli'
+  return html
+    .replace(new RegExp(`<!--${drop}-->[\\s\\S]*?<!--/${drop}-->\\n?`, 'g'), '')
+    .replace(/<!--\/?(?:akilli|standart)-->\n?/g, '')
+}
+
+export function fillTemplate(templateHtml: string, data: DocumentTemplateData, smart: boolean): string {
+  let html = selectVariant(templateHtml, smart)
   for (const [key, value] of Object.entries(data)) {
     const token = `{{${key}}}`
     const safeValue = RAW_HTML_KEYS.includes(key as keyof DocumentTemplateData)

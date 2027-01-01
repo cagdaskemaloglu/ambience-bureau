@@ -279,7 +279,7 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
             <button
               onClick={() => setMenuOpen((v) => !v)}
               className="flex h-8 w-8 flex-col items-center justify-center gap-1.5"
-              aria-label={menuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
+              aria-label={locale === 'tr' ? (menuOpen ? 'Menüyü kapat' : 'Menüyü aç') : menuOpen ? 'Close menu' : 'Open menu'}
             >
               <span className={`block h-px w-6 bg-bureau-black transition-all duration-200 ${menuOpen ? 'translate-y-[3.5px] rotate-45' : ''}`} />
               <span className={`block h-px w-6 bg-bureau-black transition-all duration-200 ${menuOpen ? 'opacity-0' : ''}`} />
@@ -312,7 +312,7 @@ export function Header({ collections = [] }: { collections?: Collection[] }) {
             <button
               onClick={() => setMenuOpen(false)}
               className="flex h-8 w-8 flex-col items-center justify-center gap-1.5"
-              aria-label="Menüyü kapat"
+              aria-label={locale === 'tr' ? 'Menüyü kapat' : 'Close menu'}
             >
               <span className="block h-px w-6 bg-bureau-black translate-y-[3.5px] rotate-45" />
               <span className="block h-px w-6 bg-bureau-black -translate-y-[3.5px] -rotate-45" />

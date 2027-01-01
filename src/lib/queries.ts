@@ -196,7 +196,8 @@ export async function getProductById(id: string) {
       ${PRODUCT_FULL_FRAGMENT},
       netWeightKg,
       firmwareVersion,
-      assetSubtype
+      assetSubtype,
+      smart
     }`,
     { id },
     { next: { tags: [`product-id-${id}`] } }

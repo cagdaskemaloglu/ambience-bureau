@@ -303,8 +303,7 @@ export function HeaderStickman({ locale }: { locale: string }) {
       <svg
         viewBox={`0 0 ${anchors.headerWidth} ${anchors.headerHeight}`}
         className="h-full w-full"
-        role="img"
-        aria-label="Prototip: merdivenle çıkıp lambayı açan, yazının üstünden geçip zıplayan ve masaya oturan çubuk adam animasyonu"
+        aria-hidden="true"
       >
         <defs>
           {/* Lamba glow'u için yumuşak, merkezden dışa doğru sönümlenen gradient */}
