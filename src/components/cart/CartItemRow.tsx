@@ -37,6 +37,14 @@ export function CartItemRow({ item, compact = false }: { item: CartItem; compact
           <p className="mt-1 text-[11px] text-bureau-muted">
             {item.customDesign.parts.length}{' '}
             {locale === 'tr' ? 'parçadan oluşan konfigürasyon' : 'part configuration'}
+            {item.customDesign.smart !== undefined && (
+              <span className="text-bureau-black">
+                {' · '}
+                {item.customDesign.smart
+                  ? locale === 'tr' ? 'Akıllı, uygulamayla yönetilir' : 'Smart, app-controlled'
+                  : locale === 'tr' ? 'Standart, ampullü' : 'Standard, takes a bulb'}
+              </span>
+            )}
           </p>
         )}
 

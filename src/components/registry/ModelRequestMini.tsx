@@ -71,6 +71,7 @@ export function ModelRequestMini({ product, className }: { product: ProductCardT
         quantity: 1,
         customDesign: {
           collectionKey: link.collectionKey,
+          smart: false,
           parts: design.parts.map((p) => ({ slotType: 'body' as const, ...p })),
         },
       })

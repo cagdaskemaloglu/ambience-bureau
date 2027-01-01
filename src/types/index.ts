@@ -325,6 +325,8 @@ export interface CartItem {
   // Custom tasarım için ek alanlar
   customDesign?: {
     collectionKey: string
+    /** Akıllı mı, standart mı? Eski sepetlerde yok. */
+    smart?: boolean
     parts: Array<{
       slotType: SlotType
       partId: string

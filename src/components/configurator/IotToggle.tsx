@@ -1,82 +1,87 @@
 'use client'
 
+import { useId } from 'react'
 import { useLocale } from 'next-intl'
+import { formatPrice } from '@/lib/sanity'
 import { useConfiguratorStore } from '@/lib/store/configurator'
 
 /**
- * Akıllı Cihaz (IoT) anahtarı + Donanım Tahsisi ücreti.
- *  - size 'md': tahsis formunun içinde (eski görünüm).
- *  - size 'lg': anasayfaya gömülü stüdyonun solunda, koleksiyon künyesinin
- *    üstünde; büyük, açıklamalı kart.
+ * Akıllı (uygulama) / Standart (ampul + anahtar) seçimi. Akıllı seçili gelir;
+ * iki seçeneğin toplam fiyatı da görünür ki fark müşteriden gizli kalmasın.
+ *  - 'lg': gömülü stüdyonun solu · 'md': tahsis formu · 'sm': telefonda sahne
+ *    üstü (yer dar: yalnızca seçili OLMAYANIN fiyatı yazar, seçilininki altta).
  */
-export function IotToggle({ size = 'md' }: { size?: 'md' | 'lg' }) {
-  const locale = useLocale()
+export function IotToggle({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+  const locale = useLocale() === 'tr' ? 'tr' : 'en'
   const tr = locale === 'tr'
-  const iotEnabled = useConfiguratorStore((s) => s.iotEnabled)
-  const hardwareFees = useConfiguratorStore((s) => s.hardwareFees)
-  const toggleIot = useConfiguratorStore((s) => s.toggleIot)
+  const group = useId()
+  const smart = useConfiguratorStore((s) => s.iotEnabled)
+  const fee = useConfiguratorStore((s) => (tr ? s.hardwareFees.iotTRY : s.hardwareFees.iotUSD))
+  const total = useConfiguratorStore((s) => s.getTotalPrice(locale))
+  const setIotEnabled = useConfiguratorStore((s) => s.setIotEnabled)
+  // Koleksiyon yüklenmeden ücret belli değil: yeri ayrılır, gösterilmez.
+  const ready = useConfiguratorStore((s) => !!s.collectionKey)
 
-  const fee = (n: number) => (tr ? `₺${n.toLocaleString('tr-TR')}` : `$${n}`)
-  const base = tr ? hardwareFees.baseTRY : hardwareFees.baseUSD
-  const iot = tr ? hardwareFees.iotTRY : hardwareFees.iotUSD
-  const feeLabel = tr
-    ? iotEnabled
-      ? `Donanım Tahsisi: ${fee(base + iot)} (${fee(base)} + ${fee(iot)} IoT)`
-      : `Donanım Tahsisi: ${fee(base)}`
-    : iotEnabled
-      ? `Hardware Allocation: ${fee(base + iot)} (${fee(base)} + ${fee(iot)} IoT)`
-      : `Hardware Allocation: ${fee(base)}`
-  const title = tr ? 'Akıllı Cihaz (IoT)' : 'Smart Device (IoT)'
+  const standard = total - (smart ? fee : 0)
+  const price = (n: number) => formatPrice(n, tr ? 'TRY' : 'USD', tr ? 'tr-TR' : 'en-US')
+  const options = [
+    {
+      value: true,
+      title: tr ? 'Akıllı' : 'Smart',
+      price: price(standard + fee),
+      text: tr ? 'Telefondan renk, sahne, uyku modu ve zamanlama.' : 'Colour, scenes, sleep mode and schedules from your phone.',
+    },
+    {
+      value: false,
+      title: tr ? 'Standart' : 'Standard',
+      price: price(standard),
+      text: tr ? 'Ampullü; anahtarla açılıp kapanır.' : 'Takes a bulb; on and off with a switch.',
+    },
+  ]
+  const sm = size === 'sm'
   const lg = size === 'lg'
 
-  const knob = (
-    <span
-      aria-hidden="true"
-      className={`relative block flex-shrink-0 overflow-hidden rounded-full transition-colors ${lg ? 'h-8 w-[60px]' : 'h-6 w-11'} ${
-        iotEnabled ? 'bg-bureau-amber' : 'bg-bureau-rule'
-      }`}
-    >
-      <span
-        className={`absolute left-0.5 top-0.5 rounded-full bg-white shadow-sm transition-transform ${lg ? 'h-7 w-7' : 'h-5 w-5'} ${
-          iotEnabled ? (lg ? 'translate-x-7' : 'translate-x-5') : 'translate-x-0'
-        }`}
-      />
-    </span>
-  )
-
-  // Bütün kart tek bir anahtar: büyük tıklama alanı.
   return (
-    <button
-      type="button"
-      onClick={toggleIot}
-      role="switch"
-      aria-checked={iotEnabled}
-      aria-label={title}
-      className={`focus-bureau group flex w-full items-center justify-between gap-4 border text-left transition-colors ${
-        lg
-          ? `p-4 backdrop-blur-[4px] ${iotEnabled ? 'border-bureau-amber bg-bureau-amber/10' : 'border-bureau-rule bg-bureau-white/70 hover:border-bureau-black'}`
-          : 'border-bureau-rule p-3'
+    <div
+      role="radiogroup"
+      aria-label={tr ? 'Lamba türü' : 'Lamp type'}
+      className={`${ready ? '' : 'invisible '}${
+        sm
+          ? 'pointer-events-auto flex h-9 flex-shrink-0 items-stretch rounded-full border border-bureau-rule bg-bureau-white/80 p-0.5 backdrop-blur-[6px]'
+          : 'grid grid-cols-2 gap-2'
       }`}
     >
-      <span className="min-w-0">
-        <span className={`block font-mono uppercase tracking-wide text-bureau-black ${lg ? 'text-[13px] font-semibold' : 'text-[10.5px]'}`}>
-          {title}
-          {lg && (
-            <span className={`ml-2 font-normal ${iotEnabled ? 'text-bureau-amber' : 'text-bureau-subtle'}`}>
-              {iotEnabled ? (tr ? 'Açık' : 'On') : tr ? 'Kapalı' : 'Off'}
-            </span>
-          )}
-        </span>
-        {lg && (
-          <span className="mt-1 block text-[12px] leading-snug text-bureau-muted">
-            {tr
-              ? 'Ev Wi-Fi ağınızda uygulamayla yönetilir: renk, sahneler, uyku modu ve zamanlama.'
-              : 'Controlled from the app on your home Wi-Fi: colour, scenes, sleep mode and schedules.'}
-          </span>
-        )}
-        <span className={`block font-mono text-bureau-muted ${lg ? 'mt-1.5 text-[10.5px]' : 'text-[9.5px]'}`}>{feeLabel}</span>
-      </span>
-      {knob}
-    </button>
+      {options.map((o) => {
+        const on = smart === o.value
+        return (
+          <label
+            key={o.title}
+            className={`relative cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-bureau-amber ${
+              sm
+                ? `flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 font-mono text-[10px] uppercase tracking-wider max-[359px]:px-1.5 max-[359px]:text-[9px] max-[359px]:tracking-normal ${on ? 'bg-bureau-amber text-white' : 'text-bureau-black'}`
+                : `block border ${lg ? 'p-3.5 backdrop-blur-[4px]' : 'p-3'} ${
+                    on ? 'border-bureau-amber bg-bureau-amber/10' : 'border-bureau-rule bg-bureau-white/70 hover:border-bureau-black'
+                  }`
+            }`}
+          >
+            <input type="radio" name={group} checked={on} onChange={() => setIotEnabled(o.value)} className="sr-only" />
+            {sm ? (
+              <>
+                {o.title}
+                {!on && <span className="normal-case tracking-normal">{o.price}</span>}
+              </>
+            ) : (
+              <>
+                <span className={`block font-semibold text-bureau-black ${lg ? 'text-[15px]' : 'text-[13px]'}`}>{o.title}</span>
+                <span className={`mt-0.5 block font-mono tabular-nums ${lg ? 'text-[12px]' : 'text-[11px]'} ${on ? 'text-bureau-amber' : 'text-bureau-muted'}`}>
+                  {o.price}
+                </span>
+                <span className={`mt-1.5 block leading-snug text-bureau-muted ${lg ? 'text-[12px]' : 'text-[11.5px]'}`}>{o.text}</span>
+              </>
+            )}
+          </label>
+        )
+      })}
+    </div>
   )
 }

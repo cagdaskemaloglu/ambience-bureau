@@ -457,7 +457,7 @@ istif ölçüleri (`stackTotalHeight/Width/Depth`, `display*` — ölçü
 anotasyonları için), `cameraFitRequestId` + action'lar (`setCollection`,
 `clearCollection`, `loadPreset`, `toggleSinglePart`, `addBodyPart`,
 `removeBodyLayer`, `moveBodyLayer`, `selectMaterial`, `toggleLight`,
-`toggleIot`, `requestCameraFit`, `reset`, `getTotalPrice(locale)`,
+`setIotEnabled`, `requestCameraFit`, `reset`, `getTotalPrice(locale)`,
 `isComplete()` — `minBodyLayers` sağlanmadan tasarım tamamlanmış sayılmaz).
 
 ### İki yerleşim modu ve sabit parçalar (masa lambası, aplik, sarkıt...)
@@ -550,13 +550,20 @@ olarak farklı, basitleştirilmiş bir formül kullanıyor.
 ```
 toplam = SUM(parça taban fiyatı + malzeme fiyat farkı)
        + hardwareFees.base{TRY|USD}                    // her zaman eklenir
-       + (iotEnabled ? hardwareFees.iot{TRY|USD} : 0)   // IoT açıksa ÜSTÜNE eklenir
+       + (iotEnabled ? hardwareFees.iot{TRY|USD} : 0)   // Akıllı seçiliyse ÜSTÜNE eklenir
 ```
 `hardwareFees`, `setCollection()` çağrısında seçilen koleksiyonun Sanity
 alanlarından gelir — koleksiyona bağlı drop'ta ücret tanımlıysa o
 öncelikli (§4). `DEFAULT_HARDWARE_FEES` (1600 TRY / 40 USD taban,
 1200 TRY / 30 USD IoT) sadece alan boşsa devreye giren bir varsayılan. Kod değişikliği olmadan fiyat güncellemek için
 Sanity Studio'da ilgili koleksiyonun bu 4 alanını düzenlemek yeterli.
+
+**Akıllı / Standart seçimi (`IotToggle`, 2027-01-01):** her koleksiyonda iki
+tür de satılır; akıllı = uygulama, standart = ampul + anahtar (daha ucuz
+seçenek). Açılışta **akıllı** seçilidir (kurucunun kararı; asıl ürün akıllı
+lamba), iki türün toplam fiyatı yan yana görünür. Karttaki fiyat standart
+türün fiyatıdır ("…'den başlayan"). Sepet satırında türü yazar
+(`customDesign.smart`).
 
 ### Işıklandırma — neden karmaşık, ne öğrenildi
 1. Three.js r155+ fiziksel olarak doğru ışıklandırma kullanıyor —

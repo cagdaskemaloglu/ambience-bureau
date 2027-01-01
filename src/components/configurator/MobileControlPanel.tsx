@@ -7,6 +7,7 @@ import { useConfiguratorStore } from '@/lib/store/configurator'
 import { MobileSlotPicker } from './MobileSlotPicker'
 import { MaterialPicker } from './MaterialPicker'
 import { ConfigSummary } from './ConfigSummary'
+import { IotToggle } from './IotToggle'
 import { ModelPanel } from './ModelPanel'
 import { ModularPanel } from './ModularPanel'
 import { getLocalizedValue } from '@/lib/sanity'
@@ -312,6 +313,9 @@ export function MobileControlPanel({
           (masaüstünde de ConfigSummary sekme alanının dışında, ayrı bir
           sabit alanda — bkz. CustomRegistryClient.tsx). */}
       <div className="border-t border-bureau-rule px-3 py-3">
+        <div className="mb-3">
+          <IotToggle />
+        </div>
         <ConfigSummary onRegister={onRegister} />
         {isSaving && (
           <p className="mt-2 text-center font-mono text-[10px] uppercase text-bureau-muted">

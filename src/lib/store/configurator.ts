@@ -284,7 +284,7 @@ interface ConfiguratorStore {
   setLightColor: (color: string) => void
   setLightBrightness: (value: number) => void
   toggleLight: () => void
-  toggleIot: () => void
+  setIotEnabled: (value: boolean) => void
 
   reset: () => void
 
@@ -633,7 +633,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>()((set, get) => ({
   setLightColor: (color) => set({ lightColor: color }),
   setLightBrightness: (value) => set({ lightBrightness: Math.max(0, Math.min(1, value)) }),
   toggleLight: () => set((state) => ({ lightEnabled: !state.lightEnabled })),
-  toggleIot: () => set((state) => ({ iotEnabled: !state.iotEnabled })),
+  setIotEnabled: (value) => set({ iotEnabled: value }),
 
   reset: () =>
     set((state) => {

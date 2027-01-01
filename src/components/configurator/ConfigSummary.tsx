@@ -22,7 +22,6 @@ export function ConfigSummary({
   const isComplete = useConfiguratorStore((s) => s.isComplete)
   const removeBodyLayer = useConfiguratorStore((s) => s.removeBodyLayer)
   const iotEnabled = useConfiguratorStore((s) => s.iotEnabled)
-  const toggleIot = useConfiguratorStore((s) => s.toggleIot)
   const hardwareFees = useConfiguratorStore((s) => s.hardwareFees)
   const modelMode = useConfiguratorStore((s) => s.layoutMode === 'model')
   const modelName = useConfiguratorStore((s) => {
@@ -193,32 +192,10 @@ export function ConfigSummary({
               {locale === 'tr' ? 'Donanım Tahsisi' : 'Hardware Allocation'}
               {iotEnabled && (
                 <span className="ml-1.5 text-[9.5px] text-bureau-amber">
-                  ({locale === 'tr' ? 'IoT dahil' : 'incl. IoT'})
+                  ({locale === 'tr' ? 'akıllı dahil' : 'incl. smart'})
                 </span>
               )}
             </span>
-            {/* Akıllı Cihaz (IoT) toggle'ı — SADECE mobilde görünür (bu
-                bileşenin `compact` olmayan hali sadece MobileControlPanel'de
-                kullanılıyor, masaüstü `compact` modu bunu hiç render etmez). */}
-            {!compact && (
-              <button
-                onClick={toggleIot}
-                className={`relative block h-4 w-7 flex-shrink-0 overflow-hidden border p-0 transition-colors ${
-                  iotEnabled ? 'border-bureau-amber bg-bureau-amber' : 'border-bureau-rule bg-bureau-white'
-                }`}
-                aria-pressed={iotEnabled}
-                aria-label={locale === 'tr' ? 'Akıllı Cihaz (IoT)' : 'Smart Device (IoT)'}
-                title={locale === 'tr' ? 'Akıllı Cihaz (IoT)' : 'Smart Device (IoT)'}
-              >
-                <span
-                  className={`absolute left-0.5 top-0.5 h-2.5 w-2.5 border transition-transform ${
-                    iotEnabled
-                      ? 'translate-x-3 border-white bg-white'
-                      : 'translate-x-0 border-bureau-rule bg-bureau-subtle'
-                  }`}
-                />
-              </button>
-            )}
           </div>
           <span className="font-mono text-[11px] text-bureau-subtle">
             {formatPrice(

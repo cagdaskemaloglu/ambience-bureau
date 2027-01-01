@@ -576,7 +576,8 @@ export function HomeIndex({
       <section
         ref={heroRef}
         aria-labelledby="home-title"
-        style={minH ? { minHeight: minH } : undefined}
+        // Stüdyo açıkken bir ekrandan uzun olmasın: alttaki "Tasarımı Kaydet" alt bilginin altında kalıyordu.
+        style={minH ? { minHeight: minH, maxHeight: studio ? minH : undefined } : undefined}
         className="home-hero relative isolate flex flex-col overflow-hidden"
       >
         <Suspense fallback={null}>

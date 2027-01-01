@@ -296,6 +296,7 @@ export function CustomRegistryClient({
         cartParts.push({ ...row, priceTRY: part.basePriceTRY, priceUSD: part.basePriceUSD })
       }
 
+      const smart = useConfiguratorStore.getState().iotEnabled
       const guestSessionId = getOrCreateGuestSessionId()
       const totalPrice = getTotalPrice(locale as 'tr' | 'en')
       const totalPriceTRY = getTotalPrice('tr')
@@ -307,7 +308,7 @@ export function CustomRegistryClient({
         body: JSON.stringify({
           collectionKey,
           // iotEnabled: akıllı (ESP32) değilse atölyede yazılım istasyonu atlanır.
-          designData: { currency: designCurrency, parts, lightColor, lightBrightness, iotEnabled: useConfiguratorStore.getState().iotEnabled },
+          designData: { currency: designCurrency, parts, lightColor, lightBrightness, iotEnabled: smart },
           totalPrice,
           guestSessionId,
           snapshotUrl,
@@ -329,7 +330,7 @@ export function CustomRegistryClient({
         priceTRY: totalPriceTRY,
         priceUSD: totalPriceUSD,
         quantity: 1,
-        customDesign: { collectionKey, parts: cartParts },
+        customDesign: { collectionKey, parts: cartParts, smart },
       })
 
       setSaveSuccess(design.design_ref)
@@ -501,7 +502,8 @@ export function CustomRegistryClient({
           {swapStage !== 'idle' && (
             <StudioLoadBar stage={swapStage} tr={locale === 'tr'} className="absolute left-1/2 top-6 z-30 w-[min(360px,28%)] -translate-x-1/2" />
           )}
-          <div className="pointer-events-none relative z-10 grid h-full grid-cols-[minmax(280px,370px)_minmax(0,1fr)_minmax(300px,380px)] gap-8 px-9 pb-[72px] pt-8">
+          {/* Alt boşluk = üstüne binen alt bilgi; 1280'in altında iki satıra iner. */}
+          <div className="pointer-events-none relative z-10 grid h-full grid-cols-[minmax(280px,370px)_minmax(0,1fr)_minmax(300px,380px)] gap-8 px-9 pb-[72px] max-xl:pb-[120px] pt-8">
             <div className="pointer-events-auto relative flex min-h-0 min-w-0 flex-col justify-center">
               {/* Geri + yol: sol üstte, pusulanın sağında. */}
               <div className="absolute left-[64px] top-0">
@@ -742,7 +744,8 @@ function StudioCollectionInfo({
         <span className="text-bureau-amber">.</span>
       </h1>
       {desc && <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-bureau-muted">{desc}</p>}
-      <dl className="mt-5 border-t border-bureau-rule">
+      {/* Kısa ekranda künye ve ipucu gizlenir; tür seçimi "Geri"nin üstüne binmesin. */}
+      <dl className="mt-5 border-t border-bureau-rule [@media(max-height:760px)]:hidden">
         {facts.map(([k, v]) => (
           <div key={k} className="flex items-baseline justify-between gap-4 border-b border-bureau-rule py-2 font-mono text-[10.5px] uppercase tracking-wider">
             <dt className="text-bureau-muted">{k}</dt>
@@ -750,7 +753,7 @@ function StudioCollectionInfo({
           </div>
         ))}
       </dl>
-      <p className="mt-3 max-w-[46ch] text-[12px] leading-relaxed text-bureau-subtle">
+      <p className="mt-3 max-w-[46ch] text-[12px] leading-relaxed text-bureau-subtle [@media(max-height:860px)]:hidden">
         {tr
           ? 'Sahneyi sürükleyerek çevirin, tekerlekle yaklaşın. Seçimler sağdaki tahsis formunda.'
           : 'Drag to orbit, scroll to zoom. Choices live in the allocation form on the right.'}
@@ -779,8 +782,6 @@ function StudioMobileHead({
   const models = useConfiguratorStore((s) => s.models)
   const modelId = useConfiguratorStore((s) => s.modelId)
   const modular = useConfiguratorStore((s) => !!s.modular)
-  const iot = useConfiguratorStore((s) => s.iotEnabled)
-  const toggleIot = useConfiguratorStore((s) => s.toggleIot)
   const fit = useConfiguratorStore((s) => s.requestCameraFit)
   const w = useConfiguratorStore((s) => s.displayWidth)
   const d = useConfiguratorStore((s) => s.displayDepth)
@@ -830,18 +831,7 @@ function StudioMobileHead({
             <OneColourBar compact />
           </div>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={iot}
-          onClick={toggleIot}
-          className="focus-bureau pointer-events-auto flex h-9 flex-shrink-0 items-center gap-2 rounded-full border border-bureau-rule bg-bureau-white/80 pl-3 pr-1.5 font-mono text-[10px] uppercase tracking-wider text-bureau-black backdrop-blur-[6px]"
-        >
-          {tr ? 'Akıllı' : 'Smart'}
-          <span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition-colors ${iot ? 'bg-bureau-amber' : 'bg-bureau-rule'}`}>
-            <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${iot ? 'translate-x-4' : ''}`} />
-          </span>
-        </button>
+        <IotToggle size="sm" />
       </div>
     </div>
   )
