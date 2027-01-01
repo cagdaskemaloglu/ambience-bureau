@@ -9,6 +9,7 @@ import { BackToHeader } from '@/components/layout/BackToHeader'
 import { ConditionalFooter } from '@/components/layout/ConditionalFooter'
 import { getAllLampCollections } from '@/lib/queries'
 import { CartDrawer } from '@/components/cart/CartDrawer'
+import { VisitCounter } from '@/components/layout/VisitCounter'
 
 type Props = {
   children: React.ReactNode
@@ -49,6 +50,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <NextIntlClientProvider messages={messages}>
       <HtmlLang locale={locale} />
+      <VisitCounter />
       <div className="app-frame flex min-h-0 flex-1 flex-col overflow-hidden">
         {/* Atlama linki — klavyede İLK odak durağı (erişilebilirlik). */}
         <a

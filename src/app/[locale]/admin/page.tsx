@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { formatPrice } from '@/lib/sanity'
 import { PRODUCTION_STEPS, STAGE_LABELS, autoStage, isProductionStep, nextStage, stageFromOrder, stageStart } from '@/lib/orderStages'
+import { StatsTab } from '@/components/admin/StatsTab'
+import { NO_COUNT_KEY } from '@/lib/siteCount'
 
 const STATUS_LABELS: Record<string, { tr: string; en: string; color: string }> = {
   pending:    { tr: 'Ödeme Bekleniyor', en: 'Awaiting Payment', color: 'text-yellow-600' },
@@ -30,7 +32,7 @@ export default function AdminPage() {
   const [secret, setSecret] = useState('')
   const [authed, setAuthed] = useState(false)
   const [authError, setAuthError] = useState(false)
-  const [tab, setTab] = useState<'orders' | 'service' | 'credits'>('orders')
+  const [tab, setTab] = useState<'orders' | 'stats' | 'service' | 'credits'>('orders')
 
   // Orders
   const [orders, setOrders] = useState<any[]>([])
@@ -96,6 +98,8 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!authed) return
+    // Ekibin gezmesi ziyaret sayılmasın; çıkış yapınca da geçerli kalır.
+    localStorage.setItem(NO_COUNT_KEY, '1')
     if (tab === 'orders') loadOrders()
     if (tab === 'service') loadServiceRequests()
   }, [authed, tab, statusFilter])
@@ -197,16 +201,17 @@ export default function AdminPage() {
       </div>
 
       {/* Tabs */}
-      <div className="mb-6 flex border-b border-bureau-black">
+      <div className="mb-6 flex overflow-x-auto border-b border-bureau-black">
         {([
           { key: 'orders', label: tr ? 'Siparişler' : 'Orders' },
+          { key: 'stats', label: tr ? 'Ölçüm' : 'Statistics' },
           { key: 'service', label: tr ? 'Servis Talepleri' : 'Service Requests' },
           { key: 'credits', label: tr ? 'Kredi Tanımla' : 'Grant Credits' },
         ] as const).map(t => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`px-5 py-2.5 font-mono text-[10px] uppercase tracking-wider transition-colors ${
+            className={`flex-shrink-0 px-5 py-2.5 font-mono text-[10px] uppercase tracking-wider transition-colors ${
               tab === t.key ? 'border-b-2 border-bureau-black text-bureau-black' : 'text-bureau-muted hover:text-bureau-black'
             }`}
           >
@@ -214,6 +219,8 @@ export default function AdminPage() {
           </button>
         ))}
       </div>
+
+      {tab === 'stats' && <StatsTab secret={secret} locale={locale} />}
 
       {/* ORDERS TAB */}
       {tab === 'orders' && (
@@ -228,7 +235,7 @@ export default function AdminPage() {
                   key={s}
                   onClick={() => setStatusFilter(s)}
                   className={`border px-3 py-1 font-mono text-[9.5px] uppercase tracking-wide transition-colors ${
-                    statusFilter === s ? 'border-bureau-black bg-bureau-black text-white' : 'border-bureau-rule text-bureau-muted hover:border-bureau-black'
+                    statusFilter === s ? 'border-bureau-black bg-bureau-black text-bureau-white' : 'border-bureau-rule text-bureau-muted hover:border-bureau-black'
                   }`}
                 >
                   {s === 'all' ? (tr ? 'Tümü' : 'All') : (STATUS_LABELS[s]?.[locale] ?? s)}
@@ -476,7 +483,7 @@ function OrderRow({ order, locale, onUpdateStatus }: {
                 onClick={() => onUpdateStatus(order.id, s, tracking || undefined)}
                 className={`border px-3 py-1 font-mono text-[9.5px] uppercase tracking-wide transition-colors ${
                   order.status === s
-                    ? 'border-bureau-black bg-bureau-black text-white'
+                    ? 'border-bureau-black bg-bureau-black text-bureau-white'
                     : 'border-bureau-rule text-bureau-muted hover:border-bureau-black hover:text-bureau-black'
                 }`}
               >
@@ -498,7 +505,7 @@ function OrderRow({ order, locale, onUpdateStatus }: {
               <div className="flex flex-wrap items-center gap-2 pt-2 font-mono text-[9.5px] uppercase tracking-wide">
                 <button
                   onClick={() => onUpdateStatus(order.id, order.status, undefined, undefined, !auto)}
-                  className={`border px-3 py-1 transition-colors ${auto ? 'border-bureau-black bg-bureau-black text-white' : 'border-bureau-rule text-bureau-muted hover:border-bureau-black'}`}
+                  className={`border px-3 py-1 transition-colors ${auto ? 'border-bureau-black bg-bureau-black text-bureau-white' : 'border-bureau-rule text-bureau-muted hover:border-bureau-black'}`}
                 >
                   {tr ? `Otomatik ilerleme: ${auto ? 'açık' : 'kapalı'}` : `Auto-advance: ${auto ? 'on' : 'off'}`}
                 </button>
@@ -610,7 +617,7 @@ function ServiceRow({ req, locale, onUpdate }: {
                 onClick={() => onUpdate(req.id, s, notes || undefined)}
                 className={`border px-3 py-1 font-mono text-[9.5px] uppercase transition-colors ${
                   req.status === s
-                    ? 'border-bureau-black bg-bureau-black text-white'
+                    ? 'border-bureau-black bg-bureau-black text-bureau-white'
                     : 'border-bureau-rule text-bureau-muted hover:border-bureau-black'
                 }`}
               >

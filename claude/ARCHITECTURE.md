@@ -171,6 +171,14 @@ UNIQUE (order_item_id, doc_type)
 ```
 Storage bucket: `documents` (public).
 
+### `site_stats` (`supabase/migrations/20270101_site_stats.sql`)
+```
+day (Türkiye günü), metric, key, n     PRIMARY KEY (day, metric, key)
+```
+Çerezsiz ziyaret sayacının GÜNLÜK TOPLAMLARI; kişi/IP/oturum satırı yoktur.
+`metric`: `ziyaret`, `kaynak`, `cihaz`, `ulke`, `dil`, `adim`, `urun`. Yalnızca
+service role erişir; artırma `count_site(p_rows jsonb)` fonksiyonuyla (bkz. §9a).
+
 ### Trigger'lar / otomatik üretilen alanlar
 - `orders.order_number` <- `generate_order_number()` (`TAB-YYYY-XXXXX`)
 - `custom_designs.design_ref` <- `generate_design_ref()` (`FORM-104B-XXXXXX`)
@@ -652,6 +660,25 @@ siparişlerde, Sanity'den), sipariş+hesap telefonu, tam adres (adres2+posta
 kodu dahil), ve "processing/shipped/delivered" durumundaki siparişlerde
 Ürün Kimlik Sayfası linkini gösteriyor.
 
+## 9a. Ziyaret ölçümü (çerezsiz sayaç, 1 Ocak 2027)
+
+Akış: `lib/siteCount.ts` (tarayıcı) → `POST /api/sayac` → `count_site()` →
+admin "Ölçüm" sekmesi (`components/admin/StatsTab.tsx`, `GET /api/admin/stats`).
+- **Kural: ziyaretçinin tarayıcısına hiçbir şey yazılmaz, kimlik üretilmez,
+  veritabanına yalnızca günlük toplam gider.** Gizlilik metnindeki "Web Sitemizde
+  Ziyaret Sayımı" bölümü buna dayanır; kişi bazlı bir şey eklenecekse önce metin
+  ve çerez onayı gerekir (Meta Pixel bu yüzden ayrı dalda bekliyor).
+- **Ziyaret** = dışarıdan giriş (`components/layout/VisitCounter.tsx`). Yenileme,
+  geri tuşu, site içi geçiş ve `/auth|account|checkout|admin|preview` girişleri
+  (e-posta bağlantısı, Google, PayTR dönüşü) sayılmaz.
+- **Adımlar** (açık sayfa boyunca birer kez): `urun`, `tasarim` (konfigüratöre ilk
+  dokunuş), `sepet` (`cart.ts addItem` — bütün düğmeler buradan geçer),
+  `odeme_formu`. "Kart ekranına geçti" ve "Ödedi" `orders` tablosundan gelir;
+  `admin_note` alanı "TEST ÖDEMESİ" ile başlayanlar dışarıda.
+- Kaynak, adım ve ürün adları KAPALI listeyle denetlenir; gelen metin ham olarak
+  yazılmaz. Botlar ve önizleme dağıtımları sayılmaz. Yanıt her zaman 204.
+- Panele giriş yapılan tarayıcıya `tab-sayma` yazılır: ekibin gezmesi sayılmaz.
+
 ---
 
 ## 10. SEO altyapısı
@@ -676,7 +703,8 @@ ile render ediliyor:
 - `/[locale]/privacy-policy`, `/[locale]/terms-of-use` — App Store/Play
   Store başvurusu için eklendi. Metin, mobil uygulamadaki
   (`ESPTest/screens/LegalScreen.tsx`) metinle ortak: uygulamayı VE siteyi
-  birlikte kapsıyor. Birinde değişiklik yaparsanız diğerini de güncelleyin.
+  birlikte kapsıyor. Birinde değişiklik yaparsanız diğerini de güncelleyin
+  (tek istisna: yalnızca siteyi anlatan "Ziyaret Sayımı" bölümü uygulamada yok).
   App Store Connect / Play Console'a her zaman `/en/...` URL'i verilmeli.
 - `/[locale]/distance-sales-agreement` (Mesafeli Satış Sözleşmesi) ve
   `/[locale]/shipping-returns` (Kargo & İade) — e-ticaret yasal

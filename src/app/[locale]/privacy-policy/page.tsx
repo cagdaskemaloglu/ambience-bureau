@@ -65,6 +65,13 @@ const SECTIONS_EN: LegalSection[] = [
     ],
   },
   {
+    heading: 'Visit Counting on Our Website',
+    paragraphs: [
+      'This section applies to ambiencebureau.com only; the App does no counting. To see how the site is used, we keep daily totals: number of visits, the type of source you came from (such as Google or Instagram), country, language, device type, products viewed, and steps such as adding to the cart.',
+      'This counting uses no cookies, stores nothing in your browser for this purpose, and does not identify you. Your IP address is not recorded in these totals, and they are not shared with advertising companies.',
+    ],
+  },
+  {
     heading: 'Sharing Data with Third Parties',
     paragraphs: [
       'The App does not share, sell, or use any user data for advertising purposes with any third party. There are no ads in the App.',
@@ -153,6 +160,13 @@ const SECTIONS_TR: LegalSection[] = [
     ],
   },
   {
+    heading: 'Web Sitemizde Ziyaret Sayımı',
+    paragraphs: [
+      'Bu bölüm yalnızca ambiencebureau.com içindir; uygulamada sayım yapılmaz. Sitenin nasıl kullanıldığını görmek için günlük toplamlar tutarız: ziyaret sayısı, geldiğiniz yerin türü (Google, Instagram gibi), ülke, dil, cihaz türü, bakılan ürünler ve sepete ekleme gibi adımlar.',
+      'Bu sayım çerez kullanmaz, bu amaçla tarayıcınıza bir şey kaydetmez ve sizi tanımlamaz. IP adresiniz bu toplamlara yazılmaz; toplamlar reklam şirketleriyle paylaşılmaz.',
+    ],
+  },
+  {
     heading: 'Üçüncü Taraflarla Veri Paylaşımı',
     paragraphs: [
       'Uygulama, hiçbir kullanıcı verisini üçüncü taraflarla paylaşmaz, satmaz veya reklam amacıyla kullanmaz. Uygulama içinde reklam bulunmaz.',
@@ -205,7 +219,7 @@ export default async function PrivacyPolicyPage({ params }: PageProps) {
       documentRef="DOCUMENT REF: TAB-2026-LGL-01 // CLASSIFICATION: PRIVACY"
       sectionLabel="SECTION 05"
       title={tr ? 'Gizlilik Politikası' : 'Privacy Policy'}
-      lastUpdated={tr ? 'Son güncelleme: Aralık 2026' : 'Last updated: December 2026'}
+      lastUpdated={tr ? 'Son güncelleme: Ocak 2027' : 'Last updated: January 2027'}
       intro={
         tr
           ? 'Ambience Bureau ("Uygulama"), ESP32 tabanlı akıllı LED cihazlarınızı yerel Wi-Fi ağınız üzerinden kontrol etmenizi sağlayan bir mobil uygulamadır. Bu belge, Uygulamanın hangi verileri nasıl işlediğini açıklar.'

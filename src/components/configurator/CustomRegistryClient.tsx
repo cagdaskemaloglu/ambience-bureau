@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { useConfiguratorStore } from '@/lib/store/configurator'
+import { countStep } from '@/lib/siteCount'
 import { useCartStore } from '@/lib/store/cart'
 import { getOrCreateGuestSessionId } from '@/lib/supabase/auth'
 import { getConfiguratorData } from '@/lib/queries'
@@ -479,7 +480,10 @@ export function CustomRegistryClient({
   const activeCollection = collections.find((c) => c.key?.current === collectionKey) ?? null
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row"
+      onPointerDownCapture={() => countStep('tasarim')}
+    >
       <CustomRegistryTutorial locale={locale as 'tr' | 'en'} active={showTutorial} />
 
       {/* ── DESKTOP, ANASAYFAYA GÖMÜLÜ: ilk ekranın yerleşimi birebir korunur.

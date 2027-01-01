@@ -7,6 +7,7 @@ import { formatPrice } from '@/lib/sanity'
 import { useCartStore } from '@/lib/store/cart'
 import { getCurrentUser } from '@/lib/supabase/auth'
 import { TR_PROVINCES } from '@/lib/delivery'
+import { countStep } from '@/lib/siteCount'
 import { PayTRPaymentForm } from './PayTRPaymentForm'
 
 type CheckoutMode = 'guest' | 'member' | 'checking'
@@ -50,6 +51,11 @@ export function CheckoutForm() {
       }
     })
   }, [])
+
+  const hasItems = items.length > 0
+  useEffect(() => {
+    if (hasItems) countStep('odeme_formu')
+  }, [hasItems])
 
   const currency = locale === 'tr' ? 'TRY' : 'USD'
   const intlLocale = locale === 'tr' ? 'tr-TR' : 'en-US'

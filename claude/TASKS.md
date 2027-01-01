@@ -41,9 +41,11 @@
       önerildi (sınıf harfi + sıra). Onaylanırsa Studio'da otomatik
       öneri (RegistryNoHint benzeri) eklenebilir.
 
+- [ ] **Reklam pikseli (Meta):** kod `30e2a5d` commit'inde hazır, yayında değil. Reklam verme
+      kararı çıkarsa çerez onayıyla birlikte ele alınacak; çerezsiz sayaç ondan bağımsız çalışıyor.
+
 ## 🟠 Teknik Borç / Sağlamlaştırma
 
-- [ ] Admin paneli: seçili filtre ve seçili durum düğmesinde yazı beyaz üstüne beyaz, okunmuyor (karanlık temadan kalma).
 - [ ] Sepetin tamamı krediyle karşılanırsa PayTR 0 tutarı kabul etmez; böyle bir sipariş açılamıyor.
 - [ ] **Mobil uygulama:** "Blender konumu" (`layoutMode: assembled`) ve
       "Montajlı model" (`layoutMode: model`, `lampModel`) koleksiyonlarını
