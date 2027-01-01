@@ -79,8 +79,8 @@ const GROUPS: ShowcaseGroup[] = [
         imageEn: '/app-showcase/en/scene-control-2.png',
         titleTr: 'Renk (Color)',
         titleEn: 'Color',
-        descTr: 'Renk seçeneğiyle ışığın tonunu ve sıcaklığını dilediğiniz gibi ayarlayabilirsiniz.',
-        descEn: 'The Color option lets you adjust the light\'s hue and warmth exactly how you like.',
+        descTr: 'Renk seçeneğiyle ışığın tonunu ve doygunluğunu dilediğiniz gibi ayarlayabilirsiniz.',
+        descEn: 'The Color option lets you adjust the light\'s hue and saturation exactly how you like.',
       },
       {
         imageTr: '/app-showcase/tr/scene-control-3.png',

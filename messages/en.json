@@ -69,32 +69,6 @@
     "checkout": "Proceed to Payment Protocol",
     "continueShopping": "Return to Registry"
   },
-  "footer": {
-    "protocols": {
-      "01": {
-        "code": "PROTOCOL 01",
-        "title": "App Governance",
-        "desc": "Every registered object reports to a single control interface."
-      },
-      "02": {
-        "code": "PROTOCOL 02",
-        "title": "Voice Override",
-        "desc": "Compatible with major voice-command frameworks."
-      },
-      "03": {
-        "code": "PROTOCOL 03",
-        "title": "Scheduled Operation",
-        "desc": "Automated photon schedules, set once, enforced indefinitely."
-      },
-      "04": {
-        "code": "PROTOCOL 04",
-        "title": "Bulletin Subscription",
-        "desc": "Receive registry updates and new object certifications.",
-        "placeholder": "Your email address",
-        "button": "Subscribe"
-      }
-    }
-  },
   "checkout": {
     "title": "Payment Protocol",
     "formRef": "FORM 220-D: SHIPPING RECORD",

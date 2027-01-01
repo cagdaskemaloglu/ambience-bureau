@@ -69,32 +69,6 @@
     "checkout": "Ödeme Prosedürüne Geç",
     "continueShopping": "Kayda Dön"
   },
-  "footer": {
-    "protocols": {
-      "01": {
-        "code": "PROTOKOL 01",
-        "title": "Uygulama Yönetimi",
-        "desc": "Kayıtlı her nesne tek bir kontrol arayüzüne rapor eder."
-      },
-      "02": {
-        "code": "PROTOKOL 02",
-        "title": "Sesli Komut",
-        "desc": "Büyük sesli komut sistemleriyle uyumlu."
-      },
-      "03": {
-        "code": "PROTOKOL 03",
-        "title": "Zamanlanmış Operasyon",
-        "desc": "Otomatik foton programları, bir kez ayarla, süresiz uygula."
-      },
-      "04": {
-        "code": "PROTOKOL 04",
-        "title": "Bülten Aboneliği",
-        "desc": "Kayıt güncellemelerini ve yeni nesne sertifikasyonlarını alın.",
-        "placeholder": "E-posta adresiniz",
-        "button": "Abone Ol"
-      }
-    }
-  },
   "checkout": {
     "title": "Ödeme Prosedürü",
     "formRef": "FORM 220-D: TESLİMAT KAYDI",

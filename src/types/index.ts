@@ -46,7 +46,7 @@ export type ProductSaleMode = 'limited' | 'standing'
 
 export type PhotonOutput = '2700K' | '2700K-6500K' | '6500K'
 
-export type ControlCompatibility = 'app' | 'voice' | 'manual' | 'schedule'
+export type ControlCompatibility = 'app' | 'manual' | 'schedule'
 
 export interface ProductSpec {
   key: string

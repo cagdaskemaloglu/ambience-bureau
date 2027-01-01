@@ -332,7 +332,6 @@ export const productSchema = defineType({
       options: {
         list: [
           { title: 'App Protocol', value: 'app' },
-          { title: 'Voice Module (Google/Alexa/Siri)', value: 'voice' },
           { title: 'Manual Override', value: 'manual' },
           { title: 'Schedule Automation', value: 'schedule' },
         ],

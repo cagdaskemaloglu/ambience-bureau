@@ -57,6 +57,12 @@
       belirliyor (`src/lib/serverPricing.ts`, 2026-12-31).
 - [x] **Güvenlik:** Supabase'de dışarıdan yazma kapatıldı (2026-12-31,
       `supabase/migrations/20261231_guard_writes.sql`).
+- [x] Üründe olmayan vaatler kaldırıldı (2027-01-01): sesli komut, QR ile
+      eşleştirme, uzaktan kontrol; sertifika ve ürün kartı da düzeltildi.
+      Lamba yalnızca aynı Wi-Fi ağında, uygulamadan yönetilir.
+- [ ] Standart (akıllı olmayan) lambanın belgeleri akıllı lambanınkiyle aynı:
+      uygulama hakları, ESP32 kurulumu ve işlemci garantisi yazıyor. Standart
+      lambanın donanımı netleşince ayrı metin hazırlayın.
 - [x] Sipariş kendiliğinden "Kargoda" olmuyor; paketlemede bekliyor
       (2026-12-31, bkz. `CURRENT_STATUS.md` #3a).
 

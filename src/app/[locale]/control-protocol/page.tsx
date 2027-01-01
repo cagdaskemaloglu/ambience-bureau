@@ -10,7 +10,7 @@ const content = {
   tr: {
     title: 'Kontrol Protokolü',
     description:
-      'Kayıtlı her nesne, tek bir kontrol arayüzüne rapor eder. Aşağıdaki adımları izleyerek nesnenizi sisteme bağlayın.',
+      'Akıllı nesneler tek bir kontrol arayüzüne rapor eder. Aşağıdaki adımları izleyerek nesnenizi sisteme bağlayın.',
     download: 'Uygulamayı İndirin',
     steps: [
       {
@@ -19,11 +19,11 @@ const content = {
       },
       {
         title: 'Cihazı Eşleştirin',
-        desc: 'Nesnenizin üzerindeki QR kodu tarayın veya manuel olarak ağa bağlayın.',
+        desc: 'Telefonunuzu lambanın açtığı geçici "ESP32-Setup" ağına bağlayın, uygulamada ev Wi-Fi ağınızı seçip şifresini girin. Kontrol için telefonunuz ve lamba aynı ağda olmalıdır.',
       },
       {
         title: 'Protokolleri Yapılandırın',
-        desc: 'Işık programları, sesli komut entegrasyonu ve zamanlama ayarlarını yapın.',
+        desc: 'Işık sahnelerini, uyku modunu, günlük zamanlamayı ve lamba gruplarını ayarlayın.',
       },
     ],
   },
@@ -31,7 +31,7 @@ const content = {
   en: {
     title: 'Control Protocol',
     description:
-      'Every registered object reports to a single control interface. Follow the steps below to connect your object to the system.',
+      'Smart objects report to a single control interface. Follow the steps below to connect your object to the system.',
     download: 'Download the App',
     steps: [
       {
@@ -40,11 +40,11 @@ const content = {
       },
       {
         title: 'Pair Your Device',
-        desc: 'Scan the QR code on your object or connect manually to the network.',
+        desc: 'Connect your phone to the temporary "ESP32-Setup" network your lamp creates, then pick your home Wi-Fi in the app and enter its password. Your phone and the lamp must be on the same network for control.',
       },
       {
         title: 'Configure Protocols',
-        desc: 'Set up light programs, voice command integration, and scheduling.',
+        desc: 'Set up light scenes, sleep mode, daily schedules and lamp groups.',
       },
     ],
   },

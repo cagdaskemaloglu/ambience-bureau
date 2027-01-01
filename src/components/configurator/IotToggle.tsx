@@ -70,8 +70,8 @@ export function IotToggle({ size = 'md' }: { size?: 'md' | 'lg' }) {
         {lg && (
           <span className="mt-1 block text-[12px] leading-snug text-bureau-muted">
             {tr
-              ? 'Lamba uygulamaya bağlanır: sahneler, zamanlama ve uzaktan kontrol.'
-              : 'The lamp joins the app: scenes, schedules and remote control.'}
+              ? 'Ev Wi-Fi ağınızda uygulamayla yönetilir: renk, sahneler, uyku modu ve zamanlama.'
+              : 'Controlled from the app on your home Wi-Fi: colour, scenes, sleep mode and schedules.'}
           </span>
         )}
         <span className={`block font-mono text-bureau-muted ${lg ? 'mt-1.5 text-[10.5px]' : 'text-[9.5px]'}`}>{feeLabel}</span>

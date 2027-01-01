@@ -29,7 +29,6 @@ const PHOTON_OPTIONS = [
 
 const COMPATIBILITY_OPTIONS = [
   { value: 'app', key: 'app', label: 'App Protocol' },
-  { value: 'voice', key: 'voice', label: 'Voice Module' },
   { value: 'manual', key: 'manual', label: 'Manual Override' },
   { value: 'schedule', key: 'schedule', label: 'Schedule Automation' },
 ] as const

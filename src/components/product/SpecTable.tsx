@@ -5,7 +5,6 @@ import type { ProductSpec, ControlCompatibility } from '@/types'
 
 const COMPATIBILITY_LABEL: Record<ControlCompatibility, string> = {
   app: 'App Protocol',
-  voice: 'Voice Module (Google / Alexa / Siri)',
   manual: 'Manual Override',
   schedule: 'Schedule Automation',
 }
