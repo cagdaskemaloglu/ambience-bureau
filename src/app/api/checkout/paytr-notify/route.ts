@@ -1,5 +1,5 @@
-import { verifyNotificationHash, fromPaytrOid, type PayTRNotification } from '@/lib/paytr/client'
-import { claimPaidOrder, updateOrderStatus, resolveOrderRecipientEmail } from '@/lib/supabase/queries'
+import { verifyNotificationHash, fromPaytrOid, paymentProblem, type PayTRNotification } from '@/lib/paytr/client'
+import { cancelTestOrder, claimPaidOrder, updateOrderStatus, resolveOrderRecipientEmail } from '@/lib/supabase/queries'
 import { createSupabaseAdminClient } from '@/lib/supabase/server'
 import { sendOrderConfirmationEmail, sendAdminOrderNotification } from '@/lib/email/sendOrderConfirmation'
 import { createOwnedProductFromCustomDesign, decrementStandingStock, markNumberedProductsSold } from '@/lib/sanity-fulfillment'
@@ -15,6 +15,96 @@ async function resolveOwner(order: any): Promise<{ displayName: string; city?: s
     .eq('id', order.user_id)
     .maybeSingle()
   return { displayName: censorName(profile?.full_name ?? 'Üye'), city, userId: order.user_id }
+}
+
+/** Siparişte kullanılan krediyi düşer. Sorun varsa yöneticiye yazılacak cümleyi döner; hata fırlatmaz. */
+async function spendCredits(order: any, orderNumber: string, amount: number): Promise<string | null> {
+  const unit = order.currency === 'USD' ? 'USD' : 'TRY'
+  try {
+    const admin = createSupabaseAdminClient() as any
+    const column = unit === 'USD' ? 'bureau_credits_usd' : 'bureau_credits_try'
+    const { data: profile } = await admin.from('profiles').select(column).eq('id', order.user_id).maybeSingle()
+    const { error } = await admin.rpc('grant_bureau_credits', {
+      p_user_id: order.user_id,
+      p_amount: -amount,
+      p_description: `Sipariş #${orderNumber} — Büro Kredisi Kullanımı`,
+      p_currency: unit,
+    })
+    if (error) throw new Error(error.message)
+    const balance = Number(profile?.[column] ?? 0)
+    return balance + 0.005 < amount ? `KREDİ YETERSİZDİ (${amount} ${unit} kullanıldı, bakiye ${balance})` : null
+  } catch (creditError) {
+    console.error('[PayTR notify] Kredi düşülemedi:', creditError)
+    return `KREDİ DÜŞÜLEMEDİ (${amount} ${unit}), elle düşün`
+  }
+}
+
+/** Müşteri ve yönetici e-postalarının ortak içeriği. Adres bulunamazsa null. */
+async function orderEmailParams(order: any) {
+  const recipientEmail = await resolveOrderRecipientEmail(order)
+  if (!recipientEmail) {
+    console.error('[PayTR notify] Sipariş için e-posta adresi çözümlenemedi:', order.order_number)
+    return null
+  }
+  const currency = (order.currency ?? 'TRY') as 'TRY' | 'USD'
+  const admin = createSupabaseAdminClient()
+
+  const orderItems = await Promise.all(
+    (order.order_items ?? []).map(async (item: any) => {
+      let snapshotUrl: string | undefined
+      let parts: Array<{ slotType: string; partId: string; materialId: string; color: string }> = []
+
+      if (item.custom_design_id) {
+        const { data: design } = await (admin as any)
+          .from('custom_designs')
+          .select('snapshot_url, design_data')
+          .eq('id', item.custom_design_id)
+          .single()
+
+        if (design) {
+          snapshotUrl = design.snapshot_url ?? undefined
+          parts = (design.design_data?.parts ?? []).map((p: any) => ({
+            slotType: String(p.slotType ?? '').toUpperCase(),
+            partId: String(p.partId ?? ''),
+            materialId: String(p.materialId ?? ''),
+            color: String(p.color ?? p.materialId ?? ''),
+          }))
+        }
+      }
+
+      return {
+        name: item.product_name,
+        quantity: item.quantity,
+        unitPriceMinor: item.unit_price,
+        snapshotUrl,
+        parts,
+      }
+    })
+  )
+
+  // E-posta dili, ödeme para birimine göre belirlenir: USD -> EN,
+  // TRY -> TR. Admin panelinden gönderilen durum e-postalarıyla
+  // (processing/shipped) aynı kuralı takip eder.
+  const emailLocale: 'tr' | 'en' = order.currency === 'USD' ? 'en' : 'tr'
+
+  return {
+    locale: emailLocale,
+    to: recipientEmail,
+    orderNumber: order.order_number,
+    customerName: order.shipping_name ?? '',
+    currency,
+    items: orderItems,
+    subtotalMinor: order.subtotal,
+    totalMinor: order.total_amount,
+    shippingAddress: {
+      name: order.shipping_name ?? '',
+      address1: order.shipping_address1 ?? '',
+      address2: order.shipping_address2 ?? undefined,
+      city: order.shipping_city ?? '',
+      postal: order.shipping_postal ?? '',
+      country: order.shipping_country ?? 'TR',
+    },
+  }
 }
 
 /**
@@ -97,7 +187,27 @@ export async function POST(request: Request) {
     // birden fazla kez POST edebilir (yanıt gecikirse/zaman aşımına
     // uğrarsa). Sipariş 'pending' değilse zaten işlenmiştir — e-posta,
     // "owned" ürün, stok ve kredi işlemleri İKİNCİ kez çalışmasın.
-    if (order.status !== 'pending') {
+    // İstisna: ödenmeden iptal edilmiş siparişe başarılı ödeme geldiyse para
+    // çekilmiştir; sipariş açılır ve yönetici uyarılır.
+    const paidAfterCancel = order.status === 'cancelled' && !order.paid_at && notification.status === 'success'
+    if (order.status !== 'pending' && !paidAfterCancel) {
+      return new Response('OK')
+    }
+
+    // Test ödemesi (PAYTR_TEST_MODE=1 ya da PayTR mağazası test modunda): kart
+    // çekilmez. Gerçek sipariş sayılmaz: lamba satışta kalır, stok ve kredi
+    // değişmez, müşteriye onay gitmez; yalnızca yönetici haber alır.
+    if (notification.status === 'success' && notification.test_mode === '1') {
+      const note = 'TEST ÖDEMESİ: para çekilmedi, sipariş iptal edildi'
+      if (await cancelTestOrder(order.id, note)) {
+        console.warn(`[PayTR notify] ${orderNumber}: ${note}`)
+        try {
+          const emailParams = await orderEmailParams(order)
+          if (emailParams) await sendAdminOrderNotification(emailParams, [note])
+        } catch (emailError) {
+          console.error('[PayTR notify] E-posta gönderim hatası:', emailError)
+        }
+      }
       return new Response('OK')
     }
 
@@ -124,6 +234,20 @@ export async function POST(request: Request) {
       // Hata ödeme akışını kesmez ama yönetici e-postasının konusuna yazılır.
       const owner = await resolveOwner(order)
       const warnings: string[] = []
+      // Eksik ödeme: para alındığı için sipariş kaybolmaz, ama kredi kazandırmaz
+      // ve üretime kendiliğinden geçmez; karar yöneticinin.
+      const problem = paymentProblem(notification, order)
+      if (problem) warnings.push(problem)
+      if (paidAfterCancel) warnings.push('SİPARİŞ İPTAL GÖRÜNÜRKEN ÖDENDİ')
+
+      // Harcanan krediyi HEMEN düş (e-postalardan önce): sipariş 'pending'
+      // olmaktan çıktığı için krediyi artık rezervasyon korumuyor.
+      const creditsUsed = Number(order.bureau_credits_used ?? 0)
+      if (order.user_id && creditsUsed > 0) {
+        const shortage = await spendCredits(order, orderNumber, creditsUsed)
+        if (shortage) warnings.push(shortage)
+      }
+
       const productIds: string[] = (order.order_items ?? [])
         .map((it: { sanity_product_id?: string | null }) => it.sanity_product_id)
         .filter(Boolean)
@@ -135,77 +259,21 @@ export async function POST(request: Request) {
           .map((it: any) => it.registry_no)
         warnings.push(`${names.join(', ')} satıştan kaldırılamadı, Studio'dan "Owned" yapın`)
       }
-      if (warnings.length) console.error(`[PayTR notify] DİKKAT ${orderNumber}:`, warnings.join(' · '))
+      if (warnings.length) {
+        console.error(`[PayTR notify] DİKKAT ${orderNumber}:`, warnings.join(' · '))
+        const { error: noteError } = await (createSupabaseAdminClient() as any)
+          .from('orders')
+          .update({ admin_note: warnings.join(' · '), ...(problem && { auto_advance: false }) })
+          .eq('id', order.id)
+        if (noteError) console.error('[PayTR notify] Yönetici notu yazılamadı:', noteError)
+      }
 
       // E-posta gönderimi — başarısız olsa da ödeme akışını bloklamaz.
       try {
-        const recipientEmail = await resolveOrderRecipientEmail(order)
-
-        if (recipientEmail) {
-          const currency = (order.currency ?? 'TRY') as 'TRY' | 'USD'
-          const admin = createSupabaseAdminClient()
-
-          const orderItems = await Promise.all(
-            (order.order_items ?? []).map(async (item: any) => {
-              let snapshotUrl: string | undefined
-              let parts: Array<{ slotType: string; partId: string; materialId: string; color: string }> = []
-
-              if (item.custom_design_id) {
-                const { data: design } = await (admin as any)
-                  .from('custom_designs')
-                  .select('snapshot_url, design_data')
-                  .eq('id', item.custom_design_id)
-                  .single()
-
-                if (design) {
-                  snapshotUrl = design.snapshot_url ?? undefined
-                  parts = (design.design_data?.parts ?? []).map((p: any) => ({
-                    slotType: String(p.slotType ?? '').toUpperCase(),
-                    partId: String(p.partId ?? ''),
-                    materialId: String(p.materialId ?? ''),
-                    color: String(p.color ?? p.materialId ?? ''),
-                  }))
-                }
-              }
-
-              return {
-                name: item.product_name,
-                quantity: item.quantity,
-                unitPriceMinor: item.unit_price,
-                snapshotUrl,
-                parts,
-              }
-            })
-          )
-
-          // E-posta dili, ödeme para birimine göre belirlenir: USD -> EN,
-          // TRY -> TR. Admin panelinden gönderilen durum e-postalarıyla
-          // (processing/shipped) aynı kuralı takip eder.
-          const emailLocale: 'tr' | 'en' = order.currency === 'USD' ? 'en' : 'tr'
-
-          const emailParams = {
-            locale: emailLocale,
-            to: recipientEmail,
-            orderNumber: order.order_number,
-            customerName: order.shipping_name ?? '',
-            currency,
-            items: orderItems,
-            subtotalMinor: order.subtotal,
-            totalMinor: order.total_amount,
-            shippingAddress: {
-              name: order.shipping_name ?? '',
-              address1: order.shipping_address1 ?? '',
-              address2: order.shipping_address2 ?? undefined,
-              city: order.shipping_city ?? '',
-              postal: order.shipping_postal ?? '',
-              country: order.shipping_country ?? 'TR',
-            },
-          }
-
+        const emailParams = await orderEmailParams(order)
+        if (emailParams) {
           await sendOrderConfirmationEmail(emailParams)
           await sendAdminOrderNotification(emailParams, warnings)
-        } else {
-          console.error('[PayTR notify] Sipariş için e-posta adresi çözümlenemedi:', orderNumber)
         }
       } catch (emailError) {
         console.error('[PayTR notify] E-posta gönderim hatası:', emailError)
@@ -275,21 +343,11 @@ export async function POST(request: Request) {
         console.error('[PayTR notify] Stok düşme hatası:', stockError)
       }
 
-      // Bureau Credits işlemleri — üye siparişleri için
-      if (order.user_id) {
+      // Kazanılan kredi — üye siparişleri için (harcanan yukarıda düşüldü)
+      if (order.user_id && !problem) {
         try {
           const admin = createSupabaseAdminClient()
           const currency = (order.currency ?? 'TRY') as 'TRY' | 'USD'
-
-          const creditsUsed = Number(order.bureau_credits_used ?? 0)
-          if (creditsUsed > 0) {
-            await (admin as any).rpc('grant_bureau_credits', {
-              p_user_id: order.user_id,
-              p_amount: -creditsUsed,
-              p_description: `Sipariş #${orderNumber} — Büro Kredisi Kullanımı`,
-              p_currency: currency,
-            })
-          }
 
           const totalInCurrency = Number(order.total_amount ?? 0) / 100
           const creditsEarned = Math.floor(totalInCurrency * 0.1 * 100) / 100

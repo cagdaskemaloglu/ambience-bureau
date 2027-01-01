@@ -43,6 +43,8 @@
 
 ## 🟠 Teknik Borç / Sağlamlaştırma
 
+- [ ] Admin paneli: seçili filtre ve seçili durum düğmesinde yazı beyaz üstüne beyaz, okunmuyor (karanlık temadan kalma).
+- [ ] Sepetin tamamı krediyle karşılanırsa PayTR 0 tutarı kabul etmez; böyle bir sipariş açılamıyor.
 - [ ] **Mobil uygulama:** "Blender konumu" (`layoutMode: assembled`) ve
       "Montajlı model" (`layoutMode: model`, `lampModel`) koleksiyonlarını
       ve sabit parçaları (`isFixed`) uygulamada destekleyin (`ESPTest`).

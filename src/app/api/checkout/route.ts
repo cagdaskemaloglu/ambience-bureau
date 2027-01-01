@@ -6,6 +6,7 @@ import type { CartItem } from '@/types'
 import { createSupabaseAdminClient } from '@/lib/supabase/server'
 import { checkCartStock } from '@/lib/sanity-fulfillment'
 import { fetchHeldLines, heldBefore, heldByOthers } from '@/lib/orders/holds'
+import { creditMessage, creditState } from '@/lib/orders/credits'
 import { isValidCart, priceCart } from '@/lib/serverPricing'
 import { DELIVERY_COUNTRY, SALES_TERMS_UPDATED, TR_PROVINCES } from '@/lib/delivery'
 
@@ -151,24 +152,16 @@ export async function POST(request: Request) {
     const vatMinor = 0 // KDV, ürün fiyatına zaten dahil — burada ayrıca eklenmiyor
     const shippingMinor = 0 // şimdilik ücretsiz kargo — ileride kurala bağlanabilir
 
-    // Bureau Credits kullanımı
-    const useCreditsParam = parseFloat(body.useCredits ?? '0')
-    let creditsUsedMinor = 0
-    if (userId && useCreditsParam > 0) {
-      const admin = createSupabaseAdminClient()
-      const { data: profile } = await (admin as any)
-        .from('profiles')
-        .select('bureau_credits_try, bureau_credits_usd')
-        .eq('id', userId)
-        .single()
-      // Siparişin para birimine göre doğru kredi kolonu
-      const available = currency === 'TRY'
-        ? Number(profile?.bureau_credits_try ?? 0)
-        : Number(profile?.bureau_credits_usd ?? 0)
-      const subtotalFull = subtotalMinor / 100
-      const maxUsable = Math.min(available, subtotalFull)
-      const actualUse = Math.min(useCreditsParam, maxUsable)
-      creditsUsedMinor = Math.round(actualUse * 100)
+    // Bureau Credits: müşterinin gördüğü toplam ile PayTR'de ödeyeceği tutar
+    // aynı olmalı. İstenen kredi kullanılamıyorsa sipariş açılmaz; kullanılabilir
+    // tutar döner, ödeme formu toplamı günceller.
+    const creditsUsedMinor = Math.max(0, Math.round((parseFloat(body.useCredits ?? '0') || 0) * 100))
+    if (creditsUsedMinor > 0) {
+      const state = userId ? await creditState(stockAdmin, userId, currency) : null
+      const usable = Math.min(state?.usableMinor ?? 0, subtotalMinor)
+      if (creditsUsedMinor > usable) {
+        return NextResponse.json({ error: creditMessage(locale, state), credits: usable / 100 }, { status: 409 })
+      }
     }
 
     const totalMinor = Math.max(0, subtotalMinor + shippingMinor - creditsUsedMinor)
@@ -280,6 +273,17 @@ export async function POST(request: Request) {
         if (!again.ok) {
           await updateOrderStatus(order.id, 'cancelled')
           return NextResponse.json({ error: again.reason }, { status: 409 })
+        }
+      }
+      // Aynı üye iki sekmede aynı anda bastıysa krediyi önce açılan sipariş alır.
+      if (userId && creditsUsedMinor > 0) {
+        const state = await creditState(stockAdmin, userId, currency, order)
+        if (creditsUsedMinor > state.usableMinor) {
+          await updateOrderStatus(order.id, 'cancelled')
+          return NextResponse.json(
+            { error: creditMessage(locale, state), credits: Math.min(state.usableMinor, subtotalMinor) / 100 },
+            { status: 409 }
+          )
         }
       }
 

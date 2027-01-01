@@ -164,9 +164,11 @@ export async function updateOrderStatus(
 }
 
 /**
- * Ödemesi onaylanan siparişi 'pending' → 'received' yapar ve yalnızca geçişi
- * YAPAN çağrıya true döner. PayTR aynı bildirimi aynı anda iki kez gönderirse
- * kredi, stok ve e-posta adımları bir kez çalışır.
+ * Ödemesi onaylanan siparişi 'received' yapar ve yalnızca geçişi YAPAN çağrıya
+ * true döner. PayTR aynı bildirimi aynı anda iki kez gönderirse kredi, stok ve
+ * e-posta adımları bir kez çalışır. Ödenmeden iptal edilmiş sipariş de alınır:
+ * para çekildiyse sipariş kaybolmamalı. Parası bir kez gelmiş (paid_at) sipariş
+ * yeniden açılmaz.
  */
 export async function claimPaidOrder(
   orderId: string,
@@ -182,9 +184,25 @@ export async function claimPaidOrder(
       paid_at: payment.paidAt,
     })
     .eq('id', orderId)
-    .eq('status', 'pending')
+    .in('status', ['pending', 'cancelled'])
+    .is('paid_at', null)
     .select('id')
   if (error) throw new Error(`Sipariş güncellenemedi: ${error.message}`)
+  return (data ?? []).length > 0
+}
+
+/**
+ * Test ödemesi: para çekilmedi, sipariş gerçek değil. 'pending' → 'cancelled'
+ * (lamba ve kredi hemen serbest kalır); geçişi yapan çağrıya true döner.
+ */
+export async function cancelTestOrder(orderId: string, adminNote: string): Promise<boolean> {
+  const { data, error } = await (createSupabaseAdminClient() as any)
+    .from('orders')
+    .update({ status: 'cancelled', admin_note: adminNote })
+    .eq('id', orderId)
+    .eq('status', 'pending')
+    .select('id')
+  if (error) throw new Error(`Test siparişi kapatılamadı: ${error.message}`)
   return (data ?? []).length > 0
 }
 

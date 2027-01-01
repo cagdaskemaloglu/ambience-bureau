@@ -301,7 +301,12 @@ Sunucu tarafı yazma işlemleri için `src/lib/sanity.ts` → `sanityAdminClient
    - Sözleşme onayı: kutu işaretsiz gelir, `termsAccepted !== true` ise 400.
      Onay zamanı + metin sürümü (`SALES_TERMS_UPDATED`) + dil `orders.notes`'a
      yazılır. Sözleşme ya da iade metni değişince bu tarihi de güncelleyin.
-   - Bureau Credits harcaması hesaplanır (üye ise)
+   - Bureau Credits (üye ise): ödeme ekranı açık siparişteki kredi 35 dk o
+     siparişe AYRILIR (src/lib/orders/credits.ts → creditState), ikinci
+     siparişte kullanılamaz. İstenen kredi kullanılamıyorsa sipariş açılmaz;
+     409 + `credits` (kullanılabilir tutar) döner, form toplamı günceller —
+     müşterinin gördüğü tutar ile PayTR tutarı her zaman aynıdır. Token'dan
+     sonra bir kez daha bakılır (iki sekme aynı anda).
    - 'pending' durumunda sipariş açılır (orders.locale kaydedilir)
    - PayTR token'ı alınır (createPaymentToken). Dikkat:
        * para birimi kodu "TL" (ISO "TRY" değil)
@@ -316,6 +321,18 @@ Sunucu tarafı yazma işlemleri için `src/lib/sanity.ts` → `sanityAdminClient
    - PayTRPaymentForm.tsx, PayTR iFrame'ini sayfada gösterir
 3. PayTR, sunucudan sunucuya POST /api/checkout/paytr-notify (PUSH modeli)
    - Hash doğrulanır (uyumsuzsa 400)
+   - `test_mode=1`: para çekilmemiştir. Sipariş 'cancelled' + admin_note;
+     lamba, stok ve kredi değişmez, müşteriye e-posta gitmez, yöneticiye
+     "TEST ÖDEMESİ" konulu e-posta gider (cancelTestOrder). Sipariş akışını
+     test ödemesiyle denemek için admin panelden elle 'received' yapın.
+   - Tutar / para birimi (paymentProblem): çekilen tutar siparişten AZSA
+     sipariş yine alınır ama auto_advance kapanır, kredi kazandırmaz,
+     yönetici uyarılır. Fazlası normaldir (taksit vade farkı).
+   - Ödenmeden iptal edilmiş siparişe ödeme gelirse sipariş açılır + uyarı.
+   - Uyarılar e-posta konusuna ve orders.admin_note'a yazılır (admin panelde
+     kırmızı görünür).
+   - Harcanan kredi sipariş alınır alınmaz düşülür (spendCredits); bakiye
+     yetmiyorsa ya da düşülemezse yönetici uyarılır.
    - Sipariş bulunamazsa yine "OK" döner (PayTR panelinin test
      bildirimleri sahte oid gönderir); geçici DB hatasında 500 döner ki
      PayTR tekrar denesin

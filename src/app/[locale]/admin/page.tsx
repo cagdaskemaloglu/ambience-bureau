@@ -352,6 +352,9 @@ function OrderRow({ order, locale, onUpdateStatus }: {
           <span className="font-mono text-[10px] text-bureau-muted">
             {new Date(order.created_at).toLocaleDateString(intlLocale)}
           </span>
+          {order.admin_note && (
+            <span className="font-mono text-[10px] text-red-400">⚠ {tr ? 'Not var' : 'Note'}</span>
+          )}
         </div>
         <div className="flex items-center gap-4">
           <span className="font-mono text-[12px] font-semibold">
@@ -363,6 +366,9 @@ function OrderRow({ order, locale, onUpdateStatus }: {
 
       {expanded && (
         <div className="border-t border-bureau-rule px-4 py-4">
+          {order.admin_note && (
+            <p className="mb-4 border border-red-500/40 bg-red-500/10 px-3 py-2 text-[12px] text-red-300">{order.admin_note}</p>
+          )}
           {/* Müşteri bilgileri */}
           <div className="mb-4 grid grid-cols-2 gap-2 text-[11px]">
             <div>

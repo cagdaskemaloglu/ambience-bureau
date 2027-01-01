@@ -203,6 +203,25 @@ export interface PayTRNotification {
 }
 
 /**
+ * Çekilen tutar siparişi karşılıyor mu? Sorun yoksa null, varsa yöneticiye
+ * yazılacak cümle. Taksitte vade farkı eklenebildiği için FAZLASI normaldir.
+ * `currency` hash'e dahil değildir ve boş gelebilir; boşsa bakılmaz.
+ */
+export function paymentProblem(
+  n: Pick<PayTRNotification, 'total_amount' | 'currency'>,
+  order: { total_amount: number | string; currency?: string | null }
+): string | null {
+  const expectedCurrency = order.currency === 'USD' ? 'USD' : 'TL'
+  const currency = (n.currency ?? '').trim().toUpperCase().replace('TRY', 'TL')
+  if (currency && currency !== expectedCurrency) return `PARA BİRİMİ FARKLI (${currency}, sipariş ${expectedCurrency})`
+  const paid = Number(n.total_amount)
+  const expected = Number(order.total_amount)
+  if (n.total_amount.trim() !== '' && paid >= expected) return null
+  const fmt = (minor: number) => (Number.isFinite(minor) ? (minor / 100).toFixed(2) : '?')
+  return `EKSİK ÖDEME (${fmt(paid)} çekildi, sipariş ${fmt(expected)} ${expectedCurrency})`
+}
+
+/**
  * 2. Adım hash doğrulaması — dev.paytr.com'daki örneklerle (PHP/Python/
  * Node/C#) birebir aynı, dört farklı dilde TUTARLI şekilde doğrulanmış:
  *   hash_str = merchant_oid + merchant_salt + status + total_amount

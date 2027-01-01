@@ -103,6 +103,8 @@ export function CheckoutForm() {
         const data = await res.json()
         // Fiyat değişmiş: sepeti güncelle ki müşteri yeni toplamı görüp yeniden deneyebilsin.
         if (Array.isArray(data.prices)) updatePrices(data.prices)
+        // Kredi başka bir ödemede ayrılmış ya da değişmiş: toplam gerçek tutarı göstersin.
+        if (typeof data.credits === 'number') setCreditsToUse(data.credits)
         throw new Error(data.error ?? t('errors.generic'))
       }
 
