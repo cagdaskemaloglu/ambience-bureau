@@ -12,7 +12,7 @@ export function MastheadIntro({ locale }: { locale: string }) {
       </p>
       <h1
         id="home-title"
-        className="mt-1 text-[28px] font-semibold leading-[0.95] tracking-[-0.04em] text-bureau-black sm:text-[38px] lg:text-[46px] xl:text-[52px]"
+        className="mt-1 text-[32px] font-semibold leading-[0.95] tracking-[-0.04em] text-bureau-black sm:text-[38px] lg:text-[46px] xl:text-[52px]"
       >
         {tr ? (
           <>
@@ -24,7 +24,12 @@ export function MastheadIntro({ locale }: { locale: string }) {
           </>
         )}
       </h1>
-      {/* Telefonda (uygulama görünümü) uzun açıklama yok: başlık + tek eylem. */}
+      {/* Telefon: ne sattığımız tek cümlede; lambalar hemen altta (MobileHome). */}
+      <p className="mt-2.5 max-w-[40ch] text-[15px] leading-relaxed text-bureau-muted lg:hidden">
+        {tr
+          ? '3D baskı lambalar. Hazır olanı alın ya da parçalarını ve renklerini siz seçin.'
+          : '3D-printed lamps. Buy a finished one, or choose the parts and colours yourself.'}
+      </p>
       <p className="mt-3 hidden max-w-[60ch] text-[13px] leading-relaxed text-bureau-muted md:text-[14px] lg:block">
         {tr
           ? 'Ambience Bureau, akıllı ve standart aydınlatma nesneleri üretir.'
@@ -36,7 +41,7 @@ export function MastheadIntro({ locale }: { locale: string }) {
         </a>
         <a
           href="#tum-kayitlar"
-          className="nav-underline focus-bureau py-1 font-mono text-[11px] uppercase tracking-wider text-bureau-black no-underline"
+          className="nav-underline focus-bureau hidden py-1 font-mono text-[11px] uppercase tracking-wider text-bureau-black no-underline lg:inline"
         >
           {tr ? 'Tüm kayıtları incele' : 'Browse the full register'} ↓
         </a>

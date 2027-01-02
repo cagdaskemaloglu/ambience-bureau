@@ -105,6 +105,18 @@ Ziyaretçi TÜM ürünleri anasayfadan ayrılmadan keşfedebilmeli.
    (`[locale]/layout.tsx`); telefonda footer içerikle kayar. İçerik aşağı
    kayınca footer'ın üstünde **"Header'a ışınla"** oku (`BackToHeader.tsx`)
    belirir: anında en üste ışınlar, kısa bir amber ışın izi bırakır.
+   **Telefon anasayfası (lg altı, 2 Ocak 2027; `MobileHome.tsx`):** sağdaki
+   vitrin telefonda yok, bu yüzden ürünler ilk ekranın HEMEN altında durur;
+   ziyaretçi hiçbir yere basmadan fotoğraf ve fiyat görür. Sıra:
+   - Sahne kutusu (`40svh`). 3B çizim hazır olana dek ilk numaralı lambanın
+     fotoğrafı (`MobilePoster`, sunucudan gelir), sonra çizim üstünde söner.
+   - Başlık + ne sattığımızı söyleyen TEK cümle + tek amber düğme ("Kendi
+     lambanı tasarla"). Sahnedeki "Tasarla →" telefonda düz bağlantıdır.
+   - **Numaralı lambalar:** yana kayar, fiyatlı; satın alınabilenler önce.
+   - **Renklerini siz seçin:** ürünü olan sınıflar + "Tüm lambalar" kutusu;
+     basınca `#secim-alani` hemen altında açılır, "Kapat" kutulara döner.
+   - **Nasıl çalışır?** ve **Almadan önce** (teslimat, garanti, iade). Bu
+     bilgiler `ProductFacts.tsx` ve `/shipping-returns` ile aynı kalmalı.
 2. **Dizin menüsü** (ilk ekranın altındaki yatay şerit; aşağı kayınca
    header'ın altında SABİT/sticky kalır, telefonda tek satır ve yana kayar):
    `Drops · Lambader · Aplik · Masa Lambası · Sarkıt · Tüm Kayıtlar`.

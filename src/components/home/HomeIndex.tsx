@@ -14,6 +14,7 @@ import { getProductPresetDesign } from '@/lib/queries'
 import { StudioLoadBar } from '@/components/configurator/StudioLoadBar'
 import { HeroCollectionPicker } from './HeroCollectionPicker'
 import { HeroLive } from './HeroLive'
+import { MobileAnswers, MobileLamps, MobilePoster } from './MobileHome'
 import type { HeroWireframeData } from '@/lib/queries'
 
 // Gömülü konfigüratör: ilk açılış paketine GİRMEZ; koleksiyon seçilince (ya da
@@ -181,6 +182,9 @@ export function HomeIndex({
   const [focus, setFocus] = useState<{ collection: string | null; slug: string | null } | null>(null)
   // Stüdyo görünür mü: en az STUDIO_MIN_MS sonra ve tuvalde model hazırken.
   const [studioReady, setStudioReady] = useState(false)
+  // Telefon: 3B sahne ilk nesneyi çizene dek ilk ekranda lambanın fotoğrafı durur.
+  const [sceneDrawn, setSceneDrawn] = useState(false)
+  const onScene = useCallback(() => setSceneDrawn(true), [])
   // Yükleme çubuğu: seçimde 0,25 sn'de %60 → hazır olunca 0,15 sn'de %100.
   const [loadStage, setLoadStage] = useState<'idle' | 'loading' | 'done'>('idle')
   const readyRef = useRef(false)
@@ -196,7 +200,11 @@ export function HomeIndex({
   const [isDesktop, setIsDesktop] = useState(true)
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)')
-    const sync = () => setIsDesktop(mq.matches)
+    const sync = () => {
+      setIsDesktop(mq.matches)
+      // Sahne yeniden kurulur (ör. tablet yan çevrildi): fotoğraf geri gelsin.
+      setSceneDrawn(false)
+    }
     sync()
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
@@ -387,13 +395,16 @@ export function HomeIndex({
   const panelRef = useRef<HTMLElement>(null)
   const heroRef = useRef<HTMLElement>(null)
   const navRef = useRef<HTMLElement>(null)
+  /** Telefon: sınıf kutuları (açılan liste kapanınca buraya dönülür). */
+  const mobileClassesRef = useRef<HTMLElement>(null)
   const scrollToRow = useCallback((closing = false) => {
     ignoreHoverUntil.current = performance.now() + 900
     // Panel bir sonraki çizimde oluşur: iki kare bekle.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-        const target = closing ? heroRef.current : panelRef.current
+        const home = window.innerWidth < 1024 ? mobileClassesRef.current : heroRef.current
+        const target = closing ? home : panelRef.current
         target?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
       })
     )
@@ -428,7 +439,7 @@ export function HomeIndex({
       // Seçim alanı en az (görünür alan − menü) yüksekliğinde: içerik kısa
       // olsa da menü en üste oturabilsin.
       if (main) setViewH(main.clientHeight - (navRef.current?.offsetHeight ?? 0))
-      if (!el || !main || window.innerWidth < 768) return setMinH(null)
+      if (!el || !main || window.innerWidth < 1024) return setMinH(null)
       const top = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop
       // İlk ekran + menü şeridi birlikte header ile footer arasını doldurur.
       const h = main.clientHeight - top - (navRef.current?.offsetHeight ?? 0)
@@ -560,6 +571,7 @@ export function HomeIndex({
         away={heroAway}
         preview={picking ? previewCol : null}
         onItem={onWireItem}
+        onScene={variant === 'mobile' ? onScene : undefined}
         onDesign={(item) =>
           item.slug.startsWith('model:')
             ? openStudio({ collection: item.collectionKey ?? undefined, model: item.slug.slice(6) })
@@ -647,19 +659,19 @@ export function HomeIndex({
 
           {/* Orta: masaüstünde 3B sahne arka planda (boş alan); telefonda
               canlı görüntüleyici ilk ekranın EN ÜSTÜNDE bir kutu. */}
-          {isDesktop ? (
-            <div aria-hidden="true" className="hidden lg:block" />
-          ) : (
-            <div
-              // Koleksiyon seçimi açıkken görüntüleyici küçülür: liste tek ekrana sığar.
-              className={`pointer-events-auto relative order-first -mx-5 -mt-6 touch-pan-y transition-[height] duration-300 ${picking ? 'h-[32vh] min-h-[200px]' : 'h-[50vh] min-h-[300px]'}`}
-            >
-              {heroLive('mobile')}
-            </div>
-          )}
+          <div aria-hidden="true" className="hidden lg:block" />
+          <div
+            // Kutu ve fotoğraf sunucudan gelir (yerleşim sonradan zıplamasın); sahne
+            // yalnızca telefonda/tablette kurulur. Koleksiyon seçimi açıkken
+            // görüntüleyici küçülür: liste tek ekrana sığar.
+            className={`pointer-events-auto relative order-first -mx-5 -mt-6 touch-pan-y overflow-hidden transition-[height] duration-300 md:-mx-9 lg:hidden ${picking ? 'h-[32vh] min-h-[200px]' : 'h-[40svh] min-h-[250px]'}`}
+          >
+            {!isDesktop && heroLive('mobile')}
+            <MobilePoster lamps={dropProducts} hidden={sceneDrawn || picking || !!studio} />
+          </div>
 
           {/* Sağ: ürün kartı vitrini — sütunun tamamı, dikeyde ortalı. */}
-          <div className="pointer-events-auto flex min-w-0 flex-col justify-center gap-6">
+          <div className="pointer-events-auto hidden min-w-0 flex-col justify-center gap-6 lg:flex">
             {activeRow && isDesktop && (
               // Çerçevesiz vitrin (yalnızca masaüstü; telefonda ürünler bir
               // grup açılınca görünür): sahnedeki (ya da dizinde üzerine gelinen)
@@ -789,6 +801,19 @@ export function HomeIndex({
         </ul>
       </nav>
 
+      {/* Telefon/tablet: fiyatlı lambalar ve sınıflar ilk ekranın hemen altında. */}
+      <MobileLamps
+        numbered={dropProducts}
+        planned={drops.feature?.planned ?? null}
+        classes={rows.filter((r) => r.id !== DROPS_ID && r.id !== REGISTER_ID)}
+        all={{ id: REGISTER_ID, title: tr ? 'Tüm lambalar' : 'All lamps', products: registerProducts, fromPrice: null }}
+        selected={selected}
+        panelId={SELECTION_ID}
+        locale={locale}
+        onOpen={(id) => toggle(id, { forceOpen: true })}
+        classesRef={mobileClassesRef}
+      />
+
       {/* İLK EKRANIN ALTI — TEK seçim alanı: seçilen kategori burada. */}
       {selectedRow && (
         <section
@@ -802,7 +827,10 @@ export function HomeIndex({
           {selectedRow.id === REGISTER_ID && <span id={REGISTER_ID} aria-hidden="true" />}
           <div className="flex items-center gap-4 border-b border-bureau-rule px-5 py-3 md:px-9">
             <span aria-hidden="true" className="h-5 w-[3px] bg-bureau-amber" />
-            <h2 className="flex-1 text-[20px] font-semibold tracking-[-0.02em] text-bureau-black">{selectedRow.title}</h2>
+            <h2 className="flex-1 text-[20px] font-semibold tracking-[-0.02em] text-bureau-black">
+              {/* Telefonda basılan kutunun adıyla aynı. */}
+              {selectedRow.id === REGISTER_ID && !isDesktop ? (tr ? 'Tüm lambalar' : 'All lamps') : selectedRow.title}
+            </h2>
             <span className="hidden font-mono text-[10px] uppercase tabular-nums tracking-wider text-bureau-muted sm:inline">
               {countLabel(selectedRow)}
             </span>
@@ -831,6 +859,7 @@ export function HomeIndex({
           )}
         </section>
       )}
+      <MobileAnswers locale={locale} />
       {/* Masaüstünde footer sayfanın altına biner (arka plansız): son içerik
           onun altında kalmasın. */}
       {selectedRow && <div aria-hidden="true" className="hidden h-[52px] md:block" />}

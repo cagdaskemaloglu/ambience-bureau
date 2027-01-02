@@ -48,6 +48,7 @@ export function HeroLive({
   away = false,
   onItem,
   onDesign,
+  onScene,
   variant = 'desktop',
   preview = null,
 }: {
@@ -64,6 +65,8 @@ export function HeroLive({
   onItem?: (item: HeroWireframeData) => void
   /** "Tasarla": nesneyi stüdyoda aç (ürün → kayıtlı dizilimi, model → o model). */
   onDesign?: (item: HeroWireframeData) => void
+  /** Bir nesne sahnede çizildi (telefonda açılış fotoğrafı bunun üzerine söner). */
+  onScene?: () => void
   /** desktop: ilk ekranın tamamı (mutlak); mobile: akış içindeki kutu (uygulama görünümü). */
   variant?: 'desktop' | 'mobile'
   /** Özel Tahsis listesinde üzerine gelinen koleksiyon: onun (önbellekteki)
@@ -127,6 +130,9 @@ export function HeroLive({
     if (data && !focused) onItemRef.current?.(data)
   }, [data, focused])
 
+  const onSceneRef = useRef(onScene)
+  onSceneRef.current = onScene
+
   // Döngü: yükle → tel kafes → malzeme → sıradaki.
   useEffect(() => {
     if (!enabled || focused || !running || !data) return
@@ -145,6 +151,7 @@ export function HeroLive({
         // Ölçüldüğünde (model sahnede) tel kafes süresi başlar.
         const onMeasured = () => {
           setPhase('wire')
+          onSceneRef.current?.()
           if (barPending.current) {
             barPending.current = false
             setBar('done')
@@ -266,7 +273,12 @@ export function HeroLive({
             <button
               type="button"
               onClick={() => onDesign(data)}
-              className="focus-bureau bg-bureau-amber px-4 py-2 font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-white shadow-[0_0_18px_rgb(var(--bureau-amber)/0.45)] transition-[filter,box-shadow] hover:shadow-[0_0_26px_rgb(var(--bureau-amber)/0.7)] hover:brightness-110"
+              // Telefonda ikinci amber dolgu yok: birincil eylem hemen alttaki "Kendi lambanı tasarla".
+              className={
+                mobile
+                  ? 'focus-bureau -my-2 py-2 font-mono text-[12px] font-semibold uppercase tracking-wider text-bureau-amber'
+                  : 'focus-bureau bg-bureau-amber px-4 py-2 font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-white shadow-[0_0_18px_rgb(var(--bureau-amber)/0.45)] transition-[filter,box-shadow] hover:shadow-[0_0_26px_rgb(var(--bureau-amber)/0.7)] hover:brightness-110'
+              }
             >
               {tr ? 'Tasarla →' : 'Design →'}
             </button>
