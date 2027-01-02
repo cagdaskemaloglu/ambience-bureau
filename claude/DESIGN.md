@@ -76,9 +76,8 @@ Tel kafes ↔ Materyal fikrinin site karşılığıdır.
   `night` (gece mavisi zemin, açık mavi additive çizgi) ve `paper` (kâğıt
   zemin, Space Blue mürekkep). Zemin sınıfları `.hero-wireframe` /
   `.wire-stage`, temaya göre değişir.
-- Ürün sayfası (`ProductViewer.tsx`): parça dizilimi kayıtlı "stack"
-  ürünlerde **TEL KAFES | MATERYAL** düğmesi. Varsayılan temaya göre
-  (karanlık → tel kafes, aydınlık → materyal/fotoğraflar).
+- Ürün sayfası her temada GÖRSELLE açılır; tel kafes çizim küçük resimlerin
+  sonundaki **3B** karesindedir (bkz. "Ürün sayfası").
 
 ## Anasayfa düzeni (yukarıdan aşağı) — tek sayfa
 
@@ -176,6 +175,25 @@ Ziyaretçi TÜM ürünleri anasayfadan ayrılmadan keşfedebilmeli.
   "Sepete Ekle" hiç gösterilmez.
 - Hover: kart 4px yükselir, köşelerde amber baskı kesim işaretleri belirir,
   fotoğraf %3 yakınlaşır.
+
+## Ürün sayfası (2 Ocak 2027)
+
+Sıra: görseller · ad, kısa açıklama, fiyat · Sepete Ekle / Özelleştir ·
+**Bilmeniz gerekenler** · Büro kaydı (uzun açıklama) · benzer lambalar.
+
+- Görsel alanı (`ProductViewer.tsx`): 4:5 kare, yana kaydırılır, altında küçük
+  resimler. Son kare **3B** çizimdir; kodu ancak basılınca iner. Telefonda
+  ürün adı, geniş ekranda küçük resimler ilk ekranda görünmelidir.
+- **Bilmeniz gerekenler** (`ProductFacts.tsx`): ölçü, ağırlık, ışık, kontrol,
+  elektrik, kutu, teslimat, iade, garanti. Sanity'de BOŞ alanın satırı hiç
+  yazılmaz; tahmini değer ya da "belirtilmedi" yazılmaz. Ölçüler parça
+  kayıtlarından HESAPLANMAZ: parça ölçüleri, STL dosyaları ve eski görsellerdeki
+  yazılar birbirini tutmuyor; yalnızca elle ölçülen değer girilir.
+- Telefon/tablette fiyat, lambanın numarası ve "Sepete Ekle" altta sabit çubuktadır
+  (`data-buy-bar`); satın alınamayan üründe çubuk çıkmaz. "Header'a ışınla" oku
+  çubuğun üstünde durur (`globals.css`).
+- Ürün görsellerinin üzerinde ölçü, malzeme ya da "certified" gibi yazı olmaz;
+  bilgi sayfadadır, değişince görselde eski kalır.
 
 ## Etkileşim kuralları
 

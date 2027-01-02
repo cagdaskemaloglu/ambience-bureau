@@ -50,7 +50,7 @@ export function BackToHeader() {
         title={label}
         tabIndex={visible ? 0 : -1}
         aria-hidden={!visible}
-        className={`focus-bureau group absolute bottom-4 right-5 z-40 flex h-11 items-center gap-2 border border-bureau-amber bg-bureau-white/85 px-3 font-mono text-[10px] uppercase tracking-widest text-bureau-amber backdrop-blur-[3px] transition-all duration-200 hover:bg-bureau-amber hover:text-bureau-white ${
+        className={`back-to-header focus-bureau group absolute bottom-4 right-5 z-40 flex h-11 items-center gap-2 border border-bureau-amber bg-bureau-white/85 px-3 font-mono text-[10px] uppercase tracking-widest text-bureau-amber backdrop-blur-[3px] transition-all duration-200 hover:bg-bureau-amber hover:text-bureau-white ${
           visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'
         }`}
       >

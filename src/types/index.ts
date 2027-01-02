@@ -118,6 +118,13 @@ export interface ProductConfiguratorPart {
 
 export interface Product extends ProductCard {
   vatIncluded: boolean
+  /** Ölçülmüş değerler; boşsa ürün sayfasında satırı çıkmaz (bkz. ProductFacts). */
+  heightCm?: number
+  diameterCm?: number
+  netWeightKg?: number
+  cableLengthM?: number
+  powerAdapter?: LocalizedString[]
+  boxContents?: LocalizedString[]
   configuratorCollection?: string // konfigüratördeki Collection.key (resolved)
   configuratorParts?: ProductConfiguratorPart[] // "Customize" preset kombinasyonu
   specs?: ProductSpec[]

@@ -8,7 +8,8 @@ import { isProductPurchasable, maxCartQuantity } from '@/lib/lightClasses'
 import type { Product } from '@/types'
 
 
-export function AddToCartButton({ product }: { product: Product }) {
+/** `className`: genişlik/görünürlük (kolonda tam genişlik, telefondaki alt çubukta dar). */
+export function AddToCartButton({ product, className = 'w-full' }: { product: Product; className?: string }) {
   const t = useTranslations('product')
   const locale = useLocale()
   const addItem = useCartStore((s) => s.addItem)
@@ -44,14 +45,14 @@ export function AddToCartButton({ product }: { product: Product }) {
 
   if (isDecommissioned) {
     return (
-      <button disabled className="btn-bureau-outline w-full cursor-not-allowed opacity-40">
+      <button disabled className={`btn-bureau-outline cursor-not-allowed opacity-40 ${className}`}>
         {product.status === 'owned' ? t('allocated') : t('outOfStock')}
       </button>
     )
   }
 
   return (
-    <button onClick={handleAddToCart} className="btn-bureau w-full">
+    <button onClick={handleAddToCart} className={`btn-bureau ${className}`}>
       {justAdded ? '✓ ' + (locale === 'tr' ? 'Sepete Eklendi' : 'Added') : t('addToCart')}
     </button>
   )

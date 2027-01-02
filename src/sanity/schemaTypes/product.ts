@@ -296,8 +296,46 @@ export const productSchema = defineType({
     defineField({
       name: 'netWeightKg',
       title: 'Net Weight (KG)',
-      description: 'Ürün kimlik belgelerinde "NET AĞIRLIK" alanında görünür. Örn: 4.82',
+      description: 'Tartılan ağırlık. Ürün sayfasında ve ürün kimlik belgelerinde görünür. Örn: 4.82',
       type: 'number',
+    }),
+
+    // ── Ürün sayfası: "Bilmeniz gerekenler" ──
+    // Boş alanın satırı sayfada hiç görünmez; yalnızca ölçülmüş değer yazılır.
+    defineField({
+      name: 'heightCm',
+      title: 'Boy (cm)',
+      description: 'Lambanın metreyle ölçülen boyu. Boş bırakılırsa sayfada yazmaz.',
+      type: 'number',
+      validation: (R) => R.positive(),
+    }),
+
+    defineField({
+      name: 'diameterCm',
+      title: 'Çap (cm)',
+      description: 'En geniş yerinden ölçülen çap. Boş bırakılırsa sayfada yazmaz.',
+      type: 'number',
+      validation: (R) => R.positive(),
+    }),
+
+    defineField({
+      name: 'cableLengthM',
+      title: 'Kablo Uzunluğu (m)',
+      description: 'Lambadan prize kadar toplam uzunluk. Örn: 1.8',
+      type: 'number',
+      validation: (R) => R.positive(),
+    }),
+
+    localizedStringField({
+      name: 'powerAdapter',
+      title: 'Adaptör',
+      description: 'Adaptörün üzerindeki etikette yazan değer. Örn: "5 V 4 A adaptör"',
+    }),
+
+    localizedStringField({
+      name: 'boxContents',
+      title: 'Kutudan Çıkanlar',
+      description: 'Örn: "Lamba, adaptör, orijinallik sertifikası"',
     }),
 
     defineField({

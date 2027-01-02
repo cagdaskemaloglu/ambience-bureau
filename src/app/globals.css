@@ -631,3 +631,11 @@
   from { transform: translateY(12px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+/* Ürün sayfasının telefondaki satın alma çubuğu varken "Header'a ışınla" oku
+   çubuğun üstünde durur, "Sepete Ekle"yi kapatmaz. */
+@media (max-width: 1023px) {
+  body:has([data-buy-bar]) .back-to-header {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}

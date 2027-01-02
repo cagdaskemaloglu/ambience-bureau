@@ -11,7 +11,7 @@ import {
 } from '@/lib/queries'
 import { getLocalizedValue, urlFor, formatPrice, getPricingForLocale } from '@/lib/sanity'
 import { ProductViewer } from '@/components/product/ProductViewer'
-import { SpecTable } from '@/components/product/SpecTable'
+import { ProductFacts } from '@/components/product/ProductFacts'
 import { AddToCartButton } from '@/components/product/AddToCartButton'
 import { CustomizeButton } from '@/components/product/CustomizeButton'
 import { RelatedProducts } from '@/components/product/RelatedProducts'
@@ -128,74 +128,102 @@ export default async function ProductDetailPage({ params }: Props) {
     },
   }
 
-  return (
+  const purchasable = isProductPurchasable(product)
+  const shortDescription = getLocalizedValue(product.shortDescription, locale)
+  const price = (
     <>
+      {pricing.discounted !== undefined && (
+        <s className="mr-2 text-[0.72em] font-normal text-bureau-subtle">{formatPrice(pricing.original, pricing.currency, intlLocale)}</s>
+      )}
+      <span className={pricing.discounted !== undefined ? 'text-bureau-amber' : ''}>
+        {formatPrice(pricing.discounted ?? pricing.original, pricing.currency, intlLocale)}
+      </span>
+    </>
+  )
+  const priceNote = [product.vatIncluded && (locale === 'tr' ? 'KDV dahil' : 'VAT included'), locale === 'tr' ? 'kargo ücretsiz' : 'free delivery']
+    .filter(Boolean)
+    .join(', ')
+
+  return (
+    <div className="flex-none">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Breadcrumb / doc strip */}
-      <div className="flex items-center justify-between border-b border-bureau-black px-10 py-3.5 font-mono text-[11px] text-bureau-muted">
-        <Link href="/registry" className="no-underline hover:text-bureau-black">
+      {/* Belge şeridi */}
+      <div className="flex items-center justify-between gap-4 border-b border-bureau-rule px-5 py-3 font-mono text-[11px] text-bureau-muted md:px-9">
+        <Link href="/registry" className="focus-bureau whitespace-nowrap no-underline hover:text-bureau-black">
           ← {tCommon('backToRegistry')}
         </Link>
-        <div>{classLabel} · {idLabel} {product.registryNo}</div>
+        <div className="truncate">{classLabel} · {idLabel} {product.registryNo}</div>
       </div>
 
-      <div className="grid grid-cols-1 gap-0 lg:grid-cols-2">
-        {/* Left: Gallery */}
-        <div className="border-b border-bureau-black p-9 lg:border-r lg:border-b-0">
-          <ProductViewer images={product.images} fallbackAlt={name} wireframe={wireframe} />
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        {/* Sol: görseller. Geniş ekranda, sağdaki bilgiler okunurken yerinde kalır. */}
+        <div className="lg:p-9">
+          <div className="lg:sticky lg:top-9">
+            <ProductViewer images={product.images} fallbackAlt={name} wireframe={wireframe} />
+          </div>
         </div>
 
-        {/* Right: Info + Form */}
-        <div className="p-9">
-          <div className="mb-4 flex items-center justify-between">
-            <span className="serial">{idLabel} {product.registryNo}</span>
-            <span className={statusClass}>● {statusLabel}</span>
-          </div>
-
-          <h1 className="mb-3 text-[32px] font-light uppercase tracking-wide">{name}</h1>
-
-          <div className="mb-6 flex flex-wrap items-baseline gap-2 font-mono text-[20px] font-semibold">
-            {pricing.discounted !== undefined && (
-              <span className="text-[15px] font-normal text-bureau-subtle line-through">
-                {formatPrice(pricing.original, pricing.currency, intlLocale)}
-              </span>
-            )}
-            <span className={pricing.discounted !== undefined ? 'text-bureau-amber' : ''}>
-              {formatPrice(pricing.discounted ?? pricing.original, pricing.currency, intlLocale)}
-            </span>
-            {product.vatIncluded && (
-              <span className="font-sans text-[11px] font-normal text-bureau-muted">
-                {locale === 'tr' ? '(KDV dahil)' : '(VAT included)'}
-              </span>
-            )}
-          </div>
-
-          {description && description.length > 0 && (
-            <div className="mb-6 space-y-3 text-[13.5px] leading-relaxed text-bureau-ink [&_p]:mb-3">
-              <PortableText value={description as any} />
+        {/* Sağ: ad, fiyat, satın alma, bilgiler */}
+        <div className="px-5 py-7 md:px-9 lg:border-l lg:border-bureau-rule lg:py-9">
+          <div className="max-w-[620px]">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="serial">{idLabel} {product.registryNo}</span>
+              <span className={statusClass}>● {statusLabel}</span>
             </div>
-          )}
 
-          <div className="mb-6">
-            <AddToCartButton product={product} />
-            <CustomizeButton slug={product.slug.current} isConfigurable={product.isConfigurable} />
-            {/* İngilizce sayfadaki müşteri çoğunlukla yurt dışında: sepetten önce bilsin. */}
-            {locale === 'en' && <p className="mt-3 text-[12px] text-bureau-muted">We currently ship within Türkiye only.</p>}
+            <h1 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-bureau-black md:text-[38px]">{name}</h1>
+            {shortDescription && <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-bureau-muted">{shortDescription}</p>}
+
+            <p className="mt-5 flex flex-wrap items-baseline gap-x-2.5 text-[26px] font-semibold tabular-nums tracking-[-0.01em] text-bureau-black">
+              <span>{price}</span>
+              <span className="text-[13px] font-normal tracking-normal text-bureau-muted">{priceNote}</span>
+            </p>
+
+            {/* Telefonda "Sepete Ekle" alttaki sabit çubukta; burada yinelenmez. */}
+            <div className="mt-5">
+              <AddToCartButton product={product} className={purchasable ? 'hidden w-full lg:inline-flex' : 'w-full'} />
+              <CustomizeButton slug={product.slug.current} isConfigurable={product.isConfigurable} />
+              {/* İngilizce sayfadaki müşteri çoğunlukla yurt dışında: sepetten önce bilsin. */}
+              {locale === 'en' && <p className="mt-3 text-[13px] text-bureau-muted">We currently ship within Türkiye only.</p>}
+            </div>
+
+            <div className="mt-9">
+              <ProductFacts product={product} locale={locale} />
+            </div>
+
+            {description && description.length > 0 && (
+              <section className="mt-9">
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-bureau-black">{locale === 'tr' ? 'Büro kaydı' : 'Bureau record'}</h2>
+                <div className="mt-3 max-w-[62ch] text-[14px] leading-relaxed text-bureau-ink [&_p]:mb-3">
+                  <PortableText value={description as any} />
+                </div>
+              </section>
+            )}
           </div>
-
-          <SpecTable
-            specs={product.specs}
-            compatibility={product.compatibility}
-            photonOutput={product.photonOutput}
-          />
         </div>
       </div>
 
       <RelatedProducts products={relatedProducts} />
-    </>
+
+      {/* Telefon/tablet: fiyat ve "Sepete Ekle" hep ekranın altında. Sayfanın
+          son öğesi ve sticky: içerik bitince footer'ın üstünde kalır, onu örtmez. */}
+      {purchasable && (
+        <div
+          data-buy-bar
+          className="sticky bottom-0 z-30 flex items-center justify-between gap-4 border-t border-bureau-rule bg-bureau-white px-5 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 md:px-9 lg:hidden"
+        >
+          <div className="min-w-0 leading-tight">
+            <div className="text-[18px] font-semibold tabular-nums text-bureau-black">{price}</div>
+            {/* Numara, aşağıdaki benzer lambaların yanında fiyatın hangisine ait olduğunu söyler. */}
+            <div className="mt-1 truncate font-mono text-[11px] text-bureau-muted">{idLabel} {product.registryNo}</div>
+          </div>
+          <AddToCartButton product={product} className="min-h-[46px] flex-none" />
+        </div>
+      )}
+    </div>
   )
 }

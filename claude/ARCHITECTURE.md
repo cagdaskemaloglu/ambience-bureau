@@ -214,7 +214,9 @@ drop satırlarında görünmez), `priority` (drop satırındaki sıra, küçük
 `discountPriceTRY`/`discountPriceUSD` (opsiyonel indirim — kartta ve
 detayda üstü çizili eski fiyat; mantık `src/lib/sanity.ts` →
 `getPricingForLocale` / `getCartPricing`), `specs[]`, `photonOutput`,
-`netWeightKg`, `firmwareVersion`, `assetSubtype` (belge şablonları için),
+`netWeightKg`, ürün sayfasındaki "Bilmeniz gerekenler" için `heightCm` /
+`diameterCm` / `cableLengthM` / `powerAdapter` / `boxContents` (boşsa satırı
+çıkmaz, bkz. `ProductFacts.tsx`), `firmwareVersion`, `assetSubtype` (belge şablonları için),
 `compatibility`, `isConfigurable` + `configuratorCollection` +
 `configuratorParts[]` (ürünün Custom Registry'deki TAM parça/malzeme
 kombinasyonu — "Özelleştir" butonu ve spin-frame üretimi bunu kullanır),

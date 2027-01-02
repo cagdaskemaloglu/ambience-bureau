@@ -58,6 +58,12 @@ const PRODUCT_CARD_FRAGMENT = `
 const PRODUCT_FULL_FRAGMENT = `
   ${PRODUCT_CARD_FRAGMENT},
   vatIncluded,
+  heightCm,
+  diameterCm,
+  netWeightKg,
+  cableLengthM,
+  ${LOCALIZED_FIELD('powerAdapter')},
+  ${LOCALIZED_FIELD('boxContents')},
   "configuratorCollection": configuratorCollection->key.current,
   configuratorParts[]{
     slotType,
@@ -194,7 +200,6 @@ export async function getProductById(id: string) {
   return sanityClient.fetch(
     `*[_type == "product" && _id == $id][0] {
       ${PRODUCT_FULL_FRAGMENT},
-      netWeightKg,
       firmwareVersion,
       assetSubtype,
       smart
