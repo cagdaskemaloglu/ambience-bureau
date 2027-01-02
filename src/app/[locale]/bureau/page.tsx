@@ -67,8 +67,8 @@ export default async function BureauPage({
             </h2>
             <p>
               {tr
-                ? 'Kayıt altına alınan her nesne, sertifikasyon süreci öncesinde malzeme, ışık performansı ve dijital entegrasyon açısından test edilir.'
-                : 'Every registered object undergoes testing for material, light performance, and digital integration prior to certification.'}
+                ? 'Kayıt altına alınan her nesne, gönderilmeden önce malzeme ve ışık performansı açısından, akıllı modeller ayrıca uygulama bağlantısı açısından test edilir.'
+                : 'Every registered object is tested for material and light performance before it ships; smart models are also tested for app connection.'}
             </p>
           </div>
         </div>

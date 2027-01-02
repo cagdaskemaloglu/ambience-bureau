@@ -729,7 +729,7 @@ Bileşenler `src/components/home/`. Bölüm başlıkları `SectionHeading`.
 
 ### Satış rejimi (`product.saleMode`) ve sınıflar
 - `limited` (veya boş — eski kayıtlar): Sınırlı Tahsis, drop'a bağlı,
-  numaralı adet. Kartta `REG. NO.` + sertifika durumu.
+  numaralı adet. Kartta `REG. NO.` + durum (`certified` → "Numaralı").
 - `standing`: Daimi Envanter, sürekli satış. `registryNo` envanter kodu
   olarak kullanılır (`ENV-S-012`); kartta `ENV. KODU` + stok durumu.
   `stockQuantity`: boş = siparişe üretim, 0 = tükendi, >0 = adet.

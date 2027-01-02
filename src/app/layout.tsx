@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     default: 'The Ambience Bureau',
   },
   description:
-    'Regulation of spatial photons. Certified smart lighting objects for the modern interior.',
+    'Regulation of spatial photons. Smart and standard lighting objects for the modern interior.',
   openGraph: {
     siteName: 'The Ambience Bureau',
     type: 'website',

@@ -19,7 +19,7 @@
     "section": "SECTION 01",
     "title": "Object Registry",
     "relatedObjects": "Related Objects",
-    "description": "Certified objects for the regulation of spatial photons.",
+    "description": "Registered lighting objects for the regulation of spatial photons.",
     "sortLabel": "SORT",
     "sortRegistryNo": "REGISTRY NO. ASC",
     "noResults": "No registered objects found matching these criteria.",
@@ -32,7 +32,7 @@
       "pendant": "Pendant",
       "strip": "Strip",
       "status": "Status",
-      "certified": "Certified (Available)",
+      "certified": "Numbered (Available)",
       "limited": "Limited Series",
       "decommissioned": "Decommissioned",
       "photonOutput": "Photon Output",
@@ -53,7 +53,7 @@
     "specifications": "Technical Specifications",
     "registryNo": "Reg. No.",
     "status": {
-      "certified": "Certified",
+      "certified": "Numbered",
       "limited": "Limited Series",
       "decommissioned": "Decommissioned"
     }
@@ -127,7 +127,7 @@
   },
   "home": {
     "title": "The Ambience Bureau",
-    "description": "Certified objects for the regulation of spatial photons — grouped by Drop.",
+    "description": "Registered lighting objects for the regulation of spatial photons — grouped by Drop.",
     "viewMore": "View More",
     "noDrops": "No Drops have been released yet.",
     "exploreAll": "Explore All",

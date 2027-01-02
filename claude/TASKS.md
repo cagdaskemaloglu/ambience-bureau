@@ -64,6 +64,10 @@
 - [x] Üründe olmayan vaatler kaldırıldı (2027-01-01): sesli komut, QR ile
       eşleştirme, uzaktan kontrol; sertifika ve ürün kartı da düzeltildi.
       Lamba yalnızca aynı Wi-Fi ağında, uygulamadan yönetilir.
+- [x] "Sertifikalı" ibaresi kaldırıldı (2027-01-02, DESIGN.md): ekranda "Numaralı".
+      Garanti belgesindeki kanıtsız "GÜVENLİK: SINIF II" ve sertifikadaki "hash"
+      cümlesi de çıktı. Koyu temada görünmeyen form yazıları düzeltildi
+      (`globals.css` → zemini olmayan input/textarea/select).
 - [x] Standart lambanın (ampul + anahtar) belgeleri ayrıldı (2027-01-01):
       şablonlarda `<!--akilli-->` / `<!--standart-->` bölümleri, seçim
       `isSmartItem` (`src/lib/orders/smart.ts`). İngilizce garanti belgesi

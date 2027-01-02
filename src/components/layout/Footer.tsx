@@ -22,7 +22,7 @@ export function Footer({ className }: { className?: string }) {
     <footer className={`mt-auto flex-shrink-0 bg-transparent ${className ?? ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-5 sm:px-10 sm:py-2.5">
         <span className="flex flex-wrap items-baseline gap-x-1.5 font-mono text-[10px] uppercase tracking-widest text-bureau-subtle">
-          <span>© 2026</span>
+          <span suppressHydrationWarning>© {new Date().getFullYear()}</span>
           <span className="font-sans text-base font-black tracking-[0.12em] text-bureau-black sm:text-lg">THE AMBIENCE BUREAU.</span>
           <span className="max-lg:hidden">{tr ? 'Tüm hakları saklıdır.' : 'All rights reserved.'}</span>
         </span>

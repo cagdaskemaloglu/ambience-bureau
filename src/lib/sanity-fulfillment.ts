@@ -478,7 +478,7 @@ export async function checkCartStock(
  * satıştan kalkar, sicilde sahibinin sansürlü adıyla görünür. Ürün bu arada
  * satılmışsa numarası `alreadySold` içinde döner — para alınmıştır, yöneticinin
  * müşteriyle ilgilenmesi gerekir. İptal/iadede otomatik geri AÇILMAZ; Studio'da
- * Registry Status elle "Certified" yapılır.
+ * Registry Status elle "Numbered" (değeri: certified) yapılır.
  */
 export async function markNumberedProductsSold(
   productIds: string[],

@@ -32,7 +32,9 @@ import type { ProductCard as ProductCardType } from '@/types'
  */
 
 const STATUS_LABEL: Record<string, { tr: string; en: string; className: string }> = {
-  certified: { tr: 'Sertifikalı', en: 'Certified', className: 'status-certified' },
+  // 'certified' yalnızca veritabanı değeri; ekranda "sertifikalı" YAZILMAZ (CE gibi bir
+  // güvenlik belgesi sanılıyor).
+  certified: { tr: 'Numaralı', en: 'Numbered', className: 'status-certified' },
   limited: { tr: 'Sınırlı Seri', en: 'Limited Series', className: 'status-limited' },
   decommissioned: { tr: 'Hizmet Dışı', en: 'Decommissioned', className: 'status-decommissioned' },
   owned: { tr: 'Sahipli', en: 'Owned', className: 'status-limited' },

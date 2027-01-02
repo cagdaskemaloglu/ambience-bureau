@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // absolute: kök layout'un şablonu marka adını ikilemesin.
     title: { template: `%s — ${t('brandName')}`, absolute: t('brandName') },
     description: locale === 'tr'
-      ? 'Mekânsal foton düzenlemesi. Modern iç mekânlar için sertifikalı akıllı aydınlatma nesneleri.'
-      : 'Regulation of spatial photons. Certified smart lighting objects for the modern interior.',
+      ? 'Mekânsal foton düzenlemesi. Modern iç mekânlar için akıllı ve standart aydınlatma nesneleri.'
+      : 'Regulation of spatial photons. Smart and standard lighting objects for the modern interior.',
     // alternates burada VERİLMEZ: başlığı olmayan her sayfa miras alır ve
     // Google'a karşılığı anasayfaymış gibi görünür (sayfalar pageMeta kullanır).
   }

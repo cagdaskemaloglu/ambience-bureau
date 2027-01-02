@@ -80,6 +80,12 @@
     /* Mod değişince renkler ani değil, yumuşak geçsin. */
     transition: background-color 150ms ease, color 150ms ease;
   }
+  /* Zemini yazılmamış form kutuları temanın zeminini alır. Yoksa tarayıcı beyaz
+     çizer ve koyu temada yazılan (açık renkli) metin görünmez. :where → özgüllük
+     0, bileşendeki bg-* sınıfları her zaman kazanır. */
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select) {
+    background-color: rgb(var(--bureau-white));
+  }
 
   /* Header'daki "THE AMBIENCE BUREAU" yazısı — Drop panelinin arka planı gibi.
      AYDINLIK: panelin HOVER'lı hali (siyah zemin + sıcak amber glow, soldan sağa

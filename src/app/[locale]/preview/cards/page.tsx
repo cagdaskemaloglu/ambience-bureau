@@ -26,7 +26,7 @@ export default async function CardPreviewPage({ params }: { params: Promise<{ lo
   const pick = (i: number) => base[i % base.length]
 
   const variants: Array<{ label: string; product: ProductCardType }> = [
-    { label: tr ? 'Sınırlı Tahsis · sertifikalı (gerçek)' : 'Limited · certified (real)', product: pick(0) },
+    { label: tr ? 'Sınırlı Tahsis · numaralı (gerçek)' : 'Limited · numbered (real)', product: pick(0) },
     {
       label: tr ? 'Sınırlı Tahsis · indirimli' : 'Limited · discounted',
       product: { ...pick(1), discountPriceTRY: Math.round(pick(1).priceTRY * 0.85), discountPriceUSD: Math.round(pick(1).priceUSD * 0.85) },

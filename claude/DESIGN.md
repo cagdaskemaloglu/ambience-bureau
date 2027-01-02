@@ -164,7 +164,11 @@ Ziyaretçi TÜM ürünleri anasayfadan ayrılmadan keşfedebilmeli.
   `SINIF S · ENV-S-012`; sağda küçük durum yazısı.
 - **Damga** sadece önemli durumlarda basılır: `TAHSİS EDİLDİ` (owned, amber),
   `HİZMET DIŞI` / `TÜKENDİ` (kırmızı), `SON N ADET` (amber, stok ≤ 3).
-  Sıradan "sertifikalı" ürün sessiz kalır.
+  Sıradan "numaralı" ürün sessiz kalır.
+- **"Sertifikalı" ibaresi kullanılmaz** (2 Ocak 2027): müşteri CE gibi bir güvenlik
+  belgesi sanabilir. Sanity'deki `certified` değeri ekranda "Numaralı / Numbered".
+  Kutudaki belgenin adı "Orijinallik Sertifikası" kalır. Belgelerde ve sitede
+  ölçülmemiş güvenlik sınıfı (ör. "Sınıf II") YAZILMAZ.
 - Gövde: ad, sınıf · ışık sıcaklığı (renk noktası) · uygulama, owned ise
   sansürlü sahip satırı, fiyat.
 - Eylemler: fareli büyük ekranda fotoğrafın altından çekmece gibi kayar;

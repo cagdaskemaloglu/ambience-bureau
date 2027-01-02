@@ -71,7 +71,7 @@ export const productSchema = defineType({
       type: 'string',
       options: {
         list: [
-          { title: '● Certified (Available)', value: 'certified' },
+          { title: '● Numbered (Available)', value: 'certified' },
           { title: '● Limited Series', value: 'limited' },
           { title: '● Decommissioned (Sold Out)', value: 'decommissioned' },
           // Custom Registry üzerinden tasarlanıp SATIN ALINMIŞ, tek bir

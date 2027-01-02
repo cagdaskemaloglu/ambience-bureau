@@ -22,7 +22,7 @@ type Props = {
 }
 
 const STATUS_LABEL: Record<string, { tr: string; en: string }> = {
-  certified: { tr: 'Sertifikalı', en: 'Certified' },
+  certified: { tr: 'Numaralı', en: 'Numbered' }, // bkz. ProductCard STATUS_LABEL
   limited: { tr: 'Sınırlı Seri', en: 'Limited Series' },
   decommissioned: { tr: 'Hizmet Dışı', en: 'Decommissioned' },
   owned: { tr: 'Tahsis Edildi', en: 'Allocated' },

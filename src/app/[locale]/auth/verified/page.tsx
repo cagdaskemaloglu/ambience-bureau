@@ -13,7 +13,7 @@ export default function VerifiedPage() {
 
         <div className="border-b border-bureau-black bg-bureau-black px-5 py-3">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/60">
+            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-bureau-white/60">
               FORM 100-E // IDENTITY CONFIRMED
             </span>
             <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-bureau-amber">

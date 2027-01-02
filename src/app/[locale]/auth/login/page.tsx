@@ -54,7 +54,7 @@ export default function LoginPage() {
         {/* Header */}
         <div className="border-b border-bureau-black bg-bureau-black px-5 py-3">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/60">
+            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-bureau-white/60">
               FORM 100-A // IDENTITY VERIFICATION
             </span>
             <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-bureau-amber">
@@ -99,7 +99,7 @@ export default function LoginPage() {
             <button
               onClick={() => setMode('password')}
               className={`flex-1 py-2 font-mono text-[10px] uppercase tracking-wider transition-colors ${
-                mode === 'password' ? 'bg-bureau-black text-white' : 'text-bureau-muted hover:text-bureau-black'
+                mode === 'password' ? 'bg-bureau-black text-bureau-white' : 'text-bureau-muted hover:text-bureau-black'
               }`}
             >
               {tr ? 'Şifre ile' : 'Password'}
@@ -107,7 +107,7 @@ export default function LoginPage() {
             <button
               onClick={() => setMode('magic')}
               className={`flex-1 border-l border-bureau-rule py-2 font-mono text-[10px] uppercase tracking-wider transition-colors ${
-                mode === 'magic' ? 'bg-bureau-black text-white' : 'text-bureau-muted hover:text-bureau-black'
+                mode === 'magic' ? 'bg-bureau-black text-bureau-white' : 'text-bureau-muted hover:text-bureau-black'
               }`}
             >
               Magic Link

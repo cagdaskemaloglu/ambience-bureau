@@ -64,7 +64,7 @@ const COPY = {
     greeting: (name: string) => `Sayın ${name},`,
     footer:
       'Bu, The Ambience Bureau tarafından otomatik olarak oluşturulmuş bir belgedir. Sorularınız için lütfen bizimle iletişime geçin.',
-    footerBrand: '© 2026 The Ambience Bureau. Tüm hakları saklıdır.',
+    footerBrand: `© ${new Date().getFullYear()} The Ambience Bureau. Tüm hakları saklıdır.`,
   },
   en: {
     docRef: 'DOCUMENT REF: TAB-2026-ORD',
@@ -110,7 +110,7 @@ const COPY = {
     greeting: (name: string) => `Dear ${name},`,
     footer:
       'This is an automatically generated document from The Ambience Bureau. For questions, please contact us.',
-    footerBrand: '© 2026 The Ambience Bureau. All rights reserved.',
+    footerBrand: `© ${new Date().getFullYear()} The Ambience Bureau. All rights reserved.`,
   },
 }
 

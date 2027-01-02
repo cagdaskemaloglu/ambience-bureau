@@ -19,7 +19,7 @@
     "section": "BÖLÜM 01",
     "title": "Nesne Kaydı",
     "relatedObjects": "İlgili Nesneler",
-    "description": "Mekânsal foton düzenlemesi için sertifikalı nesneler.",
+    "description": "Mekânsal foton düzenlemesi için kayıtlı aydınlatma nesneleri.",
     "sortLabel": "SIRALAMA",
     "sortRegistryNo": "KAYIT NO. ARTAN",
     "noResults": "Bu kriterlere uygun kayıtlı nesne bulunamadı.",
@@ -32,7 +32,7 @@
       "pendant": "Sarkıt",
       "strip": "Şerit",
       "status": "Durum",
-      "certified": "Sertifikalı (Mevcut)",
+      "certified": "Numaralı (Satışta)",
       "limited": "Sınırlı Seri",
       "decommissioned": "Hizmet Dışı",
       "photonOutput": "Foton Çıkışı",
@@ -53,7 +53,7 @@
     "specifications": "Teknik Özellikler",
     "registryNo": "Kayıt No.",
     "status": {
-      "certified": "Sertifikalı",
+      "certified": "Numaralı",
       "limited": "Sınırlı Seri",
       "decommissioned": "Hizmet Dışı"
     }
@@ -127,7 +127,7 @@
   },
   "home": {
     "title": "The Ambience Bureau",
-    "description": "Mekânsal foton düzenlemesi için sertifikalı nesneler — Drop'lara göre gruplanmış.",
+    "description": "Mekânsal foton düzenlemesi için kayıtlı aydınlatma nesneleri — Drop'lara göre gruplanmış.",
     "viewMore": "Devamını Görüntüle",
     "noDrops": "Henüz yayınlanmış bir Drop yok.",
     "exploreAll": "Hepsini Keşfet",

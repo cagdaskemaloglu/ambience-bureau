@@ -175,11 +175,11 @@ export function RegistryStatus({
       <div className="mb-6 border border-bureau-black">
         <div className="border-b border-bureau-black bg-bureau-black px-5 py-3">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/60">
+            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-bureau-white/60">
               {tr ? 'FORM 200 // SİCİL DURUM BELGESİ' : 'FORM 200 // REGISTRY STATUS DOCUMENT'}
             </span>
             <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-bureau-amber">
-              {tr ? 'SERTİFİKALI' : 'CERTIFIED'}
+              {tr ? 'KAYITLI' : 'REGISTERED'}
             </span>
           </div>
         </div>
@@ -192,7 +192,7 @@ export function RegistryStatus({
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-bureau-amber" />
                 </span>
                 <span className="font-mono text-[10px] uppercase tracking-widest text-bureau-amber">
-                  {tr ? 'SİCİL DURUMU: SERTİFİKALI' : 'REGISTRY STATUS: CERTIFIED'}
+                  {tr ? 'SİCİL DURUMU: KAYITLI' : 'REGISTRY STATUS: REGISTERED'}
                 </span>
               </div>
               <p className="font-mono text-[10px] uppercase tracking-wider text-bureau-muted">
@@ -247,7 +247,7 @@ export function RegistryStatus({
         <div className="space-y-3">
           <div className="border border-bureau-rule">
             {[
-              { label: tr ? 'Hesap Durumu' : 'Account Status', value: 'CERTIFIED' },
+              { label: tr ? 'Hesap Durumu' : 'Account Status', value: tr ? 'KAYITLI' : 'REGISTERED' },
               { label: 'Account ID', value: `#${profile?.account_id ?? '—'}` },
               { label: tr ? 'E-posta' : 'Email', value: profile?.email },
               { label: tr ? 'Toplam Sipariş' : 'Total Orders', value: String(orders.length) },

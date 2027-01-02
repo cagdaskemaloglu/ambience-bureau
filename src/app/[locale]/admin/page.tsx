@@ -157,7 +157,7 @@ export default function AdminPage() {
       <div className="flex flex-1 items-center justify-center px-5 py-16">
         <div className="w-full max-w-sm border border-bureau-black">
           <div className="border-b border-bureau-black bg-bureau-black px-5 py-3">
-            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/60">
+            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-bureau-white/60">
               ADMIN // RESTRICTED ACCESS
             </span>
           </div>
